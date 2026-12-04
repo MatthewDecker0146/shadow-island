@@ -1315,10 +1315,10 @@ function pauseGameMusic() {
 }
 
 async function resumeGameMusic() {
-  if (!musicEnabled) return;
-  if (audioContext && musicMode && gameState === "playing") {
+  if (audioContext && gameState === "playing") {
     try { await audioContext.resume(); } catch (error) { /* Browser may require another gesture. */ }
-  } else if (gameState === "playing") {
+    if (musicEnabled && !musicMode) startGameMusic();
+  } else if (gameState === "playing" && musicEnabled) {
     startGameMusic();
   }
 }
