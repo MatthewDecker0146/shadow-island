@@ -2404,7 +2404,7 @@ function drawTutorialGuide() {
     if (crystalCount < 5) {
       lesson = "OBJECTIVE 1 · CRYSTALS";
       line1 = "Collect all five crystals. Use the minimap color key to spot them.";
-      line2 = "Cyan = crystals · gold = beacons · red/orange/purple = hunters."
+      line2 = "See the minimap key: Objectives above, Enemies below. Shapes help too."
     } else if (beaconCount < 3) {
       lesson = "LESSON 4 · CHARGE THE BEACONS";
       line1 = "Five crystals unlock the three gold beacons.";
@@ -2428,20 +2428,64 @@ function drawTutorialGuide() {
   ctx.fillText(line2, 27, 158);
 }
 
+function drawMapMarker(x, y, type, color, size = 3) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  switch (type) {
+    case "player": // explorer arrow
+      ctx.moveTo(0, -size - 1); ctx.lineTo(size, size);
+      ctx.lineTo(0, size * 0.45); ctx.lineTo(-size, size); ctx.closePath();
+      ctx.fill(); break;
+    case "crystal": // diamond
+      ctx.moveTo(0, -size - 1); ctx.lineTo(size, 0);
+      ctx.lineTo(0, size + 1); ctx.lineTo(-size, 0); ctx.closePath();
+      ctx.fill(); break;
+    case "beacon": // square
+      ctx.rect(-size, -size, size * 2, size * 2); ctx.fill(); break;
+    case "portal": // ring
+      ctx.arc(0, 0, size + 0.5, 0, Math.PI * 2);
+      ctx.stroke(); break;
+    case "hunter": // circle
+      ctx.arc(0, 0, size, 0, Math.PI * 2); ctx.fill(); break;
+    case "flanker": // triangle
+      ctx.moveTo(0, -size - 1); ctx.lineTo(size + 1, size);
+      ctx.lineTo(-size - 1, size); ctx.closePath(); ctx.fill(); break;
+    case "stalker": // cross
+      ctx.fillRect(-1.2, -size - 1, 2.4, size * 2 + 2);
+      ctx.fillRect(-size - 1, -1.2, size * 2 + 2, 2.4); break;
+    case "warden": // hexagon
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 3 * i;
+        const px = Math.cos(a) * (size + 1), py = Math.sin(a) * (size + 1);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); break;
+  }
+  ctx.restore();
+}
+
 function drawMinimap() {
   const x = W - 206;
   const y = 62;
   const width = 190;
-  const height = 154;
-  const mapHeight = 102;
+  const height = 180;
+  const mapHeight = 88;
   const colors = {
-    player: "#ffffff", crystal: "#42e9ff", beacon: "#ffd166",
-    hunter: "#ff5964", flanker: "#ff9848", stalker: "#c77dff",
-    warden: "#ffe45e", portal: "#55f2a5", wildlife: "#8bd17c"
+    player: "#ffffff",
+    crystal: "#00e5ff",
+    beacon: "#ffe600",
+    portal: "#65ff00",
+    hunter: "#ff1744",
+    flanker: "#168bff",
+    stalker: "#ff36d7",
+    warden: "#ff8c00"
   };
 
   roundedRect(x, y, width, height, 8, "#0d1712df", "#9cae8b88");
-
   const scaleX = (width - 14) / WORLD_W;
   const scaleY = mapHeight / WORLD_H;
 
@@ -2449,7 +2493,6 @@ function drawMinimap() {
   ctx.beginPath();
   ctx.roundRect(x + 7, y + 7, width - 14, mapHeight, 5);
   ctx.clip();
-
   ctx.fillStyle = mapData.baseDark;
   ctx.fillRect(x + 7, y + 7, width - 14, mapHeight);
 
@@ -2457,74 +2500,62 @@ function drawMinimap() {
     ctx.fillStyle = mapData.liquid === "water" ? "#38717a" :
                     mapData.liquid === "toxic" ? "#8e5bb2" : "#dd5831";
     ctx.beginPath();
-    ctx.ellipse(
-      x + 7 + pool.x * scaleX,
-      y + 7 + pool.y * scaleY,
-      pool.rx * scaleX,
-      pool.ry * scaleY,
-      0, 0, Math.PI * 2
-    );
+    ctx.ellipse(x + 7 + pool.x * scaleX, y + 7 + pool.y * scaleY,
+      pool.rx * scaleX, pool.ry * scaleY, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
   for (const crystal of crystals) {
-    if (crystal.taken) continue;
-    circle(
-      x + 7 + crystal.x * scaleX,
-      y + 7 + crystal.y * scaleY,
-      2.5, colors.crystal
-    );
+    if (!crystal.taken) drawMapMarker(x + 7 + crystal.x * scaleX,
+      y + 7 + crystal.y * scaleY, "crystal", colors.crystal, 2.5);
   }
-
   for (const beacon of beacons) {
-    circle(
-      x + 7 + beacon.x * scaleX,
-      y + 7 + beacon.y * scaleY,
-      3, colors.beacon
-    );
+    drawMapMarker(x + 7 + beacon.x * scaleX, y + 7 + beacon.y * scaleY,
+      "beacon", colors.beacon, 3);
   }
-
   for (const enemy of enemies) {
-    circle(
-      x + 7 + enemy.x * scaleX,
-      y + 7 + enemy.y * scaleY,
-      2.7, colors[enemy.role] || colors.hunter
-    );
+    const role = ["hunter", "flanker", "stalker", "warden"].includes(enemy.role)
+      ? enemy.role : "hunter";
+    drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
+      role, colors[role], role === "warden" ? 4 : 3);
   }
-
-  circle(
-    x + 7 + EXIT_POINT.x * scaleX,
-    y + 7 + EXIT_POINT.y * scaleY,
-    3.2, colors.portal
-  );
-
-  circle(
-    x + 7 + player.x * scaleX,
-    y + 7 + player.y * scaleY,
-    3.5, colors.player
-  );
-
-  for (const animal of animals) {
-    circle(x + 7 + animal.x * scaleX, y + 7 + animal.y * scaleY, 2.1, colors.wildlife);
-  }
-
+  drawMapMarker(x + 7 + EXIT_POINT.x * scaleX, y + 7 + EXIT_POINT.y * scaleY,
+    "portal", colors.portal, 3.2);
+  drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
+    "player", colors.player, 3.5);
   ctx.restore();
 
-  // Compact color key below the map: every gameplay entity type has its own color.
-  const legend = [
-    ["YOU", colors.player], ["CRYSTAL", colors.crystal], ["BEACON", colors.beacon],
-    ["HUNTER", colors.hunter], ["FLANKER", colors.flanker], ["STALKER", colors.stalker],
-    ["WARDEN", colors.warden], ["PORTAL", colors.portal], ["WILDLIFE", colors.wildlife]
+  // Legend is grouped by purpose; each marker has a distinct color and shape.
+  ctx.textAlign = "left";
+  ctx.font = "900 7px system-ui";
+  ctx.fillStyle = "#d9e7d0";
+  ctx.fillText("YOU & OBJECTIVES", x + 10, y + 106);
+  const objectiveLegend = [
+    ["YOU", "player"], ["CRYSTAL", "crystal"], ["BEACON", "beacon"], ["PORTAL", "portal"]
   ];
-  ctx.font = "700 7px system-ui";
-  legend.forEach(([label, color], index) => {
-    const col = index % 3;
-    const row = Math.floor(index / 3);
-    const lx = x + 10 + col * 60;
-    const ly = y + 119 + row * 10;
-    circle(lx + 2, ly - 2, 2.4, color);
+  objectiveLegend.forEach(([label, type], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const lx = x + 12 + col * 88, ly = y + 119 + row * 12;
+    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
     ctx.fillStyle = "#e2e9d9";
-    ctx.fillText(label, lx + 7, ly);
+    ctx.font = "700 7px system-ui";
+    ctx.fillText(label, lx + 10, ly);
+  });
+
+  ctx.fillStyle = "#d9e7d0";
+  ctx.font = "900 7px system-ui";
+  ctx.fillText("ENEMIES", x + 10, y + 146);
+  const enemyLegend = [
+    ["HUNTER", "hunter"], ["FLANKER", "flanker"],
+    ["STALKER", "stalker"], ["WARDEN", "warden"]
+  ];
+  enemyLegend.forEach(([label, type], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const lx = x + 12 + col * 88, ly = y + 159 + row * 12;
+    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
+    ctx.fillStyle = "#e2e9d9";
+    ctx.font = "700 7px system-ui";
+    ctx.fillText(label, lx + 10, ly);
   });
 }
 
