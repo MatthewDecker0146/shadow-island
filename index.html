@@ -459,7 +459,7 @@ kbd {
         <button class="small-btn" id="pauseBtn">Ⅱ PAUSE</button>
         <button class="small-btn" id="restartBtn">↻ RESTART</button>
         <button class="small-btn" id="fullscreenBtn">⛶ FULLSCREEN</button>
-        <button class="small-btn" id="exitViewBtn" title="Exit the game fullscreen view">↙ EXIT FULLSCREEN</button>
+        <button class="small-btn" id="musicBtn">♫ MUSIC ON</button>
       </div>
     </div>
 
@@ -1058,6 +1058,229 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
   }
 }
 
+/* ------------------------- Original game music ------------------------- */
+
+let audioContext = null;
+let musicMaster = null;
+let musicTimer = null;
+let musicNextTime = 0;
+let musicStep = 0;
+let musicMode = null;
+let musicEnabled = true;
+let musicNoiseBuffer = null;
+
+const MUSIC_PATTERNS = {
+  tutorial: {
+    baseBpm: 78,
+    brightBpm: 78,
+    melody: [74,-1,78,81,83,-1,81,78, 74,-1,71,74,78,-1,81,-1,
+             83,-1,86,88,86,-1,83,81, 78,-1,76,78,74,-1,71,-1],
+    roots: [55,50,52,48],
+    chords: [[55,59,62,66],[50,54,57,62],[52,55,59,64],[48,52,55,60]]
+  },
+  adventure: {
+    baseBpm: 106,
+    brightBpm: 142,
+    melody: [74,-1,77,79,81,-1,79,77, 74,-1,72,74,77,-1,72,69,
+             74,-1,77,81,84,-1,81,79, 77,-1,74,77,72,-1,69,-1],
+    roots: [50,46,53,48],
+    chords: [[50,53,57,62],[46,50,53,58],[53,57,60,65],[48,52,55,60]]
+  }
+};
+
+function midiFrequency(note) {
+  return 440 * Math.pow(2, (note - 69) / 12);
+}
+
+function ensureAudio() {
+  if (!audioContext) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) throw new Error("Web Audio is unavailable in this browser.");
+    audioContext = new AudioCtor();
+    musicMaster = audioContext.createGain();
+    musicMaster.gain.value = 0.0001;
+    musicMaster.connect(audioContext.destination);
+
+    const length = Math.floor(audioContext.sampleRate * 0.12);
+    musicNoiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = musicNoiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+  }
+  return audioContext;
+}
+
+function scheduleMusicTone(note, when, duration, options = {}) {
+  const frequency = midiFrequency(note);
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  oscillator.type = options.type || "triangle";
+  oscillator.frequency.setValueAtTime(frequency, when);
+  if (options.detune) oscillator.detune.setValueAtTime(options.detune, when);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(options.filter || 2600, when);
+  filter.Q.value = 0.55;
+  const volume = options.volume ?? 0.035;
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), when + 0.025);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(musicMaster);
+  oscillator.start(when);
+  oscillator.stop(when + duration + 0.04);
+}
+
+function scheduleMusicNoise(when, duration, volume, cutoff) {
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  source.buffer = musicNoiseBuffer;
+  filter.type = "highpass";
+  filter.frequency.setValueAtTime(cutoff, when);
+  envelope.gain.setValueAtTime(volume, when);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  source.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(musicMaster);
+  source.start(when);
+  source.stop(when + duration);
+}
+
+function scheduleMusicStep(step, when) {
+  const pattern = MUSIC_PATTERNS[musicMode];
+  const allCrystals = musicMode === "adventure" &&
+    crystals.length > 0 && crystals.every(crystal => crystal.taken);
+  const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
+  const stepDuration = 60 / bpm / 4;
+  const inBar = step % 16;
+  const bar = Math.floor(step / 16) % 4;
+  const melodyNote = pattern.melody[step % pattern.melody.length];
+
+  if (inBar === 0) {
+    const chord = pattern.chords[bar];
+    const padDuration = stepDuration * 15.5;
+    chord.forEach((note, i) => {
+      scheduleMusicTone(note + 12, when, padDuration, {
+        type: "sine", volume: musicMode === "tutorial" ? 0.010 : 0.008,
+        filter: 1250, detune: i % 2 ? 4 : -4
+      });
+    });
+    scheduleMusicTone(pattern.roots[bar] - 12, when, stepDuration * 3.8, {
+      type: "triangle", volume: musicMode === "tutorial" ? 0.055 : 0.065, filter: 520
+    });
+    if (musicMode === "adventure") {
+      // A soft low kick gives the shared world theme its forward drive.
+      scheduleMusicTone(36, when, stepDuration * 1.7, {
+        type: "sine", volume: allCrystals ? 0.10 : 0.075, filter: 180
+      });
+    }
+  } else if (inBar === 8) {
+    scheduleMusicTone(pattern.roots[bar] - 12, when, stepDuration * 3.2, {
+      type: "triangle", volume: musicMode === "tutorial" ? 0.042 : 0.058, filter: 480
+    });
+    if (musicMode === "adventure") {
+      scheduleMusicTone(36, when, stepDuration * 1.5, {
+        type: "sine", volume: allCrystals ? 0.095 : 0.07, filter: 180
+      });
+    }
+  }
+
+  if (melodyNote >= 0) {
+    scheduleMusicTone(melodyNote, when, stepDuration * (inBar % 4 === 0 ? 2.8 : 1.7), {
+      type: "triangle",
+      volume: musicMode === "tutorial" ? 0.045 : allCrystals ? 0.052 : 0.040,
+      filter: 3400
+    });
+    if (musicMode === "adventure" && inBar % 8 === 4) {
+      scheduleMusicTone(melodyNote - 12, when, stepDuration * 1.8, {
+        type: "sine", volume: 0.022, filter: 1100
+      });
+    }
+  }
+
+  if (musicMode === "adventure") {
+    if (inBar === 4 || inBar === 12) {
+      // Snare-like brushed noise on the backbeat.
+      scheduleMusicNoise(when, stepDuration * 1.7, allCrystals ? 0.027 : 0.020, 1800);
+    } else if (inBar % 4 === 2) {
+      scheduleMusicNoise(when, stepDuration * 0.65, allCrystals ? 0.010 : 0.006, 6500);
+    }
+  } else if (inBar === 8) {
+    scheduleMusicNoise(when, stepDuration * 0.8, 0.006, 4200);
+  }
+}
+
+function musicScheduler() {
+  if (!audioContext || !musicEnabled || gameState !== "playing" || !musicMode) return;
+  const horizon = audioContext.currentTime + 0.16;
+  let safety = 0;
+  while (musicNextTime < horizon && safety++ < 24) {
+    const pattern = MUSIC_PATTERNS[musicMode];
+    const allCrystals = musicMode === "adventure" &&
+      crystals.length > 0 && crystals.every(crystal => crystal.taken);
+    const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
+    scheduleMusicStep(musicStep, musicNextTime);
+    musicNextTime += 60 / bpm / 4;
+    musicStep++;
+  }
+}
+
+async function startGameMusic() {
+  if (!musicEnabled) return;
+  try {
+    ensureAudio();
+    await audioContext.resume();
+    const nextMode = selectedMap === "training" ? "tutorial" : "adventure";
+    if (musicTimer) clearInterval(musicTimer);
+    musicMode = nextMode;
+    musicStep = 0;
+    musicNextTime = audioContext.currentTime + 0.06;
+    musicMaster.gain.cancelScheduledValues(audioContext.currentTime);
+    musicMaster.gain.setValueAtTime(Math.max(0.0001, musicMaster.gain.value), audioContext.currentTime);
+    musicMaster.gain.setTargetAtTime(0.48, audioContext.currentTime, 0.45);
+    musicTimer = setInterval(musicScheduler, 25);
+  } catch (error) {
+    statusText.textContent = "Music is unavailable in this browser. The game is still playable.";
+  }
+}
+
+function pauseGameMusic() {
+  if (audioContext && audioContext.state === "running") audioContext.suspend();
+}
+
+async function resumeGameMusic() {
+  if (!musicEnabled) return;
+  if (audioContext && musicMode && gameState === "playing") {
+    try { await audioContext.resume(); } catch (error) { /* Browser may require another gesture. */ }
+  } else if (gameState === "playing") {
+    startGameMusic();
+  }
+}
+
+function stopGameMusic() {
+  if (musicTimer) clearInterval(musicTimer);
+  musicTimer = null;
+  musicMode = null;
+  if (audioContext && musicMaster) {
+    const now = audioContext.currentTime;
+    musicMaster.gain.cancelScheduledValues(now);
+    musicMaster.gain.setTargetAtTime(0.0001, now, 0.12);
+  }
+}
+
+function updateMusicButton() {
+  const button = document.getElementById("musicBtn");
+  if (button) button.textContent = musicEnabled ? "♫ MUSIC ON" : "♫ MUSIC OFF";
+}
+
+function toggleGameMusic() {
+  musicEnabled = !musicEnabled;
+  updateMusicButton();
+  if (!musicEnabled) stopGameMusic();
+  else if (gameState === "playing") startGameMusic();
+}
+
 /* ------------------------- Game flow ------------------------- */
 
 function startGame() {
@@ -1070,6 +1293,7 @@ function startGame() {
     ? "Tutorial: move with WASD or the arrow keys."
     : "Recover the crystals. Then charge all three beacons.";
   lastFrame = performance.now();
+  startGameMusic();
 }
 
 function updateHud() {
@@ -1089,19 +1313,35 @@ function updateTaserHud() {
     : "⚡ TASER READY";
 }
 
+function showWelcomeScreen() {
+  gameState = "welcome";
+  overlay.style.display = "flex";
+  overlayContent.innerHTML = `
+    <div class="eyebrow">WELCOME, EXPLORER</div>
+    <div class="game-title">SHADOW<br>ISLAND</div>
+    <div class="title-rule"></div>
+    <p class="menu-description">
+      Welcome to Shadow Island! This is an early demo, so some features are still being built
+      and things may change as the game grows. Thanks for checking it out.
+    </p>
+    <div class="creator">EARLY DEMO · WORK IN PROGRESS</div>
+    <div class="overlay-buttons">
+      <button class="primary-btn" id="welcomeContinue">ENTER THE DEMO</button>
+    </div>
+  `;
+  overlayContent.querySelector("#welcomeContinue").addEventListener("click", showTitleScreen);
+  statusText.textContent = "Welcome to the Shadow Island demo.";
+}
+
 function showTitleScreen() {
+  stopGameMusic();
   gameState = "menu";
   generateWorld(selectedMap);
   overlay.style.display = "flex";
 
   overlayContent.innerHTML = `
-    <div class="eyebrow">A FOUR-STEP JOURNEY · THREE RISING DIFFICULTIES</div>
     <div class="game-title">SHADOW<br>ISLAND</div>
     <div class="title-rule"></div>
-    <p class="menu-description">
-      Master the controls, then face three worlds with rising difficulty. Recover five crystals, charge three beacons, and escape.
-      Each world has its own species of Hunter, Flanker, Stalker, and Warden.
-    </p>
     <div class="creator">Made By Matthew Decker</div>
 
     <div class="section-label">Choose Your World</div>
@@ -1203,6 +1443,7 @@ function pauseGame() {
   overlayContent.querySelector("#restartFromPause").addEventListener("click", startGame);
   overlayContent.querySelector("#titleFromPause").addEventListener("click", showTitleScreen);
   statusText.textContent = "Paused.";
+  pauseGameMusic();
 }
 
 function resumeGame() {
@@ -1212,9 +1453,11 @@ function resumeGame() {
   clearKeys();
   lastFrame = performance.now();
   statusText.textContent = "Recover the crystals. Then charge all three beacons.";
+  resumeGameMusic();
 }
 
 function finishGame(won) {
+  stopGameMusic();
   gameState = won ? "won" : "lost";
   clearKeys();
   overlay.style.display = "flex";
@@ -1364,11 +1607,13 @@ async function exitGameView() {
   }
 }
 
-document.getElementById("exitViewBtn").addEventListener("click", exitGameView);
 document.addEventListener("fullscreenchange", () => {
   document.getElementById("fullscreenBtn").textContent =
     document.fullscreenElement ? "⛶ EXIT FULLSCREEN" : "⛶ FULLSCREEN";
 });
+
+document.getElementById("musicBtn").addEventListener("click", toggleGameMusic);
+updateMusicButton();
 
 document.getElementById("fullscreenBtn").addEventListener("click", async () => {
   const shell = document.getElementById("gameShell");
@@ -2890,7 +3135,7 @@ function gameLoop(timestamp) {
 /* ------------------------- Start ------------------------- */
 
 generateWorld(selectedMap);
-showTitleScreen();
+showWelcomeScreen();
 requestAnimationFrame(gameLoop);
 
 </script>
