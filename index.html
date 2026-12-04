@@ -283,6 +283,17 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   line-height: 1.45;
   margin-top: 5px;
 }
+.map-card-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.map-tier {
+  display:inline-block; border-radius:999px; padding:3px 6px;
+  font-size:8px; font-weight:1000; letter-spacing:1px;
+  background:#283a2c; border:1px solid #66785a; color:#e6edcf;
+}
+.map-tier.tutorial-tier { color:#b9f1d0; border-color:#5b9e78; background:#173b2b; }
+.map-tier.easy-tier { color:#c8ed8b; border-color:#72934c; background:#26391e; }
+.map-tier.medium-tier { color:#f2d58b; border-color:#a98b4c; background:#3b301b; }
+.map-tier.hard-tier { color:#ffad9f; border-color:#b45e50; background:#401f1d; }
+.map-subtitle { color:#aab9a4; font-size:8px; font-weight:850; letter-spacing:1px; }
 .primary-btn, .secondary-btn {
   cursor: pointer;
   border-radius: 9px;
@@ -501,7 +512,15 @@ const MAPS = {
   training: {
     name: "Wayfinder Grove",
     subtitle: "THE SAFE FRONTIER",
-    description: "A peaceful meadow designed to teach the controls, Arc Taser, beacon charging, and the final escape route. One slow practice hunter, no surges, and the same three hearts as every world.",
+    description: "A guided tutorial in a safe meadow. Learn the controls, then practice against the same forest species found in Verdant Ruins.",
+    difficulty: "TUTORIAL",
+    enemyFaction: "verdant",
+    surgeInterval: 0,
+    surgeDuration: 0,
+    surgeLeadBonus: 0,
+    flankerOffset: 110,
+    taserStun: 2.45,
+    wardenStun: 1.65,
     base: "#668754",
     baseDark: "#3f6047",
     detail: "#c0d28e",
@@ -519,6 +538,7 @@ const MAPS = {
       [430, 245], [760, 430], [1210, 760], [1760, 1180], [2200, 1680]
     ],
     enemyStarts: [[570, 210]],
+    enemyRoles: ["hunter"],
     animals: [],
     treeCount: 48,
     rockCount: 25,
@@ -529,7 +549,15 @@ const MAPS = {
   verdant: {
     name: "Verdant Ruins",
     subtitle: "THE OVERGROWN KINGDOM",
-    description: "Explore an ancient forest where forgotten temples and moss-covered stone structures have been reclaimed by nature.",
+    description: "An overgrown kingdom of ancient temples. The gentlest expedition, but still a real hunt.",
+    difficulty: "EASY",
+    enemyFaction: "verdant",
+    surgeInterval: 58,
+    surgeDuration: 8,
+    surgeLeadBonus: 0.18,
+    flankerOffset: 110,
+    taserStun: 2.8,
+    wardenStun: 2.0,
     base: "#294b35",
     baseDark: "#1e3929",
     detail: "#719064",
@@ -551,8 +579,9 @@ const MAPS = {
       [560, 300], [1200, 330], [2100, 760], [1460, 1630], [350, 1480]
     ],
     enemyStarts: [
-      [860, 330], [1590, 1050], [450, 1800], [2220, 300], [1120, 1810], [1310, 190], [2380, 1430]
+      [860, 330], [1590, 1050], [450, 1800], [1120, 1810], [1310, 190], [2380, 1430]
     ],
+    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "stalker", "warden"],
     animals: ["deer", "rabbit", "fox", "rabbit", "deer"],
     treeCount: 150,
     rockCount: 65,
@@ -563,7 +592,15 @@ const MAPS = {
   veyra: {
     name: "Veyra",
     subtitle: "THE VIOLET EXPANSE",
-    description: "A distant alien world of purple skies, luminous crystal formations, strange creatures, and glowing pools.",
+    description: "A strange violet planet where hunters coordinate their attacks and every route demands attention.",
+    difficulty: "MEDIUM",
+    enemyFaction: "veyra",
+    surgeInterval: 44,
+    surgeDuration: 10,
+    surgeLeadBonus: 0.35,
+    flankerOffset: 135,
+    taserStun: 2.45,
+    wardenStun: 1.65,
     base: "#302044",
     baseDark: "#211630",
     detail: "#9873b6",
@@ -588,6 +625,7 @@ const MAPS = {
     enemyStarts: [
       [850, 340], [1600, 1060], [450, 1810], [2240, 320], [1110, 1820], [1310, 190], [2380, 1430]
     ],
+    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden"],
     animals: ["mote", "crawler", "mote", "crawler", "mote"],
     treeCount: 95,
     rockCount: 85,
@@ -598,7 +636,15 @@ const MAPS = {
   emberfall: {
     name: "Emberfall",
     subtitle: "THE CINDER CROWN",
-    description: "Cross a scorched volcanic wilderness filled with black basalt, ancient fortresses, glowing lava, and resilient fireland creatures.",
+    description: "A brutal volcanic frontier. More enemies work together, and the Arc Taser gives you less breathing room.",
+    difficulty: "HARD",
+    enemyFaction: "emberfall",
+    surgeInterval: 32,
+    surgeDuration: 12,
+    surgeLeadBonus: 0.58,
+    flankerOffset: 185,
+    taserStun: 1.7,
+    wardenStun: 1.1,
     base: "#34302c",
     baseDark: "#22201f",
     detail: "#9a7660",
@@ -621,14 +667,22 @@ const MAPS = {
       [560, 300], [1200, 330], [2100, 770], [1460, 1630], [350, 1480]
     ],
     enemyStarts: [
-      [860, 340], [1590, 1060], [450, 1810], [2230, 300], [1110, 1810], [1310, 190], [2380, 1430]
+      [860, 340], [1590, 1060], [450, 1810], [2230, 300], [1110, 1810],
+      [1310, 190], [2380, 1430], [720, 1030], [1980, 1740]
     ],
+    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden", "flanker", "stalker"],
     animals: ["lizard", "moth", "lizard", "moth", "lizard"],
     treeCount: 105,
     rockCount: 115,
     plantCount: 65,
     seed: 123
   }
+};
+
+const ENEMY_SPECIES = {
+  verdant: { hunter: "Briar Hound", flanker: "Thornrunner", stalker: "Moss Wraith", warden: "Rootguard" },
+  veyra: { hunter: "Voidling", flanker: "Prism Skitter", stalker: "Phase Wisp", warden: "Shard Titan" },
+  emberfall: { hunter: "Cinder Fiend", flanker: "Ash Talon", stalker: "Blazeshade", warden: "Basalt Juggernaut" }
 };
 
 const MAP_KEYS = ["training", "verdant", "veyra", "emberfall"];
@@ -789,14 +843,24 @@ function generateWorld(mapKey) {
     facing: 1
   };
 
-  enemies = mapData.enemyStarts.map(([x, y], index) => ({
-    x, y,
-    radius: index === 6 ? 26 : index === 5 ? 16 : 20 + (index % 2) * 2,
-    speed: mapKey === "training" ? 38 : index === 5 ? 108 : index === 6 ? 66 : 88 + (index % 3) * 7,
-    phase: rng() * Math.PI * 2,
-    index,
-    role: index === 5 ? "stalker" : index === 6 ? "warden" : index === 1 ? "flanker" : "hunter"
-  }));
+  enemies = mapData.enemyStarts.map(([x, y], index) => {
+    const role = mapData.enemyRoles[index] || "hunter";
+    const faction = mapData.enemyFaction || mapKey;
+    return {
+      x, y,
+      radius: role === "warden" ? 26 : role === "stalker" ? 16 : role === "flanker" ? 19 : 20 + (index % 2) * 2,
+      // Role speeds stay consistent across all three difficulties.
+      speed: mapKey === "training" ? 38 :
+        role === "stalker" ? 108 : role === "warden" ? 66 :
+        role === "flanker" ? 95 : 88 + (index % 3) * 7,
+      phase: rng() * Math.PI * 2,
+      index,
+      side: index % 2 === 0 ? 1 : -1,
+      role,
+      faction,
+      species: ENEMY_SPECIES[faction][role]
+    };
+  });
 
   animals = mapData.animals.map((kind, index) => {
     const positions = [
@@ -924,7 +988,9 @@ function generateWorld(mapKey) {
   surgeRemaining = 0;
   clearKeys();
   updateHud();
-  mapHud.textContent = mapData.name.toUpperCase();
+  mapHud.textContent = mapData.difficulty === "TUTORIAL"
+    ? "TUTORIAL · " + mapData.name.toUpperCase()
+    : mapData.difficulty + " · " + mapData.name.toUpperCase();
 }
 
 /* ------------------------- Collision ------------------------- */
@@ -1007,12 +1073,12 @@ function showTitleScreen() {
   overlay.style.display = "flex";
 
   overlayContent.innerHTML = `
-    <div class="eyebrow">THREE WORLDS · PLUS A TRAINING GROVE</div>
+    <div class="eyebrow">A FOUR-STEP JOURNEY · THREE RISING DIFFICULTIES</div>
     <div class="game-title">SHADOW<br>ISLAND</div>
     <div class="title-rule"></div>
     <p class="menu-description">
-      Explore three dangerous worlds, recover five crystals, charge three beacons, and escape.
-      New to the game? Start in Wayfinder Grove for a guided, low-pressure tutorial.
+      Master the controls, then face three worlds with rising difficulty. Recover five crystals, charge three beacons, and escape.
+      Each world has its own species of Hunter, Flanker, Stalker, and Warden.
     </p>
     <div class="creator">Made By Matthew Decker</div>
 
@@ -1022,28 +1088,32 @@ function showTitleScreen() {
               data-map="training">
         <div class="map-preview preview-training"></div>
         <span class="map-name">00 · WAYFINDER GROVE</span>
-        <span class="map-desc">A gentle guided tutorial. Learn movement, the Taser, pausing, crystals, beacons, and the portal.</span>
+        <span class="map-card-meta"><span class="map-tier tutorial-tier">TUTORIAL</span><span class="map-subtitle">THE SAFE FRONTIER</span></span>
+        <span class="map-desc">Learn every control in a guided meadow. Meet the forest world's enemy species in a safe practice encounter.</span>
       </button>
 
       <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
               data-map="verdant">
         <div class="map-preview preview-forest"></div>
         <span class="map-name">01 · VERDANT RUINS</span>
-        <span class="map-desc">Ancient stone temples reclaimed by a vast forest.</span>
+        <span class="map-card-meta"><span class="map-tier easy-tier">EASY</span><span class="map-subtitle">THE OVERGROWN KINGDOM</span></span>
+        <span class="map-desc">Fewer enemies give you room to learn, but the forest is still dangerous.</span>
       </button>
 
       <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}"
               data-map="veyra">
         <div class="map-preview preview-alien"></div>
         <span class="map-name">02 · VEYRA</span>
-        <span class="map-desc">A mysterious purple planet filled with alien life.</span>
+        <span class="map-card-meta"><span class="map-tier medium-tier">MEDIUM</span><span class="map-subtitle">THE VIOLET EXPANSE</span></span>
+        <span class="map-desc">The standard expedition: a balanced enemy force and coordinated hunt surges.</span>
       </button>
 
       <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}"
               data-map="emberfall">
         <div class="map-preview preview-ember"></div>
         <span class="map-name">03 · EMBERFALL</span>
-        <span class="map-desc">A volcanic wasteland of lava and black stone.</span>
+        <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
+        <span class="map-desc">More enemies, overlapping flanking attacks, and a shorter Arc Taser stun.</span>
       </button>
     </div>
 
@@ -1197,7 +1267,7 @@ function activateTaser() {
   }
 
   // A successful pulse briefly disables one nearby hunter. The Warden resists it longer.
-  const stunDuration = target.role === "warden" ? 1.65 : 2.45;
+  const stunDuration = target.role === "warden" ? mapData.wardenStun : mapData.taserStun;
   target.stunTimer = Math.max(target.stunTimer || 0, stunDuration);
   taserEffect = {
     x1: player.x, y1: player.y, x2: target.x, y2: target.y,
@@ -1206,8 +1276,7 @@ function activateTaser() {
   taserCooldown = 8;
   updateTaserHud();
   if (selectedMap === "training" && tutorialStep === 2) tutorialStep = 3;
-  statusText.textContent = (target.role === "stalker" ? "Stalker" :
-    target.role === "warden" ? "Warden" : "Shadow Hunter") + " stunned!";
+  statusText.textContent = target.species + " stunned!";
 }
 
 window.addEventListener("keydown", event => {
@@ -1305,9 +1374,9 @@ function update(dt) {
     surgeRemaining = Math.max(0, surgeRemaining - dt);
   } else {
     surgeClock += dt;
-    if (surgeClock >= 44) {
+    if (surgeClock >= mapData.surgeInterval) {
       surgeClock = 0;
-      surgeRemaining = 10;
+      surgeRemaining = mapData.surgeDuration;
     }
   }
   sprintTime = Math.max(0, sprintTime - dt);
@@ -1351,19 +1420,19 @@ function update(dt) {
     if (enemy.stunTimer > 0) continue;
 
     const urgency = distanceToPlayer < 320 ? 1.2 : 1;
-    const difficultyScale = selectedMap === "training" ? 1 : 1 + Math.min(0.3, elapsed * 0.0015);
-    const surgeScale = selectedMap === "training" ? 1 : surgeRemaining > 0 ? 1.3 : 1;
-    const lead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
+    const inCoordinatedHunt = surgeRemaining > 0;
+    // Difficulty changes enemy composition and interception, never movement speed.
+    const roleLead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
+    const lead = roleLead + (inCoordinatedHunt ? mapData.surgeLeadBonus : 0);
     let targetX = player.x + dx * speed * lead;
     let targetY = player.y + dy * speed * lead;
     if (enemy.role === "flanker") {
-      const side = enemy.index % 2 === 0 ? 1 : -1;
-      targetX += -dy * 135 * side;
-      targetY += dx * 135 * side;
+      const flankOffset = mapData.flankerOffset + (inCoordinatedHunt ? 35 : 0);
+      targetX += -dy * flankOffset * enemy.side;
+      targetY += dx * flankOffset * enemy.side;
     }
 
-    moveEnemy(enemy, targetX, targetY, dt,
-      enemy.speed * urgency * difficultyScale * surgeScale);
+    moveEnemy(enemy, targetX, targetY, dt, enemy.speed * urgency);
 
     if (distance(enemy.x, enemy.y, player.x, player.y) <
         enemy.radius + player.radius && player.invulnerable <= 0) {
@@ -1477,7 +1546,7 @@ function update(dt) {
     String(seconds % 60).padStart(2, "0");
 
   if (surgeRemaining > 0) {
-    statusText.textContent = `${mapData.surgeName}: hunters are moving faster!`;
+    statusText.textContent = `${mapData.surgeName}: hunters are coordinating to cut off your route!`;
   } else if (sprintTime > 0) {
     statusText.textContent = "Sprinting!";
   } else if (sprintCooldown > 0) {
@@ -2244,64 +2313,117 @@ function drawPlayer() {
 function drawEnemy(enemy) {
   const x = enemy.x;
   const y = enemy.y + Math.sin(enemy.phase) * 3;
+  const isFlanker = enemy.role === "flanker";
   const isStalker = enemy.role === "stalker";
   const isWarden = enemy.role === "warden";
-  const scale = isWarden ? 1.5 : isStalker ? 0.78 : 1;
   const isStunned = (enemy.stunTimer || 0) > 0;
-  const glow = isStunned ? "#78eaff" : isWarden ? "#ffad55" : isStalker ? "#c77aff" : "#a42e42";
-  const eye = isStunned ? "#f0ffff" : isWarden ? "#ffd18a" : isStalker ? "#e9c8ff" : "#ff4d52";
+  const scale = isWarden ? 1.5 : isStalker ? 0.78 : isFlanker ? 0.92 : 1;
+  const palettes = {
+    verdant: { body:"#263b2b", edge:"#87a957", accent:"#b4d46b", glow:"#93c95e", eye:"#e7ff91", detail:"#557c3c" },
+    veyra: { body:"#34234f", edge:"#a77be0", accent:"#e5b7ff", glow:"#c77dff", eye:"#f5dcff", detail:"#7044a3" },
+    emberfall: { body:"#382522", edge:"#d16a43", accent:"#ffbd63", glow:"#ff7948", eye:"#ffe0a0", detail:"#8c3f2d" }
+  };
+  const palette = palettes[enemy.faction] || palettes.verdant;
+  const glow = isStunned ? "#78eaff" : palette.glow;
+  const eye = isStunned ? "#f0ffff" : palette.eye;
+  const body = isStunned ? "#235363" : palette.body;
+  const edge = isStunned ? "#a9f5ff" : palette.edge;
 
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  circle(2, 13, 23, "#0006");
-
+  circle(2, 13, isWarden ? 29 : isFlanker ? 18 : 23, "#0006");
   ctx.save();
   ctx.shadowColor = glow;
-  ctx.shadowBlur = isWarden ? 19 : 15;
+  ctx.shadowBlur = isWarden ? 22 : isFlanker ? 18 : 15;
 
-  // The Warden is broad and armored; the Stalker is lean and sharp.
-  polygon([
-    [-18, 10], [-21, -7], [-12, -20], [0, -25],
-    [14, -17], [20, 0], [13, 13], [6, 8],
-    [0, 19], [-7, 9]
-  ], isStunned ? "#235363" : isWarden ? "#44332d" : isStalker ? "#30243d" : "#24212b",
-     isStunned ? "#a9f5ff" : isWarden ? "#bd8050" : isStalker ? "#9c65ba" : "#553441");
+  if (isFlanker) {
+    // Flankers are low, wide, many-legged runners—not upright copies of Hunters.
+    polygon([
+      [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
+      [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
+    ], body, edge);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-13, 3); ctx.lineTo(-24, side * 12);
+      ctx.moveTo(0, 5); ctx.lineTo(-3, side * 15);
+      ctx.moveTo(13, 3); ctx.lineTo(25, side * 12);
+      ctx.stroke();
+    }
+    if (enemy.faction === "verdant") {
+      polygon([[-12,-8],[-18,-22],[-5,-13]], palette.detail, edge);
+      polygon([[0,-10],[-1,-26],[8,-12]], "#76994a", edge);
+      polygon([[10,-8],[20,-22],[19,-5]], "#76994a", edge);
+      polygon([[24,-2],[36,-10],[30,4]], palette.detail, edge);
+    } else if (enemy.faction === "veyra") {
+      polygon([[-13,-8],[-17,-27],[-4,-11]], palette.detail, edge);
+      polygon([[0,-11],[2,-31],[10,-10]], "#8659c5", edge);
+      polygon([[12,-8],[25,-25],[20,-4]], "#8659c5", edge);
+      circle(-20, 2, 3, palette.accent);
+      circle(22, 1, 3, palette.accent);
+    } else {
+      polygon([[-13,-8],[-19,-24],[-4,-12]], "#a94b32", edge);
+      polygon([[0,-11],[1,-30],[10,-10]], "#ed713c", edge);
+      polygon([[12,-8],[27,-21],[20,-4]], "#ed713c", edge);
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-20,-3); ctx.lineTo(-30,-13);
+      ctx.moveTo(21,-3); ctx.lineTo(32,-12); ctx.stroke();
+    }
+    circle(-7, -2, 3.2, eye);
+    circle(8, -2, 3.2, eye);
+    circle(25, 0, 2, glow);
+  } else {
+    if (isWarden) {
+      polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], body, edge);
+      polygon([[-18,-15],[-29,-32],[-9,-25]], palette.detail, edge);
+      polygon([[18,-15],[29,-32],[9,-25]], palette.detail, edge);
+    } else if (isStalker) {
+      polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], body, edge);
+      polygon([[-11,-18],[-18,-33],[-4,-25]], palette.detail, edge);
+      polygon([[11,-18],[18,-33],[4,-25]], palette.detail, edge);
+    } else {
+      polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], body, edge);
+      if (enemy.faction === "verdant") {
+        polygon([[-12,-15],[-19,-27],[-6,-21]], palette.detail, edge);
+        polygon([[11,-15],[18,-27],[6,-21]], palette.detail, edge);
+      } else if (enemy.faction === "veyra") {
+        polygon([[0,-24],[-5,-35],[5,-35]], palette.detail, edge);
+        circle(0,-18,2.5,palette.accent);
+      } else {
+        polygon([[-8,-17],[-12,-32],[0,-22]], palette.detail, edge);
+        polygon([[8,-17],[14,-32],[1,-22]], palette.detail, edge);
+      }
+    }
+    if (enemy.faction === "veyra") {
+      circle(-15,3,2.3,palette.accent); circle(15,3,2.3,palette.accent);
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.arc(0,-2,isWarden?19:12,Math.PI,Math.PI*2); ctx.stroke();
+    } else if (enemy.faction === "emberfall") {
+      polygon([[-18,2],[-25,-3],[-20,8]],palette.detail,edge);
+      polygon([[18,2],[25,-3],[20,8]],palette.detail,edge);
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8,12); ctx.lineTo(0,16); ctx.lineTo(8,12); ctx.stroke();
+    } else {
+      circle(-17,-2,2.4,palette.accent); circle(17,-2,2.4,palette.accent);
+    }
+    circle(-7,-5,isWarden?4.5:4,eye);
+    circle(7,-5,isWarden?4.5:4,eye);
+  }
   ctx.restore();
 
   if (isStunned) {
     ctx.strokeStyle = "#a7f4ff";
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 28 + Math.sin(elapsed * 18) * 2, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 3; i++) {
-      const a = elapsed * 8 + i * Math.PI * 2 / 3;
-      circle(Math.cos(a) * 25, Math.sin(a) * 22 - 5, 2.3, "#eaffff");
+    ctx.beginPath(); ctx.arc(0,0,30+Math.sin(elapsed*18)*2,0,Math.PI*2); ctx.stroke();
+    for (let i=0;i<3;i++) {
+      const a=elapsed*8+i*Math.PI*2/3;
+      circle(Math.cos(a)*27,Math.sin(a)*22-5,2.3,"#eaffff");
     }
   }
-
-  if (isWarden) {
-    polygon([[-18, -13], [-26, -26], [-10, -22]], "#8d6247", "#d69a62");
-    polygon([[18, -13], [26, -26], [10, -22]], "#8d6247", "#d69a62");
-    ctx.strokeStyle = "#d69a62";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-15, 2); ctx.lineTo(-21, 12);
-    ctx.moveTo(15, 2); ctx.lineTo(21, 12);
-    ctx.stroke();
-  } else if (isStalker) {
-    polygon([[-12, -17], [-15, -29], [-4, -21]], "#6c477f", "#d4a1ff");
-    polygon([[12, -17], [15, -29], [4, -21]], "#6c477f", "#d4a1ff");
-  }
-
-  circle(-7, -5, isWarden ? 4.5 : 4, eye);
-  circle(7, -5, isWarden ? 4.5 : 4, eye);
-  ctx.strokeStyle = glow;
-  ctx.lineWidth = isWarden ? 3 : 2;
-  ctx.beginPath();
-  ctx.moveTo(-5, 7); ctx.lineTo(0, 10); ctx.lineTo(5, 7);
-  ctx.stroke();
   ctx.restore();
 }
 
