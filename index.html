@@ -189,7 +189,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .map-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   text-align: left;
 }
@@ -258,6 +258,17 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   width: 17px; height: 35px; right: 24px; bottom: 6px;
   background: #8d8980; box-shadow: -65px 5px 0 #5d5b58;
   border-radius: 8px 8px 2px 2px;
+}
+.preview-training {
+  background: linear-gradient(135deg, #a8c47a, #456b4a 58%, #d9c58d);
+}
+.preview-training::before {
+  width: 54px; height: 54px; left: 18px; top: -22px;
+  background: #d9d99b; box-shadow: 74px 24px 0 #6d9a62, 142px -8px 0 #f0d99a;
+}
+.preview-training::after {
+  width: 68px; height: 13px; left: 48px; bottom: 4px;
+  background: #d2b57b; border-radius: 10px;
 }
 .map-name {
   display: block;
@@ -382,7 +393,7 @@ kbd {
   .hud-pill { padding: 5px 7px; font-size: 9px; }
   .overlay { padding: 8px; }
   .overlay-card { padding: 14px 12px; }
-  .map-grid { gap: 5px; }
+  .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   .map-card { padding: 7px; min-height: 112px; }
   .map-preview { height: 28px; }
   .map-name { font-size: 10px; }
@@ -401,7 +412,7 @@ kbd {
       <div class="brand-mark">✦</div>
       <div>
         <div class="brand-name">SHADOW ISLAND</div>
-        <div class="brand-subtitle">THREE WORLDS. ONE SURVIVOR.</div>
+        <div class="brand-subtitle">THREE WORLDS. ONE TRAINING GROVE.</div>
       </div>
     </div>
     <div class="header-tag">EXPLORATION · SURVIVAL · ADVENTURE</div>
@@ -487,6 +498,34 @@ const PLAYER_START = { x: 155, y: 165 };
 const EXIT_POINT = { x: 2420, y: 1885 };
 
 const MAPS = {
+  training: {
+    name: "Wayfinder Grove",
+    subtitle: "THE SAFE FRONTIER",
+    description: "A peaceful meadow designed to teach the controls, Arc Taser, beacon charging, and the final escape route. One slow practice hunter, no surges, and extra health.",
+    base: "#668754",
+    baseDark: "#3f6047",
+    detail: "#c0d28e",
+    path: "#c5ad79",
+    pathEdge: "#8a7956",
+    liquid: "water",
+    surgeName: "CALM GROVE",
+    pools: [],
+    structures: [
+      { x: 790, y: 760, w: 130, h: 90, type: "shrine" },
+      { x: 1690, y: 820, w: 140, h: 100, type: "shrine" },
+      { x: 1980, y: 1510, w: 130, h: 90, type: "shrine" }
+    ],
+    crystals: [
+      [430, 245], [760, 430], [1210, 760], [1760, 1180], [2200, 1680]
+    ],
+    enemyStarts: [[570, 210]],
+    animals: [],
+    treeCount: 48,
+    rockCount: 25,
+    plantCount: 70,
+    seed: 7
+  },
+
   verdant: {
     name: "Verdant Ruins",
     subtitle: "THE OVERGROWN KINGDOM",
@@ -592,8 +631,9 @@ const MAPS = {
   }
 };
 
-const MAP_KEYS = ["verdant", "veyra", "emberfall"];
+const MAP_KEYS = ["training", "verdant", "veyra", "emberfall"];
 const BEACON_POSITIONS = {
+  training: [[900, 390], [1510, 1000], [2320, 1730]],
   verdant: [[1050, 420], [1880, 1000], [650, 1740]],
   veyra: [[1010, 420], [1840, 1000], [650, 1740]],
   emberfall: [[1050, 420], [1880, 1000], [650, 1740]]
@@ -620,6 +660,8 @@ let surgeClock = 0;
 let surgeRemaining = 0;
 let lastFrame = 0;
 let interactHeld = false;
+let tutorialStep = -1;
+let tutorialMoveOrigin = null;
 
 const keys = {
   up: false,
@@ -742,7 +784,7 @@ function generateWorld(mapKey) {
     x: PLAYER_START.x,
     y: PLAYER_START.y,
     radius: 15,
-    health: 3,
+    health: mapKey === "training" ? 6 : 3,
     invulnerable: 0,
     facing: 1
   };
@@ -750,7 +792,7 @@ function generateWorld(mapKey) {
   enemies = mapData.enemyStarts.map(([x, y], index) => ({
     x, y,
     radius: index === 6 ? 26 : index === 5 ? 16 : 20 + (index % 2) * 2,
-    speed: index === 5 ? 108 : index === 6 ? 66 : 88 + (index % 3) * 7,
+    speed: mapKey === "training" ? 38 : index === 5 ? 108 : index === 6 ? 66 : 88 + (index % 3) * 7,
     phase: rng() * Math.PI * 2,
     index,
     role: index === 5 ? "stalker" : index === 6 ? "warden" : index === 1 ? "flanker" : "hunter"
@@ -838,7 +880,11 @@ function generateWorld(mapKey) {
     }
   }
 
-  if (mapKey === "verdant") {
+  if (mapKey === "training") {
+    addProp("tree", mapData.treeCount, 16, 29, true);
+    addProp("rock", mapData.rockCount, 10, 19, true);
+    addProp("fern", mapData.plantCount, 7, 14, false);
+  } else if (mapKey === "verdant") {
     addProp("tree", mapData.treeCount, 19, 34, true);
     addProp("rock", mapData.rockCount, 11, 24, true);
     addProp("fern", mapData.plantCount, 7, 14, false);
@@ -930,7 +976,11 @@ function startGame() {
   generateWorld(selectedMap);
   gameState = "playing";
   overlay.style.display = "none";
-  statusText.textContent = "Recover the crystals. Then charge all three beacons.";
+  tutorialStep = selectedMap === "training" ? 0 : -1;
+  tutorialMoveOrigin = selectedMap === "training" ? { x: player.x, y: player.y } : null;
+  statusText.textContent = selectedMap === "training"
+    ? "Tutorial: move with WASD or the arrow keys."
+    : "Recover the crystals. Then charge all three beacons.";
   lastFrame = performance.now();
 }
 
@@ -957,18 +1007,24 @@ function showTitleScreen() {
   overlay.style.display = "flex";
 
   overlayContent.innerHTML = `
-    <div class="eyebrow">AN ADVENTURE ACROSS THREE WORLDS</div>
+    <div class="eyebrow">THREE WORLDS · PLUS A TRAINING GROVE</div>
     <div class="game-title">SHADOW<br>ISLAND</div>
     <div class="title-rule"></div>
     <p class="menu-description">
-      Recover five ancient crystals, charge three forgotten beacons, then escape.
-      Seven hunters stalk the island, including a swift Stalker and a massive Warden.
-      The longer you stay, the faster the hunt becomes.
+      Explore three dangerous worlds, recover five crystals, charge three beacons, and escape.
+      New to the game? Start in Wayfinder Grove for a guided, low-pressure tutorial.
     </p>
     <div class="creator">Made By Matthew Decker</div>
 
     <div class="section-label">Choose Your World</div>
     <div class="map-grid">
+      <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
+              data-map="training">
+        <div class="map-preview preview-training"></div>
+        <span class="map-name">00 · WAYFINDER GROVE</span>
+        <span class="map-desc">A gentle guided tutorial. Learn movement, the Taser, pausing, crystals, beacons, and the portal.</span>
+      </button>
+
       <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
               data-map="verdant">
         <div class="map-preview preview-forest"></div>
@@ -1027,6 +1083,8 @@ function showTitleScreenWithoutReset() {
 
 function pauseGame() {
   if (gameState !== "playing") return;
+  const completingPauseLesson = selectedMap === "training" && tutorialStep === 2;
+  if (completingPauseLesson) tutorialStep = 3;
   gameState = "paused";
   clearKeys();
   overlay.style.display = "flex";
@@ -1038,6 +1096,7 @@ function pauseGame() {
     <p class="menu-description">
       Your adventure in ${mapData.name} is paused.
       Recover five crystals, hold E at each beacon, and then reach the portal.
+      ${completingPauseLesson ? "Pause lesson complete! Select Resume to continue to the objective lesson." : ""}
     </p>
     <div class="overlay-buttons">
       <button class="primary-btn" id="resumeBtn">RESUME</button>
@@ -1068,7 +1127,9 @@ function finishGame(won) {
 
   const title = won ? "YOU ESCAPED" : "GAME OVER";
   const description = won
-    ? `You recovered all five crystals, charged all three beacons, and escaped ${mapData.name}. Final time: ${timeHud.textContent}.`
+    ? (selectedMap === "training"
+      ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
+      : `You recovered all five crystals, charged all three beacons, and escaped ${mapData.name}. Final time: ${timeHud.textContent}.`)
     : "The Shadow Hunters caught up with you. Try another route and see if you can escape.";
 
   overlayContent.innerHTML = `
@@ -1113,7 +1174,7 @@ function activateTaser() {
     return;
   }
 
-  const range = 455;
+  const range = selectedMap === "training" ? 620 : 455;
   let target = null;
   let nearestDistance = range;
   for (const enemy of enemies) {
@@ -1138,6 +1199,7 @@ function activateTaser() {
   };
   taserCooldown = 8;
   updateTaserHud();
+  if (selectedMap === "training" && tutorialStep === 1) tutorialStep = 2;
   statusText.textContent = (target.role === "stalker" ? "Stalker" :
     target.role === "warden" ? "Warden" : "Shadow Hunter") + " stunned!";
 }
@@ -1231,7 +1293,10 @@ function update(dt) {
   if (gameState !== "playing") return;
 
   elapsed += dt;
-  if (surgeRemaining > 0) {
+  if (selectedMap === "training") {
+    surgeClock = 0;
+    surgeRemaining = 0;
+  } else if (surgeRemaining > 0) {
     surgeRemaining = Math.max(0, surgeRemaining - dt);
   } else {
     surgeClock += dt;
@@ -1263,6 +1328,12 @@ function update(dt) {
   const speed = sprintTime > 0 ? 335 : 190;
   movePlayer(dx, dy, dt, speed);
 
+  if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
+      distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
+    tutorialStep = 1;
+    statusText.textContent = "Movement lesson complete. Press Q to stun the nearby practice hunter.";
+  }
+
   // The hunters pursue the player and try to steer around obstacles.
   for (const enemy of enemies) {
     enemy.phase += dt * 3;
@@ -1275,8 +1346,8 @@ function update(dt) {
     if (enemy.stunTimer > 0) continue;
 
     const urgency = distanceToPlayer < 320 ? 1.2 : 1;
-    const difficultyScale = 1 + Math.min(0.3, elapsed * 0.0015);
-    const surgeScale = surgeRemaining > 0 ? 1.3 : 1;
+    const difficultyScale = selectedMap === "training" ? 1 : 1 + Math.min(0.3, elapsed * 0.0015);
+    const surgeScale = selectedMap === "training" ? 1 : surgeRemaining > 0 ? 1.3 : 1;
     const lead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
     let targetX = player.x + dx * speed * lead;
     let targetY = player.y + dy * speed * lead;
@@ -2302,6 +2373,51 @@ function drawCanvasLabels() {
   drawMinimap();
 }
 
+function drawTutorialGuide() {
+  if (selectedMap !== "training" || gameState !== "playing") return;
+
+  let lesson = "LESSON 1 · MOVEMENT";
+  let line1 = "Use WASD or the arrow keys to move.";
+  let line2 = "Walk toward the glowing crystal nearby.";
+
+  if (tutorialStep === 1) {
+    lesson = "LESSON 2 · ARC TASER";
+    line1 = "Press Q to zap the practice hunter.";
+    line2 = "It auto-targets a nearby enemy and stuns it.";
+  } else if (tutorialStep === 2) {
+    lesson = "LESSON 3 · PAUSE";
+    line1 = "Press P or Esc to pause the game.";
+    line2 = "Choose Resume when you're ready to continue.";
+  } else if (tutorialStep >= 3) {
+    const crystalCount = crystals.filter(crystal => crystal.taken).length;
+    const beaconCount = beacons.filter(beacon => beacon.active).length;
+    if (crystalCount < 5) {
+      lesson = "OBJECTIVE 1 · CRYSTALS";
+      line1 = "Collect all five glowing crystals around the meadow.";
+      line2 = "Their pale markers are shown on your minimap.";
+    } else if (beaconCount < 3) {
+      lesson = "OBJECTIVE 2 · BEACONS";
+      line1 = "Stand close to a gold beacon and hold E.";
+      line2 = "Keep holding until its charging ring fills.";
+    } else {
+      lesson = "FINAL STEP · THE PORTAL";
+      line1 = "All three beacons are charged. The portal is active!";
+      line2 = "Follow the cyan portal marker on the minimap to escape.";
+    }
+  }
+
+  roundedRect(14, 98, 420, 74, 8, "#122018ed", "#d6dca5aa");
+  ctx.fillStyle = "#f0dfa3";
+  ctx.font = "900 10px system-ui";
+  ctx.fillText(lesson, 27, 117);
+  ctx.fillStyle = "#edf1df";
+  ctx.font = "700 12px system-ui";
+  ctx.fillText(line1, 27, 139);
+  ctx.fillStyle = "#b9c9ac";
+  ctx.font = "600 11px system-ui";
+  ctx.fillText(line2, 27, 158);
+}
+
 function drawMinimap() {
   const x = W - 166;
   const y = 62;
@@ -2408,6 +2524,7 @@ function render() {
   ctx.restore();
 
   drawCanvasLabels();
+  drawTutorialGuide();
 
   if (damageFlash > 0) {
     ctx.fillStyle = `rgba(210, 46, 52, ${damageFlash * 0.22})`;
