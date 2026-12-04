@@ -1075,25 +1075,53 @@ let musicNoiseBuffer = null;
 let beaconWasCharging = false;
 
 const MUSIC_PATTERNS = {
+  // Three-beat waltz: gentle, spacious and deliberately unlike the action tracks.
   tutorial: {
-    style: "tutorial", baseBpm: 78, brightBpm: 78,
-    melody: [74,-1,78,81,83,-1,81,78, 74,-1,71,74,78,-1,81,-1,83,-1,86,88,86,-1,83,81, 78,-1,76,78,74,-1,71,-1],
-    roots: [55,50,52,48], chords: [[55,59,62,66],[50,54,57,62],[52,55,59,64],[48,52,55,60]]
+    style: "tutorial", stepsPerBar: 12, baseBpm: 78, brightBpm: 78,
+    melody: [
+      74,-1,-1,78,81,-1,83,-1,81,-1,78,-1,
+      76,-1,-1,79,83,-1,86,-1,83,-1,79,-1,
+      74,-1,-1,78,81,-1,86,-1,84,-1,81,-1,
+      79,-1,-1,81,83,-1,81,-1,78,-1,74,-1
+    ],
+    roots: [55,52,48,50],
+    chords: [[55,59,62,67],[52,55,59,64],[48,52,55,60],[50,54,57,62]]
   },
+  // Four-beat forest folk adventure: plucked, open and melodic.
   verdant: {
-    style: "verdant", baseBpm: 100, brightBpm: 120,
-    melody: [62,-1,65,69,72,-1,69,65, 62,-1,60,62,65,-1,69,-1,74,-1,72,69,65,-1,69,72, 74,-1,77,74,72,-1,69,-1],
-    roots: [50,46,43,48], chords: [[50,53,57,62],[46,50,53,58],[43,47,50,55],[48,52,55,60]]
+    style: "verdant", stepsPerBar: 16, baseBpm: 100, brightBpm: 120,
+    melody: [
+      62,-1,65,-1,69,-1,67,65,62,-1,57,-1,60,62,65,-1,
+      69,-1,72,-1,74,72,69,-1,67,-1,65,62,65,-1,69,-1,
+      74,-1,77,-1,76,74,72,-1,69,-1,67,65,62,-1,65,-1,
+      67,-1,69,-1,72,-1,69,67,65,-1,62,-1,60,-1,62,-1
+    ],
+    roots: [50,46,43,48],
+    chords: [[50,53,57,62],[46,50,53,58],[43,47,50,55],[48,52,55,60]]
   },
+  // Five-beat alien pulse: asymmetrical phrases, glassy synth and a darker harmonic loop.
   veyra: {
-    style: "veyra", baseBpm: 116, brightBpm: 138,
-    melody: [61,-1,64,68,71,-1,73,71, 68,-1,64,61,64,-1,68,-1,73,-1,76,73,71,-1,68,64, 66,-1,68,71,73,-1,71,-1],
-    roots: [49,45,52,47], chords: [[49,52,56,61],[45,49,52,57],[52,56,59,64],[47,51,54,59]]
+    style: "veyra", stepsPerBar: 20, baseBpm: 116, brightBpm: 138,
+    melody: [
+      61,-1,64,67,-1,68,-1,71,73,-1,68,-1,64,61,-1,64,-1,68,71,-1,
+      73,-1,76,-1,75,73,-1,71,68,-1,71,-1,73,76,-1,78,-1,76,73,-1,
+      66,-1,68,71,-1,73,-1,76,73,-1,71,-1,68,66,-1,68,-1,71,73,-1,
+      75,-1,73,-1,71,68,-1,66,68,-1,71,-1,73,71,-1,68,-1,66,61,-1
+    ],
+    roots: [49,45,52,47],
+    chords: [[49,52,56,61],[45,49,52,57],[52,56,59,64],[47,51,54,59]]
   },
+  // Driving four-beat finale: repeated low ostinato, syncopated melody and heavier percussion.
   emberfall: {
-    style: "emberfall", baseBpm: 132, brightBpm: 156,
-    melody: [65,65,-1,68,72,-1,75,72, 70,-1,68,65,68,-1,72,-1,77,75,72,-1,75,79,77,-1,72,-1,70,72,75,-1,68,-1],
-    roots: [41,39,44,37], chords: [[41,44,48,53],[39,43,46,51],[44,48,51,56],[37,41,44,49]]
+    style: "emberfall", stepsPerBar: 16, baseBpm: 132, brightBpm: 156,
+    melody: [
+      53,53,-1,53,60,-1,60,63,65,-1,63,60,58,-1,60,63,
+      65,65,-1,67,70,-1,72,70,67,-1,65,63,60,-1,63,65,
+      67,-1,67,70,72,-1,75,72,70,-1,67,70,72,-1,70,67,
+      65,65,-1,67,70,-1,75,72,70,-1,67,65,63,-1,60,65
+    ],
+    roots: [41,39,44,37],
+    chords: [[41,44,48,53],[39,43,46,51],[44,48,51,56],[37,41,44,49]]
   }
 };
 
@@ -1134,7 +1162,8 @@ function scheduleMusicTone(note, when, duration, options = {}) {
   filter.Q.value = 0.55;
   const volume = options.volume ?? 0.035;
   envelope.gain.setValueAtTime(0.0001, when);
-  envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), when + 0.025);
+  const attack = Math.min(options.attack ?? 0.025, Math.max(0.006, duration * 0.35));
+  envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), when + attack);
   envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
   oscillator.connect(filter);
   filter.connect(envelope);
@@ -1216,73 +1245,142 @@ function playSfx(name) {
 
 function scheduleMusicStep(step, when) {
   const pattern = MUSIC_PATTERNS[musicMode];
-  const allCrystals = musicMode !== "tutorial" && crystals.length > 0 && crystals.every(crystal => crystal.taken);
+  const style = pattern.style;
+  const allCrystals = style !== "tutorial" &&
+    crystals.length > 0 && crystals.every(crystal => crystal.taken);
   const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
   const stepDuration = 60 / bpm / 4;
-  const inBar = step % 16, bar = Math.floor(step / 16) % 4;
-  const melodyNote = pattern.melody[step % pattern.melody.length], style = pattern.style;
-  const padType = style === "veyra" || style === "emberfall" ? "sawtooth" : "sine";
-  const padVolume = style === "tutorial" ? 0.010 : style === "verdant" ? 0.009 : style === "veyra" ? 0.0048 : 0.0055;
+  const inBar = step % pattern.stepsPerBar;
+  const bar = Math.floor(step / pattern.stepsPerBar) % pattern.chords.length;
+  const melodyNote = pattern.melody[step % pattern.melody.length];
+  const chord = pattern.chords[bar];
+  const root = pattern.roots[bar];
 
-  if (inBar === 0) {
-    pattern.chords[bar].forEach((note,i)=>scheduleMusicTone(note+12,when,stepDuration*15.5,{
-      type:padType,volume:padVolume,filter:style==="veyra"?820:style==="emberfall"?1250:1650,detune:i%2?5:-5
-    }));
-    scheduleMusicTone(pattern.roots[bar]-12,when,stepDuration*3.8,{
-      type:style==="veyra"||style==="emberfall"?"sawtooth":"triangle",
-      volume:style==="tutorial"?0.055:style==="verdant"?0.07:0.075,filter:style==="emberfall"?420:560
+  if (style === "tutorial") {
+    // Waltz: one soft bass note, then two little chord answers in each 3/4 bar.
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 8.5, {
+        type: "sine", volume: 0.052, filter: 620
+      });
+    }
+    if (inBar === 4 || inBar === 8) {
+      const chordNote = inBar === 4 ? chord[1] : chord[2];
+      scheduleMusicTone(chordNote + 12, when, stepDuration * 2.8, {
+        type: "sine", volume: 0.025, filter: 2100
+      });
+      scheduleMusicTone(chordNote + 24, when + 0.018, stepDuration * 2.2, {
+        type: "triangle", volume: 0.014, filter: 3200
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * 3.3, {
+        type: "sine", volume: 0.043, filter: 3900
+      });
+    }
+    if (inBar === 0) scheduleMusicNoise(when, 0.055, 0.0025, 5600);
+    return;
+  }
+
+  if (style === "verdant") {
+    // Forest theme: warm plucked notes and a gentle alternating bass.
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 3.4, {
+        type: "triangle", volume: 0.064, filter: 690
+      });
+      chord.forEach((note, i) => scheduleMusicTone(note + 12, when + i * 0.014,
+        stepDuration * 7.2, {
+          type: "sine", volume: 0.0065, filter: 1850, detune: i % 2 ? 3 : -3
+        }));
+    }
+    if (inBar === 8) {
+      scheduleMusicTone(root - 5, when, stepDuration * 2.5, {
+        type: "triangle", volume: 0.043, filter: 760
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * (inBar % 4 === 0 ? 2.3 : 1.2), {
+        type: "triangle", volume: allCrystals ? 0.052 : 0.043,
+        filter: 3100, attack: 0.008
+      });
+    }
+    if (inBar === 4 || inBar === 12) {
+      scheduleMusicNoise(when, stepDuration * 0.9, allCrystals ? 0.021 : 0.014, 2300);
+    } else if (inBar === 10 || inBar === 14) {
+      scheduleMusicNoise(when, stepDuration * 0.35, 0.006, 6200);
+    }
+    return;
+  }
+
+  if (style === "veyra") {
+    // Five-beat meter with an off-centre pulse and eerie, glassy tones.
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 5.2, {
+        type: "sawtooth", volume: 0.047, filter: 410
+      });
+      scheduleMusicTone(chord[2] + 24, when + 0.025, stepDuration * 8.5, {
+        type: "sine", volume: 0.012, filter: 1700
+      });
+    }
+    if (inBar === 12) {
+      scheduleMusicTone(root - 5, when, stepDuration * 2.4, {
+        type: "sine", volume: 0.034, filter: 520
+      });
+    }
+    if (inBar === 4 || inBar === 10 || inBar === 16) {
+      const pulseNote = chord[Math.floor(inBar / 2) % chord.length] + 12;
+      scheduleMusicTone(pulseNote, when, stepDuration * 1.15, {
+        type: "square", volume: allCrystals ? 0.032 : 0.024, filter: 1250
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * 2.0, {
+        type: "square", volume: allCrystals ? 0.043 : 0.032, filter: 2250
+      });
+    }
+    if (inBar === 6 || inBar === 16) {
+      scheduleMusicNoise(when, stepDuration * 1.1, allCrystals ? 0.038 : 0.029, 1450);
+    } else if (inBar === 2 || inBar === 12) {
+      scheduleMusicNoise(when, stepDuration * 0.55, 0.012, 6100);
+    }
+    return;
+  }
+
+  // Emberfall: a forceful low ostinato, hard backbeat and urgent upper-register line.
+  if (inBar === 0 || inBar === 8) {
+    scheduleMusicTone(root - 12, when, stepDuration * 2.6, {
+      type: "sawtooth", volume: allCrystals ? 0.105 : 0.084, filter: 360
     });
-    if(style==="veyra"||style==="emberfall")scheduleMusicTone(pattern.roots[bar]-24,when,stepDuration*2.5,{
-      type:"sine",volume:style==="emberfall"?0.075:0.052,filter:190
-    });
-    if(style==="emberfall")scheduleMusicTone(36,when,stepDuration*1.8,{
-      type:"sine",volume:allCrystals?0.11:0.085,filter:170
-    });
-  } else if(inBar===8) {
-    scheduleMusicTone(pattern.roots[bar]-12,when,stepDuration*3.1,{
-      type:style==="tutorial"||style==="verdant"?"triangle":"sawtooth",
-      volume:style==="tutorial"?0.042:style==="verdant"?0.055:0.065,filter:style==="emberfall"?430:540
-    });
-    if(style==="veyra"||style==="emberfall")scheduleMusicTone(pattern.roots[bar]-24,when,stepDuration*1.8,{
-      type:"sine",volume:style==="emberfall"?0.07:0.045,filter:180
-    });
-    if(style==="emberfall")scheduleMusicTone(36,when,stepDuration*1.5,{
-      type:"sine",volume:allCrystals?0.10:0.078,filter:170
+    scheduleMusicTone(root - 24, when, stepDuration * 1.8, {
+      type: "sine", volume: allCrystals ? 0.085 : 0.065, filter: 155
     });
   }
-  if(melodyNote>=0) {
-    const leadType=style==="veyra"?"square":style==="emberfall"?"sawtooth":"triangle";
-    const leadVolume=style==="tutorial"?0.045:style==="verdant"?0.043:style==="veyra"?0.030:0.034;
-    scheduleMusicTone(melodyNote,when,stepDuration*(inBar%4===0?2.8:1.7),{
-      type:leadType,volume:allCrystals?leadVolume*1.22:leadVolume,
-      filter:style==="emberfall"?2450:style==="veyra"?2100:3400
+  if (inBar === 4 || inBar === 12) {
+    scheduleMusicTone(chord[1] + 12, when, stepDuration * 1.0, {
+      type: "sawtooth", volume: 0.025, filter: 1150
     });
-    if(style!=="tutorial"&&inBar%8===4)scheduleMusicTone(melodyNote-12,when,stepDuration*1.8,{
-      type:style==="emberfall"?"sawtooth":"sine",volume:style==="verdant"?0.018:0.024,filter:1050
+    scheduleMusicNoise(when, stepDuration * 1.45, allCrystals ? 0.060 : 0.047, 1250);
+  } else if (inBar % 4 === 2) {
+    scheduleMusicNoise(when, stepDuration * 0.55, allCrystals ? 0.023 : 0.016, 5700);
+  }
+  if (melodyNote >= 0) {
+    scheduleMusicTone(melodyNote, when, stepDuration * (inBar % 4 === 0 ? 2.0 : 1.0), {
+      type: "sawtooth", volume: allCrystals ? 0.050 : 0.039,
+      filter: 2450, attack: 0.006
     });
   }
-  if(style==="verdant") {
-    if(inBar===4||inBar===12)scheduleMusicNoise(when,stepDuration*1.2,allCrystals?0.026:0.018,1700);
-    else if(inBar===10)scheduleMusicNoise(when,stepDuration*0.55,0.007,5600);
-  } else if(style==="veyra") {
-    if(inBar===4||inBar===12)scheduleMusicNoise(when,stepDuration*1.5,allCrystals?0.034:0.027,1500);
-    else if(inBar%4===2)scheduleMusicNoise(when,stepDuration*0.75,allCrystals?0.018:0.012,6200);
-  } else if(style==="emberfall") {
-    if(inBar===4||inBar===12)scheduleMusicNoise(when,stepDuration*1.7,allCrystals?0.052:0.042,1350);
-    else if(inBar%2===0)scheduleMusicNoise(when,stepDuration*0.65,allCrystals?0.020:0.014,5500);
-  } else if(inBar===8)scheduleMusicNoise(when,stepDuration*0.8,0.006,4200);
 }
 
 function musicScheduler() {
-  if(!audioContext||!musicEnabled||gameState!=="playing"||!musicMode)return;
-  const horizon=audioContext.currentTime+0.16;
-  let safety=0;
-  while(musicNextTime<horizon&&safety++<24) {
-    const pattern=MUSIC_PATTERNS[musicMode];
-    const allCrystals=musicMode!=="tutorial"&&crystals.length>0&&crystals.every(crystal=>crystal.taken);
-    const bpm=allCrystals?pattern.brightBpm:pattern.baseBpm;
-    scheduleMusicStep(musicStep,musicNextTime);
-    musicNextTime+=60/bpm/4;
+  if (!audioContext || !musicEnabled || gameState !== "playing" || !musicMode) return;
+  const horizon = audioContext.currentTime + 0.16;
+  let safety = 0;
+  while (musicNextTime < horizon && safety++ < 24) {
+    const pattern = MUSIC_PATTERNS[musicMode];
+    const allCrystals = pattern.style !== "tutorial" &&
+      crystals.length > 0 && crystals.every(crystal => crystal.taken);
+    const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
+    scheduleMusicStep(musicStep, musicNextTime);
+    musicNextTime += 60 / bpm / 4;
     musicStep++;
   }
 }
