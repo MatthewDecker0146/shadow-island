@@ -1053,7 +1053,7 @@ function showTitleScreen() {
 
     <div class="how-to">
       <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
-      <span class="key-hint"><kbd>SPACE</kbd> SPRINT</span>
+      <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
       <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
       <span class="key-hint"><kbd>E</kbd> CHARGE</span>
       <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
@@ -1083,8 +1083,8 @@ function showTitleScreenWithoutReset() {
 
 function pauseGame() {
   if (gameState !== "playing") return;
-  const completingPauseLesson = selectedMap === "training" && tutorialStep === 2;
-  if (completingPauseLesson) tutorialStep = 3;
+  const completingPauseLesson = selectedMap === "training" && tutorialStep === 3;
+  if (completingPauseLesson) tutorialStep = 4;
   gameState = "paused";
   clearKeys();
   overlay.style.display = "flex";
@@ -1164,6 +1164,10 @@ function activateSprint() {
   if (sprintCooldown <= 0 && sprintTime <= 0) {
     sprintTime = 2;
     sprintCooldown = 6;
+    if (selectedMap === "training" && tutorialStep === 1) {
+      tutorialStep = 2;
+      statusText.textContent = "Dash lesson complete. Press Q to stun the practice hunter.";
+    }
   }
 }
 
@@ -1199,7 +1203,7 @@ function activateTaser() {
   };
   taserCooldown = 8;
   updateTaserHud();
-  if (selectedMap === "training" && tutorialStep === 1) tutorialStep = 2;
+  if (selectedMap === "training" && tutorialStep === 2) tutorialStep = 3;
   statusText.textContent = (target.role === "stalker" ? "Stalker" :
     target.role === "warden" ? "Warden" : "Shadow Hunter") + " stunned!";
 }
@@ -1330,7 +1334,7 @@ function update(dt) {
   if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
       distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
     tutorialStep = 1;
-    statusText.textContent = "Movement lesson complete. Press Q to stun the nearby practice hunter.";
+    statusText.textContent = "Movement lesson complete. Press SPACE to dash.";
   }
 
   // The hunters pursue the player and try to steer around obstacles.
@@ -2380,14 +2384,18 @@ function drawTutorialGuide() {
   let line2 = "Walk toward the glowing crystal nearby.";
 
   if (tutorialStep === 1) {
-    lesson = "LESSON 2 · ARC TASER";
-    line1 = "Press Q to zap the practice hunter.";
-    line2 = "It auto-targets a nearby enemy and stuns it.";
+    lesson = "LESSON 2 · DASH";
+    line1 = "Press SPACE to dash and burst forward faster.";
+    line2 = "Dash has a short duration and a cooldown.";
   } else if (tutorialStep === 2) {
-    lesson = "LESSON 3 · PAUSE & FULLSCREEN";
-    line1 = "Press P to pause, then choose Resume to continue.";
-    line2 = "Press F to exit the game's fullscreen view.";
-  } else if (tutorialStep >= 3) {
+    lesson = "LESSON 3 · ARC TASER";
+    line1 = "Press Q to zap the nearby practice hunter.";
+    line2 = "It auto-targets an enemy in range and stuns it.";
+  } else if (tutorialStep === 3) {
+    lesson = "LESSON 4 · PAUSE & FULLSCREEN";
+    line1 = "Press P to pause or resume the game.";
+    line2 = "Press F to exit fullscreen. Escape is not a game control.";
+  } else if (tutorialStep >= 4) {
     const crystalCount = crystals.filter(crystal => crystal.taken).length;
     const beaconCount = beacons.filter(beacon => beacon.active).length;
     if (crystalCount < 5) {
