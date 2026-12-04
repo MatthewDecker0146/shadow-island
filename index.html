@@ -1018,7 +1018,7 @@ function showTitleScreen() {
 
     <div class="section-label">Choose Your World</div>
     <div class="map-grid">
-      <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
+      <button class="map-card ${selectedMap === "training" ? "selected" : ""}"
               data-map="training">
         <div class="map-preview preview-training"></div>
         <span class="map-name">00 · WAYFINDER GROVE</span>
@@ -1048,7 +1048,7 @@ function showTitleScreen() {
     </div>
 
     <div class="menu-actions">
-      <button class="primary-btn" id="playBtn">ENTER THE WORLD</button>
+      <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : "ENTER THE WORLD"}</button>
     </div>
 
     <div class="how-to">
@@ -1125,7 +1125,7 @@ function finishGame(won) {
   clearKeys();
   overlay.style.display = "flex";
 
-  const title = won ? "YOU ESCAPED" : "GAME OVER";
+  const title = won ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : "YOU ESCAPED") : "GAME OVER";
   const description = won
     ? (selectedMap === "training"
       ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
