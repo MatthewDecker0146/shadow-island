@@ -745,13 +745,6 @@ const keys = {
   right: false
 };
 
-const FACING_VECTORS = {
-  up: [0, -1], upRight: [Math.SQRT1_2, -Math.SQRT1_2],
-  right: [1, 0], downRight: [Math.SQRT1_2, Math.SQRT1_2],
-  down: [0, 1], downLeft: [-Math.SQRT1_2, Math.SQRT1_2],
-  left: [-1, 0], upLeft: [-Math.SQRT1_2, -Math.SQRT1_2]
-};
-
 function facingFromVector(dx, dy, fallback = "down") {
   if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return fallback;
   const directions = ["right", "downRight", "down", "downLeft", "left", "upLeft", "up", "upRight"];
@@ -902,7 +895,6 @@ function generateWorld(mapKey) {
         role === "stalker" ? 108 : role === "warden" ? 66 :
         role === "flanker" ? 95 : 88 + (index % 3) * 7,
       phase: rng() * Math.PI * 2,
-      facing: facingFromVector(playerStart.x - x, playerStart.y - y, "down"),
       index,
       side: index % 2 === 0 ? 1 : -1,
       role,
@@ -1081,7 +1073,6 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
     if (!isBlocked(nextX, nextY, enemy.radius)) {
       enemy.x = nextX;
       enemy.y = nextY;
-      enemy.facing = facingFromVector(Math.cos(angle), Math.sin(angle), enemy.facing || "down");
       break;
     }
   }
@@ -2782,423 +2773,375 @@ function drawPlayer() {
   const x = player.x;
   const y = player.y;
   const facing = player.facing || "down";
+  const directions = {
+    up:[0,-1], upRight:[Math.SQRT1_2,-Math.SQRT1_2],
+    right:[1,0], downRight:[Math.SQRT1_2,Math.SQRT1_2],
+    down:[0,1], downLeft:[-Math.SQRT1_2,Math.SQRT1_2],
+    left:[-1,0], upLeft:[-Math.SQRT1_2,-Math.SQRT1_2]
+  };
+  const [fx,fy] = directions[facing] || directions.down;
+  const sx = -fy;
+  const sy = fx;
+  const angle = Math.atan2(fy,fx);
+  const pt = (forward,side) => [x + fx*forward + sx*side, y + fy*forward + sy*side];
 
-  ctx.save();
-  ctx.translate(x, y);
-  circle(2, 13, 17, "#0006");
-
-  const coat = "#4f7291";
-  const coatEdge = "#293d53";
-  const leather = "#72513a";
-  const hat = "#8c714c";
-  const hatTop = "#b4935e";
-
-  function drawBody(points, boots) {
-    polygon(points, coat, coatEdge);
-    ctx.fillStyle = "#45372b";
-    for (const b of boots) ctx.fillRect(b[0], b[1], b[2], b[3]);
-  }
-  function drawPack(px, py, w = 8, h = 15) {
-    ctx.fillStyle = "#503824";
-    ctx.fillRect(px + 2, py + 2, w, h);
-    ctx.fillStyle = leather;
-    ctx.fillRect(px, py, w, h);
-    ctx.fillStyle = "#a17a4c";
-    ctx.fillRect(px + 2, py + 3, Math.max(2, w - 4), 2);
-  }
-  function drawHatHead(hx, hy, mode, brimAngle = 0) {
-    circle(hx, hy, 9.5, "#e1c9a5");
-    if (mode === "front") {
-      circle(hx - 3, hy - 1, 1.9, "#26352c");
-      circle(hx + 3, hy - 1, 1.9, "#26352c");
-      circle(hx, hy + 4, 1.3, "#a36c55");
-    } else if (mode === "sideRight") {
-      circle(hx + 4, hy - 1, 1.9, "#26352c");
-      polygon([[hx + 7, hy + 1],[hx + 12, hy + 3],[hx + 7, hy + 5]], "#d4ae8c", "#9b755e");
-    } else if (mode === "sideLeft") {
-      circle(hx - 4, hy - 1, 1.9, "#26352c");
-      polygon([[hx - 7, hy + 1],[hx - 12, hy + 3],[hx - 7, hy + 5]], "#d4ae8c", "#9b755e");
-    } else if (mode === "threeQuarterRight") {
-      circle(hx + 2, hy - 2, 1.9, "#26352c");
-      circle(hx - 3, hy - 1, 1.4, "#26352c");
-      polygon([[hx + 6, hy + 1],[hx + 10, hy + 3],[hx + 5, hy + 5]], "#d4ae8c", "#9b755e");
-    } else if (mode === "threeQuarterLeft") {
-      circle(hx - 2, hy - 2, 1.9, "#26352c");
-      circle(hx + 3, hy - 1, 1.4, "#26352c");
-      polygon([[hx - 6, hy + 1],[hx - 10, hy + 3],[hx - 5, hy + 5]], "#d4ae8c", "#9b755e");
-    } else {
-      // Rear view: no eyes; the hat and short hairline face away from camera.
-      ctx.fillStyle = "#b98755";
-      ctx.fillRect(hx - 5, hy - 4, 10, 7);
-      ctx.strokeStyle = "#72513a";
-      ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(hx - 5, hy + 1); ctx.lineTo(hx + 5, hy + 1); ctx.stroke();
+  function shape(points,fill,stroke="#27332b",lineWidth=1.5) {
+    ctx.beginPath();
+    const first=pt(points[0][0],points[0][1]);
+    ctx.moveTo(first[0],first[1]);
+    for(let i=1;i<points.length;i++){
+      const p=pt(points[i][0],points[i][1]);
+      ctx.lineTo(p[0],p[1]);
     }
-    ctx.fillStyle = hat;
+    ctx.closePath();
+    ctx.fillStyle=fill; ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}
+  }
+  function seam(points,color="#273d43",width=1.2) {
     ctx.beginPath();
-    ctx.ellipse(hx, hy - 7, 14, 4, brimAngle, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = hatTop;
+    const first=pt(points[0][0],points[0][1]);
+    ctx.moveTo(first[0],first[1]);
+    for(let i=1;i<points.length;i++){
+      const p=pt(points[i][0],points[i][1]);
+      ctx.lineTo(p[0],p[1]);
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+  }
+  function oval(forward,side,along,across,fill,stroke="#27332b",lineWidth=1.4) {
+    const p=pt(forward,side);
     ctx.beginPath();
-    ctx.ellipse(hx, hy - 10, 8, 5, brimAngle * 0.7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#d2b77d";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy - 10, 5, 2.2, brimAngle * 0.7, Math.PI, Math.PI * 2);
-    ctx.stroke();
+    ctx.ellipse(p[0],p[1],along,across,angle,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}
+  }
+  function dot(forward,side,r,color) {
+    const p=pt(forward,side);circle(p[0],p[1],r,color);
   }
 
-  switch (facing) {
-    case "up":
-      // Rear view: backpack straps and coat seams face the camera.
-      drawPack(-6, -1, 12, 17);
-      drawBody([[-10,-3],[10,-3],[13,11],[9,15],[-9,15],[-13,11]],
-        [[-10,12,7,5],[3,12,7,5]]);
-      ctx.strokeStyle = "#a7b4b7"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(-6,-1); ctx.lineTo(-3,10); ctx.moveTo(6,-1); ctx.lineTo(3,10); ctx.stroke();
-      drawHatHead(0,-9,"back");
-      break;
+  // Soft grounded shadow and sturdy work boots.
+  oval(-1,1,14,11,"#0005",null);
+  shape([[-18,-8],[-18,-2],[-10,-2],[-7,-4],[-8,-8],[-13,-9]],"#30271f","#171b18",1.6);
+  shape([[-18,2],[-18,8],[-10,8],[-7,5],[-8,2],[-13,1]],"#30271f","#171b18",1.6);
+  seam([[-16,-7],[-11,-7],[-9,-5]],"#8e6a45",1.2);
+  seam([[-16,3],[-11,3],[-9,5]],"#8e6a45",1.2);
+  oval(-9,-5,2,2.7,"#9b744b",null);
+  oval(-9,5,2,2.7,"#9b744b",null);
 
-    case "down":
-      // Front view: collar, shirt buttons, face and hat brim.
-      drawBody([[-11,-3],[11,-3],[14,11],[9,16],[-9,16],[-14,11]],
-        [[-10,12,7,5],[3,12,7,5]]);
-      polygon([[-8,-3],[0,-9],[8,-3],[4,2],[-4,2]], "#7893a5", coatEdge);
-      ctx.fillStyle = "#d5c49a";
-      ctx.fillRect(-1, 3, 2, 7);
-      drawHatHead(0,-9,"front");
-      break;
+  // Work trousers, with separate legs and a clear center seam.
+  shape([[-12,-8],[-5,-8],[-4,-1],[-5,5],[-9,5],[-10,1]],"#385a70","#243b4b",1.4);
+  shape([[-12,1],[-9,-1],[-4,1],[-4,7],[-7,9],[-12,7]],"#41677f","#243b4b",1.4);
+  seam([[-8,-7],[-7,-2],[-8,3]],"#83a3b0",1);
+  seam([[-8,3],[-8,7]],"#83a3b0",1);
 
-    case "right":
-      // Side profile with the pack behind the shoulder and the brim pointing forward.
-      drawPack(-15,-2,8,16);
-      drawBody([[-9,-9],[5,-9],[13,-3],[12,11],[5,15],[-8,11]],
-        [[-7,11,7,5],[4,11,7,5]]);
-      polygon([[-6,-5],[3,-8],[7,-2],[1,3],[-6,1]], "#7893a5", coatEdge);
-      drawHatHead(7,-8,"sideRight",0.65);
-      break;
+  // Olive work shirt and sleeves: broad shoulders taper into the waist.
+  shape([[-8,-7],[1,-10],[7,-7],[9,-3],[8,5],[5,9],[-5,9],[-9,5],[-9,-2]],
+    "#687a4b","#35432e",1.8);
+  shape([[5,-7],[9,-12],[5,-15],[0,-11],[-1,-6],[2,-4],[6,-3]],
+    "#788956","#35432e",1.5);
+  shape([[5,7],[9,11],[5,15],[0,12],[-1,7],[2,4],[6,4]],
+    "#788956","#35432e",1.5);
+  seam([[5,-10],[2,-6],[3,-3]],"#a7aa75",1.1);
+  seam([[5,10],[2,7],[3,4]],"#a7aa75",1.1);
+  oval(-2,-13,2.3,2.8,"#b78b5e","#5b4934",1);
+  oval(-2,13,2.3,2.8,"#b78b5e","#5b4934",1);
 
-    case "left":
-      drawPack(7,-2,8,16);
-      drawBody([[9,-9],[-5,-9],[-13,-3],[-12,11],[-5,15],[8,11]],
-        [[0,11,7,5],[-11,11,7,5]]);
-      polygon([[6,-5],[-3,-8],[-7,-2],[-1,3],[6,1]], "#7893a5", coatEdge);
-      drawHatHead(-7,-8,"sideLeft",-0.65);
-      break;
+  // Denim overalls sit over the shirt, with real straps, brass clasps and a bib pocket.
+  shape([[-7,-6],[-5,-8],[5,-8],[8,-5],[7,5],[4,8],[-4,8],[-7,5]],
+    "#376681","#203f52",1.7);
+  shape([[1,-5],[5,-5],[6,4],[3,6],[0,4]],"#4a7891","#244a5e",1.1);
+  shape([[5,-5],[7,-8],[4,-10],[1,-6]],"#47748c","#244a5e",1.2);
+  shape([[5,5],[7,8],[4,10],[1,6]],"#47748c","#244a5e",1.2);
+  seam([[-3,-7],[-2,-2],[-2,5]],"#86a9b8",1.2);
+  seam([[3,-7],[2,-2],[2,5]],"#86a9b8",1.2);
+  shape([[-1,-1],[3,-1],[3,3],[1,4],[-1,3]],"#28546d","#83a4b1",1);
+  seam([[0,0],[2,0]],"#d0b06b",1);
+  oval(6,-5,1.15,1.15,"#d6b56d","#725a35",0.7);
+  oval(6,5,1.15,1.15,"#d6b56d","#725a35",0.7);
+  seam([[-6,-4],[-7,0],[-6,3]],"#6e94a5",1);
+  seam([[6,-4],[7,0],[6,3]],"#6e94a5",1);
 
-    case "upRight":
-      drawPack(-13,2,9,15);
-      drawBody([[-12,-5],[-1,-12],[12,-4],[11,9],[2,16],[-10,10]],
-        [[-8,11,7,5],[3,11,7,5]]);
-      polygon([[-7,-5],[0,-10],[8,-4],[4,2],[-4,2]], "#7893a5", coatEdge);
-      drawHatHead(4,-10,"back",0.35);
-      ctx.strokeStyle = "#b89a70"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-11,4); ctx.lineTo(-16,11); ctx.stroke();
-      break;
+  // Neck and a small red work bandana add a recognisable farmer detail.
+  oval(8,0,3.4,4.1,"#c58e68","#694a39",1.1);
+  shape([[6,-4],[9,0],[6,4],[4,1]],"#a94e3f","#69352e",1.1);
+  shape([[5,1],[1,5],[6,4]],"#c15b48","#69352e",1);
 
-    case "upLeft":
-      drawPack(4,2,9,15);
-      drawBody([[12,-5],[1,-12],[-12,-4],[-11,9],[-2,16],[10,10]],
-        [[1,11,7,5],[-10,11,7,5]]);
-      polygon([[7,-5],[0,-10],[-8,-4],[-4,2],[4,2]], "#7893a5", coatEdge);
-      drawHatHead(-4,-10,"back",-0.35);
-      ctx.strokeStyle = "#b89a70"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(11,4); ctx.lineTo(16,11); ctx.stroke();
-      break;
+  // Straw hat: brim and crown are behind the head, with a stitched dark band.
+  oval(8.8,0,7.2,12.2,"#9a7138","#563f26",1.6);
+  oval(8.8,0,5.4,9.5,"#c39a53","#6f522d",1.2);
+  oval(8.3,0,4.4,7.5,"#b58a48","#73542d",1.1);
+  seam([[6.5,-6],[8.8,-7],[11,-6]],"#ead095",1.1);
+  seam([[6.5,6],[8.8,7],[11,6]],"#ead095",1.1);
 
-    case "downRight":
-      drawPack(-14,2,8,14);
-      drawBody([[-12,-5],[-1,-12],[12,-4],[14,8],[5,16],[-9,11]],
-        [[-8,11,7,5],[4,11,7,5]]);
-      polygon([[-7,-5],[0,-10],[8,-4],[4,2],[-4,2]], "#7893a5", coatEdge);
-      drawHatHead(4,-9,"threeQuarterRight",0.3);
-      ctx.fillStyle = "#d5c49a"; ctx.fillRect(1,3,2,7);
-      break;
+  // Face: warm skin, brown hair, sideburns, expressive eyes and a short moustache.
+  oval(12.2,0,7.2,6.6,"#e1b18a","#7f5942",1.35);
+  shape([[7,-5],[9,-7],[13,-7],[16,-4],[14,-3],[10,-4]],"#67452f","#4a3226",0.9);
+  oval(10.3,-5.5,2.2,1.5,"#68462e",null);
+  oval(10.3,5.5,2.2,1.5,"#68462e",null);
 
-    case "downLeft":
-      drawPack(6,2,8,14);
-      drawBody([[12,-5],[1,-12],[-12,-4],[-14,8],[-5,16],[9,11]],
-        [[1,11,7,5],[-11,11,7,5]]);
-      polygon([[7,-5],[0,-10],[-8,-4],[-4,2],[4,2]], "#7893a5", coatEdge);
-      drawHatHead(-4,-9,"threeQuarterLeft",-0.3);
-      ctx.fillStyle = "#d5c49a"; ctx.fillRect(-3,3,2,7);
-      break;
-
-    default:
-      drawBody([[-11,-3],[11,-3],[14,11],[9,16],[-9,16],[-14,11]],
-        [[-10,12,7,5],[3,12,7,5]]);
-      drawHatHead(0,-9,"front");
+  const rearFacing = facing==="up" || facing==="upLeft" || facing==="upRight";
+  const sideFacing = facing==="left" || facing==="right";
+  if(rearFacing){
+    // Back of the head: short dark hair visible below the hat, no misplaced facial features.
+    shape([[7,-5.5],[9,-7],[14,-6],[17,-2],[16,3],[12,5],[8,3],[6,0]],
+      "#65452f","#4a3226",1);
+    seam([[9,-4],[12,-2],[15,-4]],"#9b7048",1);
+    oval(12,0,2.4,5.4,"#765238",null);
+  }else if(sideFacing){
+    const side = facing==="right" ? -1 : 1;
+    dot(13,side*2.6,1.35,"#342a23");
+    seam([[11.8,side*4.4],[13.2,side*2.4]],"#5a3b2b",1);
+    oval(15.2,side*1.8,1.7,1.2,"#c58a68",null);
+    seam([[15.4,-1.6],[16.5,0],[15.3,1.5]],"#6a4534",1);
+  }else{
+    const diagonal = facing==="downLeft" || facing==="downRight";
+    // Eyebrows and eyes follow the face instead of turning the drawing upside down.
+    seam([[11.3,-3.7],[12.8,-3.4]],"#65442f",1.1);
+    seam([[11.3,3.7],[12.8,3.4]],"#65442f",1.1);
+    dot(12.3,-2.8,1.35,"#302820");
+    dot(12.3,2.8,1.35,"#302820");
+    dot(11.8,-3.2,0.45,"#ffffff");
+    dot(11.8,2.4,0.45,"#ffffff");
+    oval(15.2,0,1.5,1.7,"#c98e6b","#8b6047",0.7);
+    seam([[16.8,-1.8],[17.7,0],[16.8,1.8]],"#7f503b",1);
+    // A small, neat moustache and chin stubble give his face some character.
+    oval(15.6,-1.8,1.7,1.15,"#65432f",null);
+    oval(15.6,1.8,1.7,1.15,"#65432f",null);
+    shape([[16,-2.3],[18,-1.6],[18,1.6],[16,2.3],[15,0]],"#704a32",null);
+    if(diagonal){
+      dot(11.8,3.5,0.8,"#4b3428");
+    }
   }
+
+  // Hat details sit above the face: crown crease, leather band and a tiny front stitch.
+  oval(8.1,0,3.5,6.2,"#c99f5b","#70512c",1);
+  seam([[6,-5.5],[8,-6.1],[10,-5.5]],"#edcc86",1);
+  seam([[6,5.5],[8,6.1],[10,5.5]],"#edcc86",1);
+  seam([[8.8,-4.3],[8.8,4.3]],"#79552d",1);
+  dot(8.9,0,0.8,"#f1d79b");
 
   ctx.restore();
 }
 
 function drawEnemy(enemy) {
   const x = enemy.x;
-  const y = enemy.y + Math.sin(enemy.phase) * 2;
+  const y = enemy.y + Math.sin(enemy.phase) * 3;
   const role = enemy.role;
   const faction = enemy.faction;
-  const direction = enemy.facing || "down";
-  const stunned = (enemy.stunTimer || 0) > 0;
-  const scale = role === "warden" ? 1.35 : role === "stalker" ? 0.96 : 1;
+  const bob = Math.sin(enemy.phase * 1.7) * 2;
+  const isStunned = (enemy.stunTimer || 0) > 0;
+  const scale = role === "warden" ? 1.42 : role === "stalker" ? 0.94 : role === "flanker" ? 0.98 : 1;
+  const palettes = {
+    verdant: { body:"#344b2c", dark:"#1c2c21", edge:"#9fb66b", accent:"#d4e89b", glow:"#a8d86c", eye:"#f0ffad" },
+    veyra: { body:"#4a3370", dark:"#24183a", edge:"#c0a0f0", accent:"#f0d8ff", glow:"#c38dff", eye:"#fff0ff" },
+    emberfall: { body:"#513027", dark:"#281c1a", edge:"#e58a55", accent:"#ffd08a", glow:"#ff8750", eye:"#fff0b8" }
+  };
+  const p = palettes[faction] || palettes.verdant;
+  const body = isStunned ? "#24576a" : p.body;
+  const dark = isStunned ? "#193b4a" : p.dark;
+  const edge = isStunned ? "#a9f5ff" : p.edge;
+  const accent = isStunned ? "#e7ffff" : p.accent;
+  const glow = isStunned ? "#78eaff" : p.glow;
+  const eye = isStunned ? "#ffffff" : p.eye;
 
-  const palette = {
-    verdant: { body:"#344b2c", mid:"#526f3c", dark:"#1c2c21", edge:"#9fb66b", accent:"#d4e89b", glow:"#a8d86c", eye:"#f0ffad" },
-    veyra: { body:"#4a3370", mid:"#7151a3", dark:"#24183a", edge:"#c0a0f0", accent:"#f0d8ff", glow:"#c38dff", eye:"#fff0ff" },
-    emberfall: { body:"#513027", mid:"#8a4931", dark:"#281c1a", edge:"#e58a55", accent:"#ffd08a", glow:"#ff8750", eye:"#fff0b8" }
-  }[faction] || { body:"#344b2c", mid:"#526f3c", dark:"#1c2c21", edge:"#9fb66b", accent:"#d4e89b", glow:"#a8d86c", eye:"#f0ffad" };
-
-  const p = {
-    body: stunned ? "#24576a" : palette.body,
-    mid: stunned ? "#397c8d" : palette.mid,
-    dark: stunned ? "#193b4a" : palette.dark,
-    edge: stunned ? "#a9f5ff" : palette.edge,
-    accent: stunned ? "#e7ffff" : palette.accent,
-    glow: stunned ? "#78eaff" : palette.glow,
-    eye: stunned ? "#ffffff" : palette.eye
+  const oval = (cx,cy,rx,ry,fill,strokeColor=edge,rotation=0) => {
+    ctx.fillStyle=fill; ctx.strokeStyle=strokeColor; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,rotation,0,Math.PI*2); ctx.fill(); ctx.stroke();
   };
-
-  const vector = FACING_VECTORS[direction] || FACING_VECTORS.down;
-  const fx = vector[0], fy = vector[1];
-  const sx = -fy, sy = fx;
-  const point = (forward, side) => [x + fx * forward + sx * side, y + fy * forward + sy * side];
-  const path = (points, fill, stroke = p.edge, width = 2) => {
-    ctx.beginPath();
-    const first = point(points[0][0], points[0][1]);
-    ctx.moveTo(first[0], first[1]);
-    for (let i = 1; i < points.length; i++) {
-      const next = point(points[i][0], points[i][1]);
-      ctx.lineTo(next[0], next[1]);
-    }
-    ctx.closePath();
-    ctx.fillStyle = fill; ctx.fill();
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  const stroke = (points,color=edge,width=2.5) => {
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.beginPath(); ctx.moveTo(points[0][0],points[0][1]);
+    for (let i=1;i<points.length;i++) ctx.lineTo(points[i][0],points[i][1]);
+    ctx.stroke();
   };
-  const line = (points, color = p.edge, width = 2.5) => {
-    ctx.beginPath();
-    const first = point(points[0][0], points[0][1]);
-    ctx.moveTo(first[0], first[1]);
-    for (let i = 1; i < points.length; i++) {
-      const next = point(points[i][0], points[i][1]);
-      ctx.lineTo(next[0], next[1]);
-    }
-    ctx.strokeStyle = color; ctx.lineWidth = width;
-    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
-  };
-  const oval = (forward, side, length, width, fill, stroke = p.edge, rotation = Math.atan2(fy, fx)) => {
-    const c = point(forward, side);
-    ctx.beginPath(); ctx.ellipse(c[0], c[1], length, width, rotation, 0, Math.PI * 2);
-    ctx.fillStyle = fill; ctx.fill();
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
-  };
-  const dot = (forward, side, radius, color) => {
-    const c = point(forward, side); circle(c[0], c[1], radius, color);
-  };
-  const eyes = (forward = 12, spacing = 4, size = 3) => {
-    // Eyes sit on the leading face, not on a rotated whole-body sprite.
-    dot(forward, -spacing, size + 1.4, p.dark);
-    dot(forward, -spacing, size, p.eye);
-    dot(forward, spacing, size + 1.4, p.dark);
-    dot(forward, spacing, size, p.eye);
-    dot(forward - 1, -spacing - 1, Math.max(1, size * 0.3), "#ffffff");
-    dot(forward - 1, spacing - 1, Math.max(1, size * 0.3), "#ffffff");
-  };
-  const headMark = (forward, side, size = 4) => {
-    if (direction === "up") {
-      // Back-facing creatures show armor, fur, or a shell instead of a front-facing face.
-      oval(forward, side, size + 3, size + 1, p.dark, p.edge, 0);
-      line([[forward - 4, side - 2],[forward, side],[forward + 4, side + 2]], p.accent, 1.4);
-    } else if (direction === "left" || direction === "right" || direction === "upLeft" || direction === "upRight" || direction === "downLeft" || direction === "downRight") {
-      const sign = fx >= 0 ? 1 : -1;
-      dot(forward, side + sign * 2, size, p.eye);
-      dot(forward - 1, side + sign * 1.4, 1.1, "#ffffff");
-    } else {
-      eyes(forward, size + 1, size);
-    }
+  const eyeDot = (cx,cy,r=3.5) => {
+    circle(cx,cy,r+1.6,dark); circle(cx,cy,r,eye);
+    circle(cx-1,cy-1,Math.max(1,r*0.32),"#ffffff");
   };
 
   ctx.save();
-  ctx.translate(0, 0);
-  ctx.globalAlpha = stunned ? 0.92 : 1;
-  circle(x + 2, y + (role === "warden" ? 20 : 14), role === "warden" ? 30 : role === "flanker" ? 21 : 22, "#0007");
+  ctx.translate(x,y+bob);
+  ctx.scale(scale,scale);
+  circle(2,14,role==="warden"?31:role==="flanker"?22:23,"#0007");
+  ctx.shadowColor=glow;
+  ctx.shadowBlur=role==="warden"?22:role==="flanker"?17:14;
 
-  if (role === "hunter" && faction === "verdant") {
-    // BRIAR HOUND — a four-legged bark-and-vine predator with a leaf ruff.
-    oval(-2, 0, 22, 12, p.body);
-    oval(15, 0, 12, 9, p.mid);
-    path([[20,-4],[32,0],[21,5],[15,2]], p.dark);
-    for (const u of [-12, 5]) for (const v of [-10, 10]) {
-      line([[u,v],[u + 2,v * 1.25],[u + 1,v * 1.65]], p.edge, 3);
-      dot(u + 1, v * 1.62, 2.4, p.dark);
+  if (role === "hunter") {
+    if (faction === "verdant") {
+      // BRIAR HOUND: canine muzzle, four legs, leaf ears and a thorned vine tail.
+      oval(-3,1,17,10,body);
+      oval(12,-7,9,8,body);
+      polygon([[17,-8],[29,-4],[19,1],[12,-1]],dark,edge);
+      polygon([[-16,-5],[-22,-16],[-9,-11]],"#627e3d",edge);
+      polygon([[8,-13],[5,-24],[15,-16]],"#718f43",edge);
+      stroke([[-12,6],[-15,17],[-19,19]],edge,3);
+      stroke([[-3,7],[-4,17],[-7,20]],edge,3);
+      stroke([[8,5],[9,16],[6,19]],edge,3);
+      stroke([[16,-1],[21,8],[19,17]],edge,3);
+      stroke([[-18,0],[-28,-5],[-31,-13]],accent,2.5);
+      polygon([[-29,-12],[-36,-17],[-30,-5]],"#89a957",edge);
+      polygon([[-4,-9],[0,-20],[5,-10]],"#8cae56",edge);
+      eyeDot(15,-9,2.7); circle(28,-4,2.2,accent);
+      stroke([[0,7],[6,10],[12,7]],dark,2);
+    } else if (faction === "veyra") {
+      // VOIDLING: hovering orb, orbiting nodes, a central pair of eyes and tendrils.
+      ctx.strokeStyle=accent; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.ellipse(0,0,27,20,0.3,0,Math.PI*2); ctx.stroke();
+      polygon([[0,-21],[16,-8],[14,12],[0,22],[-14,12],[-16,-8]],body,edge);
+      polygon([[0,-21],[0,22],[-14,12],[-16,-8]],dark,edge);
+      polygon([[0,-31],[6,-21],[-2,-19]],accent,edge);
+      polygon([[22,-5],[31,-13],[29,0]],body,edge);
+      polygon([[-22,-5],[-31,-13],[-29,0]],body,edge);
+      stroke([[-10,15],[-15,24],[-22,27]],edge,2);
+      stroke([[10,15],[15,24],[22,27]],edge,2);
+      eyeDot(-5,-2,3.4); eyeDot(6,-2,3.4);
+      circle(0,9,2.3,accent); circle(-27,-12,2.5,glow); circle(27,12,2.5,glow);
+    } else {
+      // CINDER FIEND: upright horned hunter, plated shoulders and molten chest vent.
+      polygon([[-13,14],[-16,-4],[-11,-18],[0,-24],[11,-18],[17,-3],[13,14],[0,20]],body,edge);
+      polygon([[-11,-14],[-20,-28],[-5,-21]],dark,accent);
+      polygon([[11,-14],[20,-28],[5,-21]],dark,accent);
+      polygon([[-15,-5],[-27,-12],[-20,4]],"#703b2d",edge);
+      polygon([[15,-5],[27,-12],[20,4]],"#703b2d",edge);
+      stroke([[-7,11],[-10,22],[-15,25]],edge,3);
+      stroke([[7,11],[10,22],[15,25]],edge,3);
+      polygon([[0,-14],[5,-5],[0,2],[-4,-5]],accent,"#fff0c4");
+      eyeDot(-6,-5,3.3); eyeDot(7,-5,3.3);
+      stroke([[-5,8],[0,11],[5,8]],accent,2);
     }
-    path([[-18,-2],[-27,-12],[-20,-18],[-13,-7]], p.mid);
-    path([[8,-7],[4,-20],[14,-13]], p.accent);
-    path([[17,-6],[25,-18],[26,-5]], p.mid);
-    line([[-23,0],[-32,-7],[-34,-16]], p.accent, 2.4);
-    path([[-34,-15],[-40,-20],[-33,-19],[-31,-12]], p.mid);
-    headMark(18, 0, 2.8);
-    line([[-5,0],[2,4],[9,0]], p.dark, 1.8);
-
-  } else if (role === "hunter" && faction === "veyra") {
-    // VOIDLING — a hovering faceted core, orbiting shards and two hanging feelers.
-    oval(0, 0, 19, 18, p.body, p.edge, 0);
-    path([[0,-22],[15,-8],[13,12],[0,22],[-14,12],[-16,-8]], p.mid);
-    path([[0,-22],[0,22],[-14,12],[-16,-8]], p.dark, p.edge, 1.3);
-    path([[13,-5],[23,-14],[29,-5],[21,5]], p.accent);
-    path([[-13,-5],[-23,-14],[-29,-5],[-21,5]], p.mid);
-    line([[-8,15],[-13,25],[-20,30]], p.edge, 2.2);
-    line([[8,15],[13,25],[20,30]], p.edge, 2.2);
-    headMark(14, 0, 3.1);
-    dot(-25, -12, 2.7, p.glow); dot(-25, 12, 2.7, p.glow);
-
-  } else if (role === "hunter" && faction === "emberfall") {
-    // CINDER FIEND — upright horned hunter; its face changes view without tilting the body.
-    oval(0, 5, 15, 22, p.body, p.edge, 0);
-    oval(0, -13, 11, 11, p.mid, p.edge, 0);
-    path([[-10,-18],[-20,-31],[-5,-25]], p.dark);
-    path([[10,-18],[20,-31],[5,-25]], p.dark);
-    path([[-14,-2],[-23,-11],[-22,8],[-12,14]], p.mid);
-    path([[14,-2],[23,-11],[22,8],[12,14]], p.mid);
-    line([[-8,20],[-10,29],[-15,31]], p.edge, 3);
-    line([[8,20],[10,29],[15,31]], p.edge, 3);
-    headMark(-14, 0, 3.2);
-    path([[-5,3],[0,10],[5,3]], p.accent, p.edge, 1.4);
-    if (direction === "up") {
-      line([[-7,-3],[0,1],[7,-3]], p.accent, 2);
-      dot(-18, 0, 3, p.glow);
+  } else if (role === "flanker") {
+    if (faction === "verdant") {
+      // THORNRUNNER: segmented low body, six legs and a jagged crown of thorns.
+      oval(-7,1,20,9,body); oval(13,-2,10,7,dark,edge); oval(-24,2,7,6,dark,edge);
+      for (const side of [-1,1]) {
+        stroke([[-17,3],[-25,side*13],[-31,side*17]],edge,3);
+        stroke([[-5,5],[-8,side*15],[-13,side*20]],edge,3);
+        stroke([[11,3],[20,side*13],[26,side*18]],edge,3);
+      }
+      polygon([[-19,-4],[-25,-20],[-11,-10]],"#617d3a",edge);
+      polygon([[-5,-7],[-7,-25],[4,-9]],"#7b9946",edge);
+      polygon([[8,-7],[17,-24],[17,-5]],"#66823d",edge);
+      polygon([[19,-4],[31,-17],[27,-1]],"#8aa64d",edge);
+      eyeDot(18,-5,2.7); stroke([[-29,1],[-36,-6],[-39,-13]],accent,2);
+    } else if (faction === "veyra") {
+      // PRISM SKITTER: angular crystal spider with six sharply jointed legs.
+      polygon([[-10,-9],[0,-19],[12,-8],[10,8],[0,16],[-12,7]],body,edge);
+      polygon([[0,-19],[12,-8],[0,2],[-10,-9]],accent,edge);
+      for (const side of [-1,1]) {
+        stroke([[side*8,-4],[side*21,-16],[side*30,-13]],edge,2.8);
+        stroke([[side*9,2],[side*23,7],[side*31,2]],edge,2.8);
+        stroke([[side*5,10],[side*15,20],[side*25,22]],edge,2.8);
+      }
+      polygon([[-18,-9],[-24,-23],[-10,-16]],"#7655ae",accent);
+      polygon([[18,-9],[24,-23],[10,-16]],"#7655ae",accent);
+      polygon([[0,-25],[5,-16],[0,-11],[-5,-16]],accent,"#fff");
+      eyeDot(-5,-2,2.5); eyeDot(5,-2,2.5); circle(0,12,2.2,glow);
+    } else {
+      // ASH TALON: broad winged predator with hooked foreclaws and a split tail.
+      oval(0,1,15,8,body);
+      polygon([[-9,-4],[-31,-22],[-25,0],[-13,7]],dark,edge);
+      polygon([[9,-4],[31,-22],[25,0],[13,7]],dark,edge);
+      stroke([[-11,2],[-20,14],[-29,12],[-33,5]],accent,3);
+      stroke([[11,2],[20,14],[29,12],[33,5]],accent,3);
+      stroke([[-5,7],[-11,18],[-17,21]],edge,3);
+      stroke([[5,7],[11,18],[17,21]],edge,3);
+      polygon([[-2,-8],[-7,-26],[4,-16]],"#a24b2e",accent);
+      polygon([[4,-8],[13,-25],[12,-9]],"#a24b2e",accent);
+      eyeDot(-5,-3,2.8); eyeDot(5,-3,2.8);
+      stroke([[13,3],[24,10],[33,8]],accent,2.5);
     }
-
-  } else if (role === "flanker" && faction === "verdant") {
-    // THORNRUNNER — segmented six-legged insect with a crown of hooked thorns.
-    oval(-7, 0, 19, 9, p.body);
-    oval(11, 0, 11, 7, p.mid);
-    oval(25, 0, 7, 6, p.dark);
-    for (const u of [-14, -2, 10]) for (const v of [-12, 12]) {
-      line([[u,v],[u + 5,v * 1.4],[u + 9,v * 1.62]], p.edge, 2.8);
-      path([[u + 7,v * 1.55],[u + 11,v * 1.72],[u + 8,v * 1.42]], p.dark);
+  } else if (role === "stalker") {
+    if (faction === "verdant") {
+      // MOSS WRAITH: hooded spirit with a single eye and dangling moss-root tendrils.
+      polygon([[-12,12],[-15,-8],[-11,-24],[0,-32],[11,-24],[15,-8],[12,12],[0,22]],body,edge);
+      polygon([[-13,-17],[0,-37],[13,-17],[6,-22],[0,-28],[-6,-22]],dark,accent);
+      oval(0,-5,7,9,dark,accent); eyeDot(0,-6,3.2);
+      stroke([[-9,10],[-15,22],[-18,31]],edge,2.4);
+      stroke([[0,15],[2,28],[-2,35]],accent,2.4);
+      stroke([[9,10],[16,22],[19,31]],edge,2.4);
+      stroke([[-5,4],[-10,12],[-8,18]],dark,2);
+      stroke([[5,4],[10,12],[8,18]],dark,2);
+      polygon([[-15,-10],[-22,0],[-14,4]],"#647e43",edge);
+      polygon([[15,-10],[22,0],[14,4]],"#647e43",edge);
+    } else if (faction === "veyra") {
+      // PHASE WISP: floating eye within two broken rings and orbiting crystal shards.
+      ctx.strokeStyle=accent; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.ellipse(0,0,25,18,0.4,0.25,Math.PI*1.65); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0,0,34,27,-0.4,Math.PI,Math.PI*1.88); ctx.stroke();
+      polygon([[0,-18],[13,0],[0,18],[-13,0]],body,edge);
+      oval(0,0,8,11,dark,accent); eyeDot(0,-1,4);
+      polygon([[-25,-17],[-31,-31],[-19,-25]],accent,edge);
+      polygon([[27,12],[35,20],[22,21]],accent,edge);
+      polygon([[3,27],[10,34],[-2,35]],"#7152a8",edge);
+      stroke([[-5,13],[-12,24],[-16,29]],edge,2);
+      stroke([[5,13],[12,24],[16,29]],edge,2);
+    } else {
+      // BLAZESHADE: tapered smoky specter wrapped in flame-like tongues.
+      polygon([[-12,17],[-15,-7],[-8,-25],[0,-32],[9,-22],[15,-6],[11,16],[0,25]],body,edge);
+      polygon([[-9,-19],[-16,-35],[-3,-27]],"#9e432d",accent);
+      polygon([[2,-22],[12,-40],[12,-20]],"#b75232",accent);
+      polygon([[-12,-2],[-25,-14],[-20,7]],"#a84b2d",edge);
+      polygon([[12,-1],[25,-14],[20,8]],"#a84b2d",edge);
+      eyeDot(0,-7,4);
+      stroke([[-8,12],[-13,23],[-20,29]],accent,2.5);
+      stroke([[8,12],[13,23],[20,29]],accent,2.5);
+      stroke([[-3,5],[0,10],[3,5]],accent,2);
     }
-    for (const u of [-18,-5,8,18]) {
-      path([[u,-5],[u + 3,-18],[u + 7,-5]], p.mid);
+  } else if (role === "warden") {
+    if (faction === "verdant") {
+      // ROOTGUARD: bulky bark golem with branch horns, plated shoulders and root feet.
+      oval(0,1,22,22,body);
+      polygon([[-18,-12],[-29,-29],[-9,-23],[-2,-12]],"#526d38",edge);
+      polygon([[18,-12],[29,-29],[9,-23],[2,-12]],"#526d38",edge);
+      oval(-21,-3,10,13,dark,edge,-0.3); oval(21,-3,10,13,dark,edge,0.3);
+      polygon([[-13,-12],[0,-19],[13,-12],[10,12],[-10,12]],dark,accent);
+      stroke([[-16,9],[-23,22],[-29,25]],edge,4);
+      stroke([[16,9],[23,22],[29,25]],edge,4);
+      stroke([[-10,18],[-14,31],[-21,34]],"#718d48",3);
+      stroke([[10,18],[14,31],[21,34]],"#718d48",3);
+      eyeDot(-7,-5,4); eyeDot(7,-5,4);
+      stroke([[-7,11],[0,15],[7,11]],accent,2.7);
+      polygon([[-4,-22],[0,-29],[4,-22]],accent,edge);
+    } else if (faction === "veyra") {
+      // SHARD TITAN: faceted crystal giant with levitating shoulder armor.
+      polygon([[0,-34],[18,-18],[24,8],[11,29],[0,37],[-11,29],[-24,8],[-18,-18]],body,edge);
+      polygon([[0,-34],[0,37],[-11,29],[-24,8],[-18,-18]],dark,edge);
+      polygon([[-23,-14],[-39,-30],[-34,-4],[-24,8]],"#6e4da4",accent);
+      polygon([[23,-14],[39,-30],[34,-4],[24,8]],"#6e4da4",accent);
+      polygon([[0,-42],[8,-29],[-8,-29]],accent,edge);
+      stroke([[-12,-10],[-4,1],[-12,12]],accent,2.7);
+      stroke([[12,-10],[4,1],[12,12]],accent,2.7);
+      eyeDot(-8,-7,4.3); eyeDot(8,-7,4.3); circle(0,17,4,glow);
+    } else {
+      // BASALT JUGGERNAUT: boulder brute with layered plates and glowing magma seams.
+      oval(0,2,28,24,body,edge);
+      oval(-24,-5,12,15,dark,edge,-0.25); oval(24,-5,12,15,dark,edge,0.25);
+      polygon([[-20,-14],[-27,-31],[-7,-22]],"#75402e",accent);
+      polygon([[20,-14],[27,-31],[7,-22]],"#75402e",accent);
+      polygon([[-11,-14],[0,-25],[11,-14],[8,5],[-8,5]],dark,edge);
+      stroke([[-12,-6],[-5,1],[-10,12]],accent,3);
+      stroke([[10,-7],[3,1],[11,12]],accent,3);
+      stroke([[-22,9],[-30,22],[-35,24]],edge,4);
+      stroke([[22,9],[30,22],[35,24]],edge,4);
+      eyeDot(-8,-7,4.5); eyeDot(8,-7,4.5);
+      polygon([[-5,16],[0,20],[5,16]],accent,edge);
     }
-    line([[-22,0],[-31,-5],[-37,-13]], p.accent, 2);
-    headMark(26, 0, 2.5);
-
-  } else if (role === "flanker" && faction === "veyra") {
-    // PRISM SKITTER — a crystalline spider with six jointed glass limbs.
-    path([[-12,-9],[0,-19],[13,-9],[12,9],[0,18],[-13,8]], p.body);
-    path([[0,-19],[13,-9],[0,1],[-12,-9]], p.accent, p.edge, 1.5);
-    path([[0,1],[12,9],[0,18],[-13,8]], p.dark);
-    for (const u of [-9, 0, 9]) for (const v of [-1, 1]) {
-      line([[u,v * 8],[u + 8,v * 18],[u + 18,v * 20]], p.edge, 2.6);
-      dot(u + 18, v * 20, 1.8, p.accent);
-    }
-    path([[18,-6],[25,-22],[29,-6]], p.mid);
-    path([[-18,-6],[-25,-22],[-29,-6]], p.mid);
-    headMark(14, 0, 2.8);
-
-  } else if (role === "flanker" && faction === "emberfall") {
-    // ASH TALON — winged pouncer with hooked foreclaws and a forked tail.
-    oval(0, 0, 15, 9, p.body);
-    path([[-5,-3],[-26,-21],[-31,-12],[-20,5],[-9,8]], p.dark);
-    path([[5,-3],[26,-21],[31,-12],[20,5],[9,8]], p.mid);
-    line([[12,0],[23,11],[30,8],[34,1]], p.accent, 3);
-    line([[-12,0],[-22,11],[-29,8],[-33,1]], p.accent, 3);
-    line([[-5,7],[-12,19],[-19,22]], p.edge, 2.8);
-    line([[5,7],[12,19],[19,22]], p.edge, 2.8);
-    path([[-4,-7],[-10,-23],[1,-15]], p.mid);
-    path([[4,-7],[13,-23],[12,-7]], p.mid);
-    headMark(12, 0, 2.8);
-
-  } else if (role === "stalker" && faction === "verdant") {
-    // MOSS WRAITH — hooded floating form with a recessed eye and trailing root-streamers.
-    oval(0, -2, 13, 20, p.body, p.edge, 0);
-    path([[-13,-11],[0,-35],[13,-11],[7,-17],[0,-24],[-7,-17]], p.dark);
-    oval(0, -7, 7, 9, p.dark, p.accent, 0);
-    headMark(-7, 0, 3.1);
-    line([[-8,10],[-14,23],[-19,33]], p.edge, 2.4);
-    line([[0,13],[3,28],[-1,36]], p.accent, 2.4);
-    line([[8,10],[15,23],[20,33]], p.edge, 2.4);
-    path([[-14,-5],[-22,4],[-14,8]], p.mid);
-    path([[14,-5],[22,4],[14,8]], p.mid);
-
-  } else if (role === "stalker" && faction === "veyra") {
-    // PHASE WISP — a faceted eye-spirit inside broken rings and orbiting shards.
-    ctx.strokeStyle = p.edge; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(x, y, 26, 18, 0.45, 0.3, Math.PI * 1.72); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(x, y, 34, 27, -0.45, Math.PI, Math.PI * 1.88); ctx.stroke();
-    path([[-13,-18],[0,-28],[13,-18],[17,0],[0,19],[-17,0]], p.body);
-    path([[0,-28],[13,-18],[0,0],[-13,-18]], p.mid);
-    oval(0, 0, 8, 11, p.dark, p.accent, 0);
-    headMark(0, 0, 3.8);
-    path([[-25,-17],[-32,-31],[-18,-25]], p.accent);
-    path([[27,12],[35,20],[22,22]], p.accent);
-    path([[2,27],[11,35],[-2,35]], p.mid);
-
-  } else if (role === "stalker" && faction === "emberfall") {
-    // BLAZESHADE — smoky tapered specter, with flames streaming away from its gaze.
-    oval(0, -1, 12, 21, p.body, p.edge, 0);
-    path([[-11,-12],[-18,-31],[-4,-23],[0,-37],[8,-23],[17,-33],[12,-10]], p.mid);
-    path([[-12,-2],[-27,-15],[-21,7],[-12,13]], p.mid);
-    path([[12,-2],[27,-15],[21,7],[12,13]], p.mid);
-    headMark(-9, 0, 3.6);
-    line([[-7,12],[-15,25],[-21,31]], p.accent, 2.5);
-    line([[7,12],[15,25],[21,31]], p.accent, 2.5);
-
-  } else if (role === "warden" && faction === "verdant") {
-    // ROOTGUARD — a towering bark golem with branch antlers and root-foot armor.
-    oval(0, 4, 23, 25, p.body, p.edge, 0);
-    oval(-22, -2, 11, 15, p.mid, p.edge, 0);
-    oval(22, -2, 11, 15, p.mid, p.edge, 0);
-    path([[-19,-12],[-31,-31],[-10,-23]], p.dark);
-    path([[19,-12],[31,-31],[10,-23]], p.dark);
-    path([[-13,-15],[0,-25],[13,-15],[11,14],[-11,14]], p.dark, p.accent);
-    headMark(-15, 0, 4);
-    line([[-15,18],[-23,31],[-30,34]], p.edge, 3.5);
-    line([[15,18],[23,31],[30,34]], p.edge, 3.5);
-    line([[-7,20],[-12,34],[-17,37]], p.mid, 3);
-    line([[7,20],[12,34],[17,37]], p.mid, 3);
-
-  } else if (role === "warden" && faction === "veyra") {
-    // SHARD TITAN — heavy faceted crystal armor with levitating shoulder prisms.
-    path([[0,-38],[19,-23],[27,7],[13,32],[0,40],[-13,32],[-27,7],[-19,-23]], p.body);
-    path([[0,-38],[0,40],[-13,32],[-27,7],[-19,-23]], p.dark);
-    path([[-22,-13],[-41,-32],[-37,-3],[-24,10]], p.mid);
-    path([[22,-13],[41,-32],[37,-3],[24,10]], p.mid);
-    path([[-12,-22],[0,-34],[12,-22],[10,12],[-10,12]], p.accent, p.edge, 1.5);
-    headMark(-22, 0, 4.2);
-    line([[-12,11],[-5,25],[-12,32]], p.edge, 2.5);
-    line([[12,11],[5,25],[12,32]], p.edge, 2.5);
-
-  } else {
-    // BASALT JUGGERNAUT — a broad armored brute with layered plates and magma seams.
-    oval(0, 4, 29, 25, p.body, p.edge, 0);
-    oval(-24, -3, 12, 16, p.dark, p.edge, 0);
-    oval(24, -3, 12, 16, p.dark, p.edge, 0);
-    path([[-20,-15],[-28,-34],[-8,-24]], p.mid);
-    path([[20,-15],[28,-34],[8,-24]], p.mid);
-    path([[-13,-17],[0,-30],[13,-17],[10,7],[-10,7]], p.dark, p.edge);
-    headMark(-19, 0, 4.4);
-    line([[-23,9],[-31,25],[-37,28]], p.edge, 4);
-    line([[23,9],[31,25],[37,28]], p.edge, 4);
-    line([[-9,18],[-5,27],[0,31],[5,27],[9,18]], p.accent, 3);
   }
 
-  // Direction-aware face placement: rear views show shells/ridges; sides show one eye;
-  // three-quarter views show one or two eyes, never a whole creature turned upside down.
-  if (direction === "up" || direction === "upLeft" || direction === "upRight") {
-    const rear = point(-9, 0);
-    ctx.strokeStyle = p.accent; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(rear[0] - 5, rear[1]); ctx.lineTo(rear[0] + 5, rear[1]); ctx.stroke();
+  // Fine grooves and surface marks make each species feel less like a flat icon.
+  if (!isStunned && faction === "verdant" && role !== "stalker") {
+    stroke([[-3,2],[1,7],[5,2]],"#d9e8a4",1.4);
+  } else if (!isStunned && faction === "veyra" && role !== "stalker") {
+    circle(-1,11,2,"#fff2ff"); circle(2,-12,1.6,"#fff2ff");
+  } else if (!isStunned && faction === "emberfall" && role !== "stalker") {
+    stroke([[-2,5],[3,1],[-1,-5]],"#ffcb75",1.6);
   }
 
-  if (stunned) {
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#a7f4ff"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x, y, 34 + Math.sin(elapsed * 18) * 2, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 3; i++) {
-      const a = elapsed * 8 + i * Math.PI * 2 / 3;
-      circle(x + Math.cos(a) * 29, y + Math.sin(a) * 24 - 5, 2.4, "#eaffff");
+  if (isStunned) {
+    ctx.shadowBlur=0; ctx.strokeStyle="#a7f4ff"; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(0,0,34+Math.sin(elapsed*18)*2,0,Math.PI*2); ctx.stroke();
+    for(let i=0;i<3;i++){
+      const a=elapsed*8+i*Math.PI*2/3;
+      circle(Math.cos(a)*29,Math.sin(a)*24-5,2.4,"#eaffff");
     }
   }
   ctx.restore();
