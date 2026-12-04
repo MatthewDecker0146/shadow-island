@@ -459,7 +459,7 @@ kbd {
       &nbsp; · &nbsp; E: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
       &nbsp; · &nbsp; F: Exit Fullscreen
-      &nbsp; · &nbsp; P or Esc: Pause
+      &nbsp; · &nbsp; P: Pause
       <br>
       Find five crystals, hold E at three ancient beacons, then reach the portal. Seven hunters pursue you, and their speed rises as the expedition continues.
     </div>
@@ -1230,8 +1230,7 @@ window.addEventListener("keydown", event => {
     activateSprint();
   }
 
-  if ((event.key === "p" || event.key === "P" || event.key === "Escape") &&
-      !event.repeat) {
+  if (event.key.toLowerCase() === "p" && !event.repeat) {
     if (gameState === "playing") pauseGame();
     else if (gameState === "paused") resumeGame();
   }
@@ -2385,24 +2384,24 @@ function drawTutorialGuide() {
     line1 = "Press Q to zap the practice hunter.";
     line2 = "It auto-targets a nearby enemy and stuns it.";
   } else if (tutorialStep === 2) {
-    lesson = "LESSON 3 · PAUSE";
-    line1 = "Press P or Esc to pause the game.";
-    line2 = "Choose Resume when you're ready to continue.";
+    lesson = "LESSON 3 · PAUSE & FULLSCREEN";
+    line1 = "Press P to pause, then choose Resume to continue.";
+    line2 = "Press F to exit the game's fullscreen view.";
   } else if (tutorialStep >= 3) {
     const crystalCount = crystals.filter(crystal => crystal.taken).length;
     const beaconCount = beacons.filter(beacon => beacon.active).length;
     if (crystalCount < 5) {
       lesson = "OBJECTIVE 1 · CRYSTALS";
       line1 = "Collect all five glowing crystals around the meadow.";
-      line2 = "Their pale markers are shown on your minimap.";
+      line2 = "Their pale markers are on the minimap; they unlock the beacons.";
     } else if (beaconCount < 3) {
-      lesson = "OBJECTIVE 2 · BEACONS";
-      line1 = "Stand close to a gold beacon and hold E.";
-      line2 = "Keep holding until its charging ring fills.";
+      lesson = "LESSON 4 · CHARGE THE BEACONS";
+      line1 = "Five crystals unlock the three gold beacons.";
+      line2 = "Stand close; hold E for 2.8s until each ring fills.";
     } else {
       lesson = "FINAL STEP · THE PORTAL";
       line1 = "All three beacons are charged. The portal is active!";
-      line2 = "Follow the cyan portal marker on the minimap to escape.";
+      line2 = "Follow the cyan marker at the lower-right of the minimap.";
     }
   }
 
