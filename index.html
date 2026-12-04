@@ -460,6 +460,7 @@ kbd {
         <button class="small-btn" id="restartBtn">↻ RESTART</button>
         <button class="small-btn" id="fullscreenBtn">⛶ FULLSCREEN</button>
         <button class="small-btn" id="musicBtn">♫ MUSIC ON</button>
+        <button class="small-btn" id="sfxBtn">♪ SFX ON</button>
       </div>
     </div>
 
@@ -1008,6 +1009,7 @@ function generateWorld(mapKey) {
   damageFlash = 0;
   surgeClock = 0;
   surgeRemaining = 0;
+  beaconWasCharging = false;
   clearKeys();
   updateHud();
   mapHud.textContent = mapData.difficulty === "TUTORIAL"
@@ -1062,29 +1064,36 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
 
 let audioContext = null;
 let musicMaster = null;
+let sfxMaster = null;
 let musicTimer = null;
 let musicNextTime = 0;
 let musicStep = 0;
 let musicMode = null;
 let musicEnabled = true;
+let sfxEnabled = true;
 let musicNoiseBuffer = null;
+let beaconWasCharging = false;
 
 const MUSIC_PATTERNS = {
   tutorial: {
-    baseBpm: 78,
-    brightBpm: 78,
-    melody: [74,-1,78,81,83,-1,81,78, 74,-1,71,74,78,-1,81,-1,
-             83,-1,86,88,86,-1,83,81, 78,-1,76,78,74,-1,71,-1],
-    roots: [55,50,52,48],
-    chords: [[55,59,62,66],[50,54,57,62],[52,55,59,64],[48,52,55,60]]
+    style: "tutorial", baseBpm: 78, brightBpm: 78,
+    melody: [74,-1,78,81,83,-1,81,78, 74,-1,71,74,78,-1,81,-1,83,-1,86,88,86,-1,83,81, 78,-1,76,78,74,-1,71,-1],
+    roots: [55,50,52,48], chords: [[55,59,62,66],[50,54,57,62],[52,55,59,64],[48,52,55,60]]
   },
-  adventure: {
-    baseBpm: 106,
-    brightBpm: 142,
-    melody: [74,-1,77,79,81,-1,79,77, 74,-1,72,74,77,-1,72,69,
-             74,-1,77,81,84,-1,81,79, 77,-1,74,77,72,-1,69,-1],
-    roots: [50,46,53,48],
-    chords: [[50,53,57,62],[46,50,53,58],[53,57,60,65],[48,52,55,60]]
+  verdant: {
+    style: "verdant", baseBpm: 100, brightBpm: 120,
+    melody: [62,-1,65,69,72,-1,69,65, 62,-1,60,62,65,-1,69,-1,74,-1,72,69,65,-1,69,72, 74,-1,77,74,72,-1,69,-1],
+    roots: [50,46,43,48], chords: [[50,53,57,62],[46,50,53,58],[43,47,50,55],[48,52,55,60]]
+  },
+  veyra: {
+    style: "veyra", baseBpm: 116, brightBpm: 138,
+    melody: [61,-1,64,68,71,-1,73,71, 68,-1,64,61,64,-1,68,-1,73,-1,76,73,71,-1,68,64, 66,-1,68,71,73,-1,71,-1],
+    roots: [49,45,52,47], chords: [[49,52,56,61],[45,49,52,57],[52,56,59,64],[47,51,54,59]]
+  },
+  emberfall: {
+    style: "emberfall", baseBpm: 132, brightBpm: 156,
+    melody: [65,65,-1,68,72,-1,75,72, 70,-1,68,65,68,-1,72,-1,77,75,72,-1,75,79,77,-1,72,-1,70,72,75,-1,68,-1],
+    roots: [41,39,44,37], chords: [[41,44,48,53],[39,43,46,51],[44,48,51,56],[37,41,44,49]]
   }
 };
 
@@ -1100,6 +1109,9 @@ function ensureAudio() {
     musicMaster = audioContext.createGain();
     musicMaster.gain.value = 0.0001;
     musicMaster.connect(audioContext.destination);
+    sfxMaster = audioContext.createGain();
+    sfxMaster.gain.value = 0.62;
+    sfxMaster.connect(audioContext.destination);
 
     const length = Math.floor(audioContext.sampleRate * 0.12);
     musicNoiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
@@ -1147,91 +1159,144 @@ function scheduleMusicNoise(when, duration, volume, cutoff) {
   source.stop(when + duration);
 }
 
+function sfxTone(note, delay, duration, options = {}) {
+  if (!audioContext || !sfxMaster) return;
+  const when = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  oscillator.type = options.type || "triangle";
+  oscillator.frequency.setValueAtTime(midiFrequency(note), when);
+  if (options.endNote !== undefined) oscillator.frequency.exponentialRampToValueAtTime(midiFrequency(options.endNote), when + duration);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(options.filter || 3600, when);
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(options.volume || 0.06, when + (options.attack || 0.012));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(filter); filter.connect(envelope); envelope.connect(sfxMaster);
+  oscillator.start(when); oscillator.stop(when + duration + 0.025);
+}
+
+function sfxNoise(delay, duration, volume, cutoff) {
+  if (!audioContext || !sfxMaster || !musicNoiseBuffer) return;
+  const when = audioContext.currentTime + delay;
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  source.buffer = musicNoiseBuffer;
+  filter.type = "highpass"; filter.frequency.setValueAtTime(cutoff, when);
+  envelope.gain.setValueAtTime(volume, when);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  source.connect(filter); filter.connect(envelope); envelope.connect(sfxMaster);
+  source.start(when); source.stop(when + duration);
+}
+
+function playSfx(name) {
+  if (!sfxEnabled || !audioContext || audioContext.state !== "running") return;
+  switch (name) {
+    case "crystal":
+      sfxTone(84,0,0.22,{volume:0.055}); sfxTone(91,0.07,0.24,{volume:0.05}); sfxTone(96,0.14,0.34,{volume:0.045,type:"sine"}); break;
+    case "dash":
+      sfxNoise(0,0.22,0.055,950); sfxTone(72,0,0.23,{volume:0.045,endNote:48,type:"sawtooth",filter:1500}); sfxTone(84,0.015,0.12,{volume:0.025,endNote:67,type:"sine"}); break;
+    case "taser":
+      sfxNoise(0,0.18,0.085,1250); sfxTone(78,0,0.2,{volume:0.07,endNote:35,type:"sawtooth",filter:2100}); sfxTone(91,0.025,0.12,{volume:0.035,endNote:48,type:"square",filter:3000}); break;
+    case "dry": sfxTone(47,0,0.12,{volume:0.035,type:"square",endNote:39,filter:500}); break;
+    case "damage":
+      sfxNoise(0,0.2,0.09,700); sfxTone(48,0,0.28,{volume:0.085,endNote:29,type:"sawtooth",filter:620}); break;
+    case "chargeStart":
+      sfxTone(49,0,0.55,{volume:0.045,endNote:65,type:"sine",filter:1200}); sfxTone(61,0.08,0.38,{volume:0.025,endNote:73,type:"triangle"}); break;
+    case "beacon":
+      [67,74,79,86].forEach((note,i)=>sfxTone(note,i*0.075,0.42,{volume:0.05,type:"sine"})); sfxTone(55,0,0.62,{volume:0.045,type:"triangle",endNote:67}); break;
+    case "victory":
+      [72,76,79,84,88].forEach((note,i)=>sfxTone(note,i*0.095,0.55,{volume:0.05,type:"triangle"})); break;
+    case "defeat":
+      sfxTone(55,0,0.55,{volume:0.07,endNote:42,type:"sawtooth",filter:700}); sfxTone(49,0.22,0.68,{volume:0.05,endNote:32,type:"sine"}); break;
+  }
+}
+
 function scheduleMusicStep(step, when) {
   const pattern = MUSIC_PATTERNS[musicMode];
-  const allCrystals = musicMode === "adventure" &&
-    crystals.length > 0 && crystals.every(crystal => crystal.taken);
+  const allCrystals = musicMode !== "tutorial" && crystals.length > 0 && crystals.every(crystal => crystal.taken);
   const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
   const stepDuration = 60 / bpm / 4;
-  const inBar = step % 16;
-  const bar = Math.floor(step / 16) % 4;
-  const melodyNote = pattern.melody[step % pattern.melody.length];
+  const inBar = step % 16, bar = Math.floor(step / 16) % 4;
+  const melodyNote = pattern.melody[step % pattern.melody.length], style = pattern.style;
+  const padType = style === "veyra" || style === "emberfall" ? "sawtooth" : "sine";
+  const padVolume = style === "tutorial" ? 0.010 : style === "verdant" ? 0.009 : style === "veyra" ? 0.0048 : 0.0055;
 
   if (inBar === 0) {
-    const chord = pattern.chords[bar];
-    const padDuration = stepDuration * 15.5;
-    chord.forEach((note, i) => {
-      scheduleMusicTone(note + 12, when, padDuration, {
-        type: "sine", volume: musicMode === "tutorial" ? 0.010 : 0.008,
-        filter: 1250, detune: i % 2 ? 4 : -4
-      });
+    pattern.chords[bar].forEach((note,i)=>scheduleMusicTone(note+12,when,stepDuration*15.5,{
+      type:padType,volume:padVolume,filter:style==="veyra"?820:style==="emberfall"?1250:1650,detune:i%2?5:-5
+    }));
+    scheduleMusicTone(pattern.roots[bar]-12,when,stepDuration*3.8,{
+      type:style==="veyra"||style==="emberfall"?"sawtooth":"triangle",
+      volume:style==="tutorial"?0.055:style==="verdant"?0.07:0.075,filter:style==="emberfall"?420:560
     });
-    scheduleMusicTone(pattern.roots[bar] - 12, when, stepDuration * 3.8, {
-      type: "triangle", volume: musicMode === "tutorial" ? 0.055 : 0.065, filter: 520
+    if(style==="veyra"||style==="emberfall")scheduleMusicTone(pattern.roots[bar]-24,when,stepDuration*2.5,{
+      type:"sine",volume:style==="emberfall"?0.075:0.052,filter:190
     });
-    if (musicMode === "adventure") {
-      // A soft low kick gives the shared world theme its forward drive.
-      scheduleMusicTone(36, when, stepDuration * 1.7, {
-        type: "sine", volume: allCrystals ? 0.10 : 0.075, filter: 180
-      });
-    }
-  } else if (inBar === 8) {
-    scheduleMusicTone(pattern.roots[bar] - 12, when, stepDuration * 3.2, {
-      type: "triangle", volume: musicMode === "tutorial" ? 0.042 : 0.058, filter: 480
+    if(style==="emberfall")scheduleMusicTone(36,when,stepDuration*1.8,{
+      type:"sine",volume:allCrystals?0.11:0.085,filter:170
     });
-    if (musicMode === "adventure") {
-      scheduleMusicTone(36, when, stepDuration * 1.5, {
-        type: "sine", volume: allCrystals ? 0.095 : 0.07, filter: 180
-      });
-    }
+  } else if(inBar===8) {
+    scheduleMusicTone(pattern.roots[bar]-12,when,stepDuration*3.1,{
+      type:style==="tutorial"||style==="verdant"?"triangle":"sawtooth",
+      volume:style==="tutorial"?0.042:style==="verdant"?0.055:0.065,filter:style==="emberfall"?430:540
+    });
+    if(style==="veyra"||style==="emberfall")scheduleMusicTone(pattern.roots[bar]-24,when,stepDuration*1.8,{
+      type:"sine",volume:style==="emberfall"?0.07:0.045,filter:180
+    });
+    if(style==="emberfall")scheduleMusicTone(36,when,stepDuration*1.5,{
+      type:"sine",volume:allCrystals?0.10:0.078,filter:170
+    });
   }
-
-  if (melodyNote >= 0) {
-    scheduleMusicTone(melodyNote, when, stepDuration * (inBar % 4 === 0 ? 2.8 : 1.7), {
-      type: "triangle",
-      volume: musicMode === "tutorial" ? 0.045 : allCrystals ? 0.052 : 0.040,
-      filter: 3400
+  if(melodyNote>=0) {
+    const leadType=style==="veyra"?"square":style==="emberfall"?"sawtooth":"triangle";
+    const leadVolume=style==="tutorial"?0.045:style==="verdant"?0.043:style==="veyra"?0.030:0.034;
+    scheduleMusicTone(melodyNote,when,stepDuration*(inBar%4===0?2.8:1.7),{
+      type:leadType,volume:allCrystals?leadVolume*1.22:leadVolume,
+      filter:style==="emberfall"?2450:style==="veyra"?2100:3400
     });
-    if (musicMode === "adventure" && inBar % 8 === 4) {
-      scheduleMusicTone(melodyNote - 12, when, stepDuration * 1.8, {
-        type: "sine", volume: 0.022, filter: 1100
-      });
-    }
+    if(style!=="tutorial"&&inBar%8===4)scheduleMusicTone(melodyNote-12,when,stepDuration*1.8,{
+      type:style==="emberfall"?"sawtooth":"sine",volume:style==="verdant"?0.018:0.024,filter:1050
+    });
   }
-
-  if (musicMode === "adventure") {
-    if (inBar === 4 || inBar === 12) {
-      // Snare-like brushed noise on the backbeat.
-      scheduleMusicNoise(when, stepDuration * 1.7, allCrystals ? 0.027 : 0.020, 1800);
-    } else if (inBar % 4 === 2) {
-      scheduleMusicNoise(when, stepDuration * 0.65, allCrystals ? 0.010 : 0.006, 6500);
-    }
-  } else if (inBar === 8) {
-    scheduleMusicNoise(when, stepDuration * 0.8, 0.006, 4200);
-  }
+  if(style==="verdant") {
+    if(inBar===4||inBar===12)scheduleMusicNoise(when,stepDuration*1.2,allCrystals?0.026:0.018,1700);
+    else if(inBar===10)scheduleMusicNoise(when,stepDuration*0.55,0.007,5600);
+  } else if(style==="veyra") {
+    if(inBar===4||inBar===12)scheduleMusicNoise(when,stepDuration*1.5,allCrystals?0.034:0.027,1500);
+    else if(inBar%4===2)scheduleMusicNoise(when,stepDuration*0.75,allCrystals?0.018:0.012,6200);
+  } else if(style==="emberfall") {
+    if(inBar===4||inBar===12)scheduleMusicNoise(when,stepDuration*1.7,allCrystals?0.052:0.042,1350);
+    else if(inBar%2===0)scheduleMusicNoise(when,stepDuration*0.65,allCrystals?0.020:0.014,5500);
+  } else if(inBar===8)scheduleMusicNoise(when,stepDuration*0.8,0.006,4200);
 }
 
 function musicScheduler() {
-  if (!audioContext || !musicEnabled || gameState !== "playing" || !musicMode) return;
-  const horizon = audioContext.currentTime + 0.16;
-  let safety = 0;
-  while (musicNextTime < horizon && safety++ < 24) {
-    const pattern = MUSIC_PATTERNS[musicMode];
-    const allCrystals = musicMode === "adventure" &&
-      crystals.length > 0 && crystals.every(crystal => crystal.taken);
-    const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
-    scheduleMusicStep(musicStep, musicNextTime);
-    musicNextTime += 60 / bpm / 4;
+  if(!audioContext||!musicEnabled||gameState!=="playing"||!musicMode)return;
+  const horizon=audioContext.currentTime+0.16;
+  let safety=0;
+  while(musicNextTime<horizon&&safety++<24) {
+    const pattern=MUSIC_PATTERNS[musicMode];
+    const allCrystals=musicMode!=="tutorial"&&crystals.length>0&&crystals.every(crystal=>crystal.taken);
+    const bpm=allCrystals?pattern.brightBpm:pattern.baseBpm;
+    scheduleMusicStep(musicStep,musicNextTime);
+    musicNextTime+=60/bpm/4;
     musicStep++;
   }
 }
-
 async function startGameMusic() {
-  if (!musicEnabled) return;
   try {
     ensureAudio();
     await audioContext.resume();
-    const nextMode = selectedMap === "training" ? "tutorial" : "adventure";
+    if (!musicEnabled) {
+      if (musicTimer) clearInterval(musicTimer);
+      musicTimer = null;
+      musicMode = null;
+      return;
+    }
+    const nextMode = selectedMap === "training" ? "tutorial" : selectedMap;
     if (musicTimer) clearInterval(musicTimer);
     musicMode = nextMode;
     musicStep = 0;
@@ -1279,6 +1344,17 @@ function toggleGameMusic() {
   updateMusicButton();
   if (!musicEnabled) stopGameMusic();
   else if (gameState === "playing") startGameMusic();
+}
+
+function updateSfxButton() {
+  const button = document.getElementById("sfxBtn");
+  if (button) button.textContent = sfxEnabled ? "♪ SFX ON" : "♪ SFX OFF";
+}
+
+function toggleSfx() {
+  sfxEnabled = !sfxEnabled;
+  updateSfxButton();
+  if (sfxEnabled && audioContext && audioContext.state === "running") playSfx("crystal");
 }
 
 /* ------------------------- Game flow ------------------------- */
@@ -1457,6 +1533,7 @@ function resumeGame() {
 }
 
 function finishGame(won) {
+  playSfx(won ? "victory" : "defeat");
   stopGameMusic();
   gameState = won ? "won" : "lost";
   clearKeys();
@@ -1501,6 +1578,7 @@ function activateSprint() {
   if (sprintCooldown <= 0 && sprintTime <= 0) {
     sprintTime = 2;
     sprintCooldown = 6;
+    playSfx("dash");
     if (selectedMap === "training" && tutorialStep === 1) {
       tutorialStep = 2;
       statusText.textContent = "Dash lesson complete. Press Q to stun the practice hunter.";
@@ -1528,6 +1606,7 @@ function activateTaser() {
 
   if (!target) {
     statusText.textContent = "No Shadow Hunter in Arc Taser range.";
+    playSfx("dry");
     return;
   }
 
@@ -1539,6 +1618,7 @@ function activateTaser() {
     remaining: 0.24, duration: 0.24, seed: elapsed * 19 + target.index
   };
   taserCooldown = 8;
+  playSfx("taser");
   updateTaserHud();
   if (selectedMap === "training" && tutorialStep === 2) tutorialStep = 3;
   statusText.textContent = target.species + " stunned!";
@@ -1613,7 +1693,9 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 document.getElementById("musicBtn").addEventListener("click", toggleGameMusic);
+document.getElementById("sfxBtn").addEventListener("click", toggleSfx);
 updateMusicButton();
+updateSfxButton();
 
 document.getElementById("fullscreenBtn").addEventListener("click", async () => {
   const shell = document.getElementById("gameShell");
@@ -1707,6 +1789,7 @@ function update(dt) {
     if (distance(enemy.x, enemy.y, player.x, player.y) <
         enemy.radius + player.radius && player.invulnerable <= 0) {
       player.health--;
+      playSfx("damage");
       player.invulnerable = 1.45;
       damageFlash = 0.32;
 
@@ -1770,6 +1853,7 @@ function update(dt) {
     if (!crystal.taken &&
         distance(player.x, player.y, crystal.x, crystal.y) < 34) {
       crystal.taken = true;
+      playSfx("crystal");
       updateHud();
       statusText.textContent = "Crystal collected!";
     }
@@ -1780,12 +1864,16 @@ function update(dt) {
   const nearbyBeacon = beacons.find(beacon =>
     !beacon.active && distance(player.x, player.y, beacon.x, beacon.y) < 66
   );
+  const chargingBeaconNow = allCollected && Boolean(nearbyBeacon) && interactHeld;
+  if (chargingBeaconNow && !beaconWasCharging) playSfx("chargeStart");
+  beaconWasCharging = chargingBeaconNow;
   for (const beacon of beacons) {
     if (allCollected && beacon === nearbyBeacon && interactHeld) {
       beacon.progress = Math.min(1, beacon.progress + dt / 2.8);
       if (beacon.progress >= 1) {
         beacon.active = true;
         interactHeld = false;
+        playSfx("beacon");
         statusText.textContent = `Beacon ${beacon.index + 1} activated!`;
         updateHud();
       }
