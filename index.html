@@ -771,6 +771,7 @@ function generateWorld(mapKey) {
     PLAYER_START,
     EXIT_POINT,
     ...crystals,
+    ...beacons,
     ...enemies.map(enemy => ({ x: enemy.x, y: enemy.y })),
     ...animals.map(animal => ({ x: animal.x, y: animal.y }))
   ];
@@ -2102,39 +2103,52 @@ function drawPlayer() {
 function drawEnemy(enemy) {
   const x = enemy.x;
   const y = enemy.y + Math.sin(enemy.phase) * 3;
-
-  circle(x + 2, y + 13, 23, "#0005");
+  const isStalker = enemy.role === "stalker";
+  const isWarden = enemy.role === "warden";
+  const scale = isWarden ? 1.5 : isStalker ? 0.78 : 1;
+  const glow = isWarden ? "#ffad55" : isStalker ? "#c77aff" : "#a42e42";
+  const eye = isWarden ? "#ffd18a" : isStalker ? "#e9c8ff" : "#ff4d52";
 
   ctx.save();
-  ctx.shadowColor = "#a42e42";
-  ctx.shadowBlur = 13;
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  circle(2, 13, 23, "#0006");
 
-  // Floating shadow form.
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = isWarden ? 19 : 15;
+
+  // The Warden is broad and armored; the Stalker is lean and sharp.
   polygon([
-    [x - 18, y + 10],
-    [x - 21, y - 7],
-    [x - 12, y - 20],
-    [x, y - 25],
-    [x + 14, y - 17],
-    [x + 20, y],
-    [x + 13, y + 13],
-    [x + 6, y + 8],
-    [x, y + 19],
-    [x - 7, y + 9]
-  ], "#24212b", "#553441");
-
+    [-18, 10], [-21, -7], [-12, -20], [0, -25],
+    [14, -17], [20, 0], [13, 13], [6, 8],
+    [0, 19], [-7, 9]
+  ], isWarden ? "#44332d" : isStalker ? "#30243d" : "#24212b",
+     isWarden ? "#bd8050" : isStalker ? "#9c65ba" : "#553441");
   ctx.restore();
 
-  circle(x - 7, y - 5, 4, "#ff4d52");
-  circle(x + 7, y - 5, 4, "#ff4d52");
+  if (isWarden) {
+    polygon([[-18, -13], [-26, -26], [-10, -22]], "#8d6247", "#d69a62");
+    polygon([[18, -13], [26, -26], [10, -22]], "#8d6247", "#d69a62");
+    ctx.strokeStyle = "#d69a62";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-15, 2); ctx.lineTo(-21, 12);
+    ctx.moveTo(15, 2); ctx.lineTo(21, 12);
+    ctx.stroke();
+  } else if (isStalker) {
+    polygon([[-12, -17], [-15, -29], [-4, -21]], "#6c477f", "#d4a1ff");
+    polygon([[12, -17], [15, -29], [4, -21]], "#6c477f", "#d4a1ff");
+  }
 
-  ctx.strokeStyle = "#9d3f4c";
-  ctx.lineWidth = 2;
+  circle(-7, -5, isWarden ? 4.5 : 4, eye);
+  circle(7, -5, isWarden ? 4.5 : 4, eye);
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = isWarden ? 3 : 2;
   ctx.beginPath();
-  ctx.moveTo(x - 5, y + 7);
-  ctx.lineTo(x, y + 10);
-  ctx.lineTo(x + 5, y + 7);
+  ctx.moveTo(-5, 7); ctx.lineTo(0, 10); ctx.lineTo(5, 7);
   ctx.stroke();
+  ctx.restore();
 }
 
 /* ------------------------- On-screen objective and minimap ------------------------- */
