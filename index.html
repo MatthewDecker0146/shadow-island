@@ -472,7 +472,7 @@ kbd {
       &nbsp; · &nbsp; F: Exit Fullscreen
       &nbsp; · &nbsp; P: Pause
       <br>
-      Find five crystals, hold E at three ancient beacons, then reach the portal. Each world has unique enemy species. Difficulty comes from enemy numbers and tactics—not faster movement.
+      Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
     </div>
   </main>
 </div>
@@ -505,8 +505,18 @@ const H = canvas.height;
 const WORLD_W = 2600;
 const WORLD_H = 2050;
 
-const PLAYER_START = { x: 155, y: 165 };
-const EXIT_POINT = { x: 2420, y: 1885 };
+const PLAYER_STARTS = {
+  training: { x: 155, y: 165 },
+  verdant: { x: 155, y: 1885 },
+  veyra: { x: 2420, y: 165 },
+  emberfall: { x: 2420, y: 1885 }
+};
+const EXIT_POINTS = {
+  training: { x: 2420, y: 1885 },
+  verdant: { x: 2420, y: 165 },
+  veyra: { x: 180, y: 1885 },
+  emberfall: { x: 180, y: 165 }
+};
 
 const MAPS = {
   training: {
@@ -518,6 +528,8 @@ const MAPS = {
     surgeInterval: 0,
     surgeDuration: 0,
     surgeLeadBonus: 0,
+    surgeFlankBonus: 0,
+    surgeSpeedBonus: 0,
     flankerOffset: 110,
     taserStun: 2.45,
     wardenStun: 1.65,
@@ -554,7 +566,9 @@ const MAPS = {
     enemyFaction: "verdant",
     surgeInterval: 58,
     surgeDuration: 8,
-    surgeLeadBonus: 0.18,
+    surgeLeadBonus: 0.08,
+    surgeFlankBonus: 0,
+    surgeSpeedBonus: 0.16,
     flankerOffset: 110,
     taserStun: 2.8,
     wardenStun: 2.0,
@@ -576,10 +590,10 @@ const MAPS = {
       { x: 2120, y: 1120, w: 145, h: 110, type: "shrine" }
     ],
     crystals: [
-      [560, 300], [1200, 330], [2100, 760], [1460, 1630], [350, 1480]
+      [420, 1600], [920, 1450], [1370, 850], [2050, 650], [2250, 300]
     ],
     enemyStarts: [
-      [860, 330], [1590, 1050], [450, 1800], [1120, 1810], [1310, 190], [2380, 1430]
+      [860, 330], [1590, 1050], [500, 900], [1120, 1810], [1310, 190], [2380, 1430]
     ],
     enemyRoles: ["hunter", "flanker", "hunter", "hunter", "stalker", "warden"],
     animals: ["deer", "rabbit", "fox", "rabbit", "deer"],
@@ -597,7 +611,9 @@ const MAPS = {
     enemyFaction: "veyra",
     surgeInterval: 44,
     surgeDuration: 10,
-    surgeLeadBonus: 0.35,
+    surgeLeadBonus: 0,
+    surgeFlankBonus: 0,
+    surgeSpeedBonus: 0.30,
     flankerOffset: 135,
     taserStun: 2.45,
     wardenStun: 1.65,
@@ -620,10 +636,10 @@ const MAPS = {
       { x: 2150, y: 1040, w: 150, h: 120, type: "alien" }
     ],
     crystals: [
-      [490, 340], [1200, 320], [2110, 780], [1450, 1640], [360, 1510]
+      [2200, 350], [1840, 760], [1330, 720], [730, 1510], [320, 1760]
     ],
     enemyStarts: [
-      [850, 340], [1600, 1060], [450, 1810], [2240, 320], [1110, 1820], [1310, 190], [2380, 1430]
+      [850, 340], [1600, 1060], [450, 1810], [2120, 700], [1110, 1820], [1310, 190], [2380, 1430]
     ],
     enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden"],
     animals: ["mote", "crawler", "mote", "crawler", "mote"],
@@ -641,7 +657,9 @@ const MAPS = {
     enemyFaction: "emberfall",
     surgeInterval: 32,
     surgeDuration: 12,
-    surgeLeadBonus: 0.58,
+    surgeLeadBonus: 0.42,
+    surgeFlankBonus: 55,
+    surgeSpeedBonus: 0.30,
     flankerOffset: 185,
     taserStun: 1.7,
     wardenStun: 1.1,
@@ -664,11 +682,11 @@ const MAPS = {
       { x: 2150, y: 1060, w: 155, h: 125, type: "fortress" }
     ],
     crystals: [
-      [560, 300], [1200, 330], [2100, 770], [1460, 1630], [350, 1480]
+      [2200, 1630], [1790, 1770], [1300, 1530], [650, 1100], [350, 350]
     ],
     enemyStarts: [
       [860, 340], [1590, 1060], [450, 1810], [2230, 300], [1110, 1810],
-      [1310, 190], [2380, 1430], [720, 1030], [1980, 1740]
+      [1310, 190], [2450, 800], [720, 1030], [1980, 1740]
     ],
     enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden", "flanker", "stalker"],
     animals: ["lizard", "moth", "lizard", "moth", "lizard"],
@@ -688,12 +706,14 @@ const ENEMY_SPECIES = {
 const MAP_KEYS = ["training", "verdant", "veyra", "emberfall"];
 const BEACON_POSITIONS = {
   training: [[900, 390], [1510, 1000], [2320, 1730]],
-  verdant: [[1050, 420], [1880, 1000], [650, 1740]],
-  veyra: [[1010, 420], [1840, 1000], [650, 1740]],
-  emberfall: [[1050, 420], [1880, 1000], [650, 1740]]
+  verdant: [[620, 1450], [1350, 1510], [2350, 850]],
+  veyra: [[1970, 600], [1160, 1500], [450, 1100]],
+  emberfall: [[1950, 1500], [1180, 1320], [480, 620]]
 };
 
 let selectedMap = "verdant";
+let playerStart = PLAYER_STARTS.verdant;
+let exitPoint = EXIT_POINTS.verdant;
 let mapData = null;
 let world = null;
 let player = null;
@@ -814,6 +834,8 @@ function nearAny(x, y, points, minimumDistance) {
 function generateWorld(mapKey) {
   selectedMap = mapKey;
   mapData = MAPS[mapKey];
+  playerStart = PLAYER_STARTS[mapKey];
+  exitPoint = EXIT_POINTS[mapKey];
 
   const rng = randomGenerator(mapData.seed);
 
@@ -835,8 +857,8 @@ function generateWorld(mapKey) {
   }));
 
   player = {
-    x: PLAYER_START.x,
-    y: PLAYER_START.y,
+    x: playerStart.x,
+    y: playerStart.y,
     radius: 15,
     health: 3,
     invulnerable: 0,
@@ -879,8 +901,8 @@ function generateWorld(mapKey) {
   });
 
   const protectedPoints = [
-    PLAYER_START,
-    EXIT_POINT,
+    playerStart,
+    exitPoint,
     ...crystals,
     ...beacons,
     ...enemies.map(enemy => ({ x: enemy.x, y: enemy.y })),
@@ -1421,18 +1443,21 @@ function update(dt) {
 
     const urgency = distanceToPlayer < 320 ? 1.2 : 1;
     const inCoordinatedHunt = surgeRemaining > 0;
-    // Difficulty changes enemy composition and interception, never movement speed.
+    // The original gradual pressure ramp returns: up to 30% over a long expedition.
+    const progressionScale = selectedMap === "training" ? 1 : 1 + Math.min(0.3, elapsed * 0.0015);
+    const surgeSpeedScale = inCoordinatedHunt ? 1 + mapData.surgeSpeedBonus : 1;
     const roleLead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
     const lead = roleLead + (inCoordinatedHunt ? mapData.surgeLeadBonus : 0);
     let targetX = player.x + dx * speed * lead;
     let targetY = player.y + dy * speed * lead;
     if (enemy.role === "flanker") {
-      const flankOffset = mapData.flankerOffset + (inCoordinatedHunt ? 35 : 0);
+      const flankOffset = mapData.flankerOffset + (inCoordinatedHunt ? mapData.surgeFlankBonus : 0);
       targetX += -dy * flankOffset * enemy.side;
       targetY += dx * flankOffset * enemy.side;
     }
 
-    moveEnemy(enemy, targetX, targetY, dt, enemy.speed * urgency);
+    moveEnemy(enemy, targetX, targetY, dt,
+      enemy.speed * urgency * progressionScale * surgeSpeedScale);
 
     if (distance(enemy.x, enemy.y, player.x, player.y) <
         enemy.radius + player.radius && player.invulnerable <= 0) {
@@ -1526,7 +1551,7 @@ function update(dt) {
 
   const allBeaconsActive = beacons.every(beacon => beacon.active);
   const nearExit = distance(
-    player.x, player.y, EXIT_POINT.x, EXIT_POINT.y
+    player.x, player.y, exitPoint.x, exitPoint.y
   ) < 68;
 
   if (allCollected && allBeaconsActive && nearExit) {
@@ -1546,7 +1571,7 @@ function update(dt) {
     String(seconds % 60).padStart(2, "0");
 
   if (surgeRemaining > 0) {
-    statusText.textContent = `${mapData.surgeName}: hunters are coordinating to cut off your route!`;
+    statusText.textContent = `${mapData.surgeName}: enemy pressure is surging—keep moving!`;
   } else if (sprintTime > 0) {
     statusText.textContent = "Sprinting!";
   } else if (sprintCooldown > 0) {
@@ -2023,36 +2048,55 @@ function drawProps() {
 /* ------------------------- Beacons, crystals, and exit ------------------------- */
 
 function drawBeacons() {
+  const palettes = {
+    verdant: { inactive:"#6f8050", active:"#3f9b64", edge:"#c4d68b", glow:"#a8ed80", core:"#e7ffc1", ring:"#9bd477" },
+    veyra: { inactive:"#493878", active:"#6f4ac0", edge:"#c8aaff", glow:"#b78aff", core:"#f1d9ff", ring:"#b99aff" },
+    emberfall: { inactive:"#684033", active:"#bb4c2e", edge:"#ffad61", glow:"#ff783f", core:"#ffe0a0", ring:"#ff9353" }
+  };
+  const p = palettes[mapData.enemyFaction] || palettes.verdant;
   for (const beacon of beacons) {
     const pulse = Math.sin(elapsed * 3 + beacon.phase) * 3;
     ctx.save();
     ctx.translate(beacon.x, beacon.y);
-    ctx.shadowColor = beacon.active ? "#78ffc2" : "#e6c875";
-    ctx.shadowBlur = beacon.active ? 22 : 13 + pulse;
+    ctx.shadowColor = beacon.active ? p.glow : p.edge;
+    ctx.shadowBlur = beacon.active ? 25 : 13 + pulse;
     circle(0, 9, 25, "#0006");
-    polygon([
-      [-13, 12], [-10, -12], [-5, -25 - pulse],
-      [5, -25 - pulse], [10, -12], [13, 12]
-    ], beacon.active ? "#3b9976" : "#89764a", beacon.active ? "#a1ffd6" : "#f0d58c");
+    if (mapData.enemyFaction === "verdant") {
+      // Moss-covered root obelisk with branching side roots.
+      polygon([[-13,12],[-10,-12],[-5,-25-pulse],[5,-25-pulse],[10,-12],[13,12]],
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      polygon([[-8,-10],[-16,-20],[-7,-17]], p.inactive, p.edge);
+      polygon([[8,-10],[16,-20],[7,-17]], p.inactive, p.edge);
+    } else if (mapData.enemyFaction === "veyra") {
+      // Floating prism held inside a violet energy ring.
+      polygon([[0,-27-pulse],[12,-8],[9,12],[0,20],[-9,12],[-12,-8]],
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      ctx.strokeStyle = p.ring; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0,0,24+pulse,13,0.25,0,Math.PI*2); ctx.stroke();
+      circle(-18,-8,2.5,p.core); circle(18,8,2.5,p.core);
+    } else {
+      // Basalt core with bright lava seams.
+      polygon([[-17,10],[-15,-14],[-5,-23-pulse],[12,-19],[17,4],[8,16],[-8,17]],
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      ctx.strokeStyle = p.edge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8,-13); ctx.lineTo(1,-4); ctx.lineTo(-3,7);
+      ctx.moveTo(7,-12); ctx.lineTo(3,-4); ctx.lineTo(10,5); ctx.stroke();
+    }
     ctx.shadowBlur = 0;
-    circle(0, -7, 5, beacon.active ? "#b8ffe1" : "#f5e0a1");
-    ctx.strokeStyle = beacon.active ? "#8fffc0" : "#e5cf86";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(0, 3, 25 + pulse, 12 + pulse * 0.25, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    circle(0, -7, 5, p.core);
+    if (mapData.enemyFaction !== "veyra") {
+      ctx.strokeStyle = p.ring; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0,3,25+pulse,12+pulse*0.25,0,0,Math.PI*2); ctx.stroke();
+    }
     if (!beacon.active && crystals.every(crystal => crystal.taken) &&
         distance(player.x, player.y, beacon.x, beacon.y) < 66) {
-      ctx.fillStyle = "#f3e8c4";
-      ctx.font = "900 12px system-ui";
-      ctx.textAlign = "center";
-      ctx.fillText("HOLD E", 0, -39);
+      ctx.fillStyle = "#f3e8c4"; ctx.font = "900 12px system-ui";
+      ctx.textAlign = "center"; ctx.fillText("HOLD E", 0, -39);
     }
     if (beacon.progress > 0 && !beacon.active) {
-      ctx.strokeStyle = "#fff0b0";
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = p.core; ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(0, 0, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * beacon.progress);
+      ctx.arc(0,0,31,-Math.PI/2,-Math.PI/2+Math.PI*2*beacon.progress);
       ctx.stroke();
     }
     ctx.restore();
@@ -2061,36 +2105,37 @@ function drawBeacons() {
 
 function drawCrystal(crystal) {
   if (crystal.taken) return;
-
   const bob = Math.sin(elapsed * 3 + crystal.phase) * 5;
-  const x = crystal.x;
-  const y = crystal.y + bob;
-
   ctx.save();
-  ctx.translate(x, y);
-  ctx.shadowColor = mapData.liquid === "toxic" ? "#d8a3ff" :
-                    mapData.liquid === "lava" ? "#ffad65" : "#9efaff";
+  ctx.translate(crystal.x, crystal.y + bob);
+  const palettes = {
+    verdant: { tint:"#b8ef9a", glow:"#a8ff9b", edge:"#f0ffd4" },
+    veyra: { tint:"#d2a8ff", glow:"#d8a3ff", edge:"#f6eaff" },
+    emberfall: { tint:"#ffbd72", glow:"#ff884f", edge:"#fff0bd" }
+  };
+  const p = palettes[mapData.enemyFaction] || palettes.verdant;
+  ctx.shadowColor = p.glow;
   ctx.shadowBlur = 24;
-
-  const tint = mapData.liquid === "toxic" ? "#d2a8ff" :
-               mapData.liquid === "lava" ? "#ffcf8a" : "#a8ffff";
-
-  polygon([
-    [0, -23],
-    [14, -5],
-    [9, 15],
-    [0, 21],
-    [-11, 12],
-    [-14, -5]
-  ], tint, "#efffff");
-
-  polygon([
-    [0, -23],
-    [0, 21],
-    [-11, 12],
-    [-14, -5]
-  ], "#ffffff55");
-
+  if (mapData.enemyFaction === "verdant") {
+    polygon([[0,-25],[13,-7],[8,12],[0,22],[-8,12],[-13,-7]], p.tint, p.edge);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#ecffd0";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(0,-19); ctx.lineTo(0,17);
+    ctx.moveTo(0,-3); ctx.lineTo(7,-10);
+    ctx.moveTo(0,5); ctx.lineTo(-7,-2); ctx.stroke();
+  } else if (mapData.enemyFaction === "veyra") {
+    polygon([[0,-27],[10,-12],[18,-3],[9,16],[0,23],[-9,16],[-18,-3],[-10,-12]], p.tint, p.edge);
+    polygon([[0,-27],[0,23],[-9,16],[-18,-3],[-10,-12]], "#ffffff55");
+    polygon([[0,-27],[10,-12],[18,-3],[0,4]], "#f2ddff99");
+  } else {
+    polygon([[0,-26],[16,-9],[11,10],[2,22],[-13,12],[-17,-6]], p.tint, p.edge);
+    polygon([[0,-26],[2,22],[-13,12],[-17,-6]], "#fff0bd88");
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff1b0";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-3,-13); ctx.lineTo(5,-3); ctx.lineTo(-1,8); ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -2099,7 +2144,7 @@ function drawExit() {
   const pulse = Math.sin(elapsed * 2.5) * 4;
 
   ctx.save();
-  ctx.translate(EXIT_POINT.x, EXIT_POINT.y);
+  ctx.translate(exitPoint.x, exitPoint.y);
 
   ctx.fillStyle = "#0005";
   ctx.beginPath();
@@ -2313,115 +2358,223 @@ function drawPlayer() {
 function drawEnemy(enemy) {
   const x = enemy.x;
   const y = enemy.y + Math.sin(enemy.phase) * 3;
-  const isFlanker = enemy.role === "flanker";
-  const isStalker = enemy.role === "stalker";
-  const isWarden = enemy.role === "warden";
+  const role = enemy.role;
+  const faction = enemy.faction;
+  const bob = Math.sin(enemy.phase * 1.7) * 2;
   const isStunned = (enemy.stunTimer || 0) > 0;
-  const scale = isWarden ? 1.5 : isStalker ? 0.78 : isFlanker ? 0.92 : 1;
+  const scale = role === "warden" ? 1.42 : role === "stalker" ? 0.94 : role === "flanker" ? 0.98 : 1;
   const palettes = {
-    verdant: { body:"#263b2b", edge:"#87a957", accent:"#b4d46b", glow:"#93c95e", eye:"#e7ff91", detail:"#557c3c" },
-    veyra: { body:"#34234f", edge:"#a77be0", accent:"#e5b7ff", glow:"#c77dff", eye:"#f5dcff", detail:"#7044a3" },
-    emberfall: { body:"#382522", edge:"#d16a43", accent:"#ffbd63", glow:"#ff7948", eye:"#ffe0a0", detail:"#8c3f2d" }
+    verdant: { body:"#344b2c", dark:"#1c2c21", edge:"#9fb66b", accent:"#d4e89b", glow:"#a8d86c", eye:"#f0ffad" },
+    veyra: { body:"#4a3370", dark:"#24183a", edge:"#c0a0f0", accent:"#f0d8ff", glow:"#c38dff", eye:"#fff0ff" },
+    emberfall: { body:"#513027", dark:"#281c1a", edge:"#e58a55", accent:"#ffd08a", glow:"#ff8750", eye:"#fff0b8" }
   };
-  const palette = palettes[enemy.faction] || palettes.verdant;
-  const glow = isStunned ? "#78eaff" : palette.glow;
-  const eye = isStunned ? "#f0ffff" : palette.eye;
-  const body = isStunned ? "#235363" : palette.body;
-  const edge = isStunned ? "#a9f5ff" : palette.edge;
+  const p = palettes[faction] || palettes.verdant;
+  const body = isStunned ? "#24576a" : p.body;
+  const dark = isStunned ? "#193b4a" : p.dark;
+  const edge = isStunned ? "#a9f5ff" : p.edge;
+  const accent = isStunned ? "#e7ffff" : p.accent;
+  const glow = isStunned ? "#78eaff" : p.glow;
+  const eye = isStunned ? "#ffffff" : p.eye;
+
+  const oval = (cx,cy,rx,ry,fill,strokeColor=edge,rotation=0) => {
+    ctx.fillStyle=fill; ctx.strokeStyle=strokeColor; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,rotation,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  };
+  const stroke = (points,color=edge,width=2.5) => {
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.beginPath(); ctx.moveTo(points[0][0],points[0][1]);
+    for (let i=1;i<points.length;i++) ctx.lineTo(points[i][0],points[i][1]);
+    ctx.stroke();
+  };
+  const eyeDot = (cx,cy,r=3.5) => {
+    circle(cx,cy,r+1.6,dark); circle(cx,cy,r,eye);
+    circle(cx-1,cy-1,Math.max(1,r*0.32),"#ffffff");
+  };
 
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  circle(2, 13, isWarden ? 29 : isFlanker ? 18 : 23, "#0006");
-  ctx.save();
-  ctx.shadowColor = glow;
-  ctx.shadowBlur = isWarden ? 22 : isFlanker ? 18 : 15;
+  ctx.translate(x,y+bob);
+  ctx.scale(scale,scale);
+  circle(2,14,role==="warden"?31:role==="flanker"?22:23,"#0007");
+  ctx.shadowColor=glow;
+  ctx.shadowBlur=role==="warden"?22:role==="flanker"?17:14;
 
-  if (isFlanker) {
-    // Flankers are low, wide, many-legged runners—not upright copies of Hunters.
-    polygon([
-      [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
-      [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
-    ], body, edge);
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 3;
-    ctx.lineCap = "round";
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(-13, 3); ctx.lineTo(-24, side * 12);
-      ctx.moveTo(0, 5); ctx.lineTo(-3, side * 15);
-      ctx.moveTo(13, 3); ctx.lineTo(25, side * 12);
-      ctx.stroke();
-    }
-    if (enemy.faction === "verdant") {
-      polygon([[-12,-8],[-18,-22],[-5,-13]], palette.detail, edge);
-      polygon([[0,-10],[-1,-26],[8,-12]], "#76994a", edge);
-      polygon([[10,-8],[20,-22],[19,-5]], "#76994a", edge);
-      polygon([[24,-2],[36,-10],[30,4]], palette.detail, edge);
-    } else if (enemy.faction === "veyra") {
-      polygon([[-13,-8],[-17,-27],[-4,-11]], palette.detail, edge);
-      polygon([[0,-11],[2,-31],[10,-10]], "#8659c5", edge);
-      polygon([[12,-8],[25,-25],[20,-4]], "#8659c5", edge);
-      circle(-20, 2, 3, palette.accent);
-      circle(22, 1, 3, palette.accent);
+  if (role === "hunter") {
+    if (faction === "verdant") {
+      // BRIAR HOUND: canine muzzle, four legs, leaf ears and a thorned vine tail.
+      oval(-3,1,17,10,body);
+      oval(12,-7,9,8,body);
+      polygon([[17,-8],[29,-4],[19,1],[12,-1]],dark,edge);
+      polygon([[-16,-5],[-22,-16],[-9,-11]],"#627e3d",edge);
+      polygon([[8,-13],[5,-24],[15,-16]],"#718f43",edge);
+      stroke([[-12,6],[-15,17],[-19,19]],edge,3);
+      stroke([[-3,7],[-4,17],[-7,20]],edge,3);
+      stroke([[8,5],[9,16],[6,19]],edge,3);
+      stroke([[16,-1],[21,8],[19,17]],edge,3);
+      stroke([[-18,0],[-28,-5],[-31,-13]],accent,2.5);
+      polygon([[-29,-12],[-36,-17],[-30,-5]],"#89a957",edge);
+      polygon([[-4,-9],[0,-20],[5,-10]],"#8cae56",edge);
+      eyeDot(15,-9,2.7); circle(28,-4,2.2,accent);
+      stroke([[0,7],[6,10],[12,7]],dark,2);
+    } else if (faction === "veyra") {
+      // VOIDLING: hovering orb, orbiting nodes, a central pair of eyes and tendrils.
+      ctx.strokeStyle=accent; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.ellipse(0,0,27,20,0.3,0,Math.PI*2); ctx.stroke();
+      polygon([[0,-21],[16,-8],[14,12],[0,22],[-14,12],[-16,-8]],body,edge);
+      polygon([[0,-21],[0,22],[-14,12],[-16,-8]],dark,edge);
+      polygon([[0,-31],[6,-21],[-2,-19]],accent,edge);
+      polygon([[22,-5],[31,-13],[29,0]],body,edge);
+      polygon([[-22,-5],[-31,-13],[-29,0]],body,edge);
+      stroke([[-10,15],[-15,24],[-22,27]],edge,2);
+      stroke([[10,15],[15,24],[22,27]],edge,2);
+      eyeDot(-5,-2,3.4); eyeDot(6,-2,3.4);
+      circle(0,9,2.3,accent); circle(-27,-12,2.5,glow); circle(27,12,2.5,glow);
     } else {
-      polygon([[-13,-8],[-19,-24],[-4,-12]], "#a94b32", edge);
-      polygon([[0,-11],[1,-30],[10,-10]], "#ed713c", edge);
-      polygon([[12,-8],[27,-21],[20,-4]], "#ed713c", edge);
-      ctx.strokeStyle = palette.accent;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-20,-3); ctx.lineTo(-30,-13);
-      ctx.moveTo(21,-3); ctx.lineTo(32,-12); ctx.stroke();
+      // CINDER FIEND: upright horned hunter, plated shoulders and molten chest vent.
+      polygon([[-13,14],[-16,-4],[-11,-18],[0,-24],[11,-18],[17,-3],[13,14],[0,20]],body,edge);
+      polygon([[-11,-14],[-20,-28],[-5,-21]],dark,accent);
+      polygon([[11,-14],[20,-28],[5,-21]],dark,accent);
+      polygon([[-15,-5],[-27,-12],[-20,4]],"#703b2d",edge);
+      polygon([[15,-5],[27,-12],[20,4]],"#703b2d",edge);
+      stroke([[-7,11],[-10,22],[-15,25]],edge,3);
+      stroke([[7,11],[10,22],[15,25]],edge,3);
+      polygon([[0,-14],[5,-5],[0,2],[-4,-5]],accent,"#fff0c4");
+      eyeDot(-6,-5,3.3); eyeDot(7,-5,3.3);
+      stroke([[-5,8],[0,11],[5,8]],accent,2);
     }
-    circle(-7, -2, 3.2, eye);
-    circle(8, -2, 3.2, eye);
-    circle(25, 0, 2, glow);
-  } else {
-    if (isWarden) {
-      polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], body, edge);
-      polygon([[-18,-15],[-29,-32],[-9,-25]], palette.detail, edge);
-      polygon([[18,-15],[29,-32],[9,-25]], palette.detail, edge);
-    } else if (isStalker) {
-      polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], body, edge);
-      polygon([[-11,-18],[-18,-33],[-4,-25]], palette.detail, edge);
-      polygon([[11,-18],[18,-33],[4,-25]], palette.detail, edge);
-    } else {
-      polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], body, edge);
-      if (enemy.faction === "verdant") {
-        polygon([[-12,-15],[-19,-27],[-6,-21]], palette.detail, edge);
-        polygon([[11,-15],[18,-27],[6,-21]], palette.detail, edge);
-      } else if (enemy.faction === "veyra") {
-        polygon([[0,-24],[-5,-35],[5,-35]], palette.detail, edge);
-        circle(0,-18,2.5,palette.accent);
-      } else {
-        polygon([[-8,-17],[-12,-32],[0,-22]], palette.detail, edge);
-        polygon([[8,-17],[14,-32],[1,-22]], palette.detail, edge);
+  } else if (role === "flanker") {
+    if (faction === "verdant") {
+      // THORNRUNNER: segmented low body, six legs and a jagged crown of thorns.
+      oval(-7,1,20,9,body); oval(13,-2,10,7,dark,edge); oval(-24,2,7,6,dark,edge);
+      for (const side of [-1,1]) {
+        stroke([[-17,3],[-25,side*13],[-31,side*17]],edge,3);
+        stroke([[-5,5],[-8,side*15],[-13,side*20]],edge,3);
+        stroke([[11,3],[20,side*13],[26,side*18]],edge,3);
       }
-    }
-    if (enemy.faction === "veyra") {
-      circle(-15,3,2.3,palette.accent); circle(15,3,2.3,palette.accent);
-      ctx.strokeStyle = palette.accent; ctx.lineWidth = 1.7;
-      ctx.beginPath(); ctx.arc(0,-2,isWarden?19:12,Math.PI,Math.PI*2); ctx.stroke();
-    } else if (enemy.faction === "emberfall") {
-      polygon([[-18,2],[-25,-3],[-20,8]],palette.detail,edge);
-      polygon([[18,2],[25,-3],[20,8]],palette.detail,edge);
-      ctx.strokeStyle = palette.accent; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-8,12); ctx.lineTo(0,16); ctx.lineTo(8,12); ctx.stroke();
+      polygon([[-19,-4],[-25,-20],[-11,-10]],"#617d3a",edge);
+      polygon([[-5,-7],[-7,-25],[4,-9]],"#7b9946",edge);
+      polygon([[8,-7],[17,-24],[17,-5]],"#66823d",edge);
+      polygon([[19,-4],[31,-17],[27,-1]],"#8aa64d",edge);
+      eyeDot(18,-5,2.7); stroke([[-29,1],[-36,-6],[-39,-13]],accent,2);
+    } else if (faction === "veyra") {
+      // PRISM SKITTER: angular crystal spider with six sharply jointed legs.
+      polygon([[-10,-9],[0,-19],[12,-8],[10,8],[0,16],[-12,7]],body,edge);
+      polygon([[0,-19],[12,-8],[0,2],[-10,-9]],accent,edge);
+      for (const side of [-1,1]) {
+        stroke([[side*8,-4],[side*21,-16],[side*30,-13]],edge,2.8);
+        stroke([[side*9,2],[side*23,7],[side*31,2]],edge,2.8);
+        stroke([[side*5,10],[side*15,20],[side*25,22]],edge,2.8);
+      }
+      polygon([[-18,-9],[-24,-23],[-10,-16]],"#7655ae",accent);
+      polygon([[18,-9],[24,-23],[10,-16]],"#7655ae",accent);
+      polygon([[0,-25],[5,-16],[0,-11],[-5,-16]],accent,"#fff");
+      eyeDot(-5,-2,2.5); eyeDot(5,-2,2.5); circle(0,12,2.2,glow);
     } else {
-      circle(-17,-2,2.4,palette.accent); circle(17,-2,2.4,palette.accent);
+      // ASH TALON: broad winged predator with hooked foreclaws and a split tail.
+      oval(0,1,15,8,body);
+      polygon([[-9,-4],[-31,-22],[-25,0],[-13,7]],dark,edge);
+      polygon([[9,-4],[31,-22],[25,0],[13,7]],dark,edge);
+      stroke([[-11,2],[-20,14],[-29,12],[-33,5]],accent,3);
+      stroke([[11,2],[20,14],[29,12],[33,5]],accent,3);
+      stroke([[-5,7],[-11,18],[-17,21]],edge,3);
+      stroke([[5,7],[11,18],[17,21]],edge,3);
+      polygon([[-2,-8],[-7,-26],[4,-16]],"#a24b2e",accent);
+      polygon([[4,-8],[13,-25],[12,-9]],"#a24b2e",accent);
+      eyeDot(-5,-3,2.8); eyeDot(5,-3,2.8);
+      stroke([[13,3],[24,10],[33,8]],accent,2.5);
     }
-    circle(-7,-5,isWarden?4.5:4,eye);
-    circle(7,-5,isWarden?4.5:4,eye);
+  } else if (role === "stalker") {
+    if (faction === "verdant") {
+      // MOSS WRAITH: hooded spirit with a single eye and dangling moss-root tendrils.
+      polygon([[-12,12],[-15,-8],[-11,-24],[0,-32],[11,-24],[15,-8],[12,12],[0,22]],body,edge);
+      polygon([[-13,-17],[0,-37],[13,-17],[6,-22],[0,-28],[-6,-22]],dark,accent);
+      oval(0,-5,7,9,dark,accent); eyeDot(0,-6,3.2);
+      stroke([[-9,10],[-15,22],[-18,31]],edge,2.4);
+      stroke([[0,15],[2,28],[-2,35]],accent,2.4);
+      stroke([[9,10],[16,22],[19,31]],edge,2.4);
+      stroke([[-5,4],[-10,12],[-8,18]],dark,2);
+      stroke([[5,4],[10,12],[8,18]],dark,2);
+      polygon([[-15,-10],[-22,0],[-14,4]],"#647e43",edge);
+      polygon([[15,-10],[22,0],[14,4]],"#647e43",edge);
+    } else if (faction === "veyra") {
+      // PHASE WISP: floating eye within two broken rings and orbiting crystal shards.
+      ctx.strokeStyle=accent; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.ellipse(0,0,25,18,0.4,0.25,Math.PI*1.65); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0,0,34,27,-0.4,Math.PI,Math.PI*1.88); ctx.stroke();
+      polygon([[0,-18],[13,0],[0,18],[-13,0]],body,edge);
+      oval(0,0,8,11,dark,accent); eyeDot(0,-1,4);
+      polygon([[-25,-17],[-31,-31],[-19,-25]],accent,edge);
+      polygon([[27,12],[35,20],[22,21]],accent,edge);
+      polygon([[3,27],[10,34],[-2,35]],"#7152a8",edge);
+      stroke([[-5,13],[-12,24],[-16,29]],edge,2);
+      stroke([[5,13],[12,24],[16,29]],edge,2);
+    } else {
+      // BLAZESHADE: tapered smoky specter wrapped in flame-like tongues.
+      polygon([[-12,17],[-15,-7],[-8,-25],[0,-32],[9,-22],[15,-6],[11,16],[0,25]],body,edge);
+      polygon([[-9,-19],[-16,-35],[-3,-27]],"#9e432d",accent);
+      polygon([[2,-22],[12,-40],[12,-20]],"#b75232",accent);
+      polygon([[-12,-2],[-25,-14],[-20,7]],"#a84b2d",edge);
+      polygon([[12,-1],[25,-14],[20,8]],"#a84b2d",edge);
+      eyeDot(0,-7,4);
+      stroke([[-8,12],[-13,23],[-20,29]],accent,2.5);
+      stroke([[8,12],[13,23],[20,29]],accent,2.5);
+      stroke([[-3,5],[0,10],[3,5]],accent,2);
+    }
+  } else if (role === "warden") {
+    if (faction === "verdant") {
+      // ROOTGUARD: bulky bark golem with branch horns, plated shoulders and root feet.
+      oval(0,1,22,22,body);
+      polygon([[-18,-12],[-29,-29],[-9,-23],[-2,-12]],"#526d38",edge);
+      polygon([[18,-12],[29,-29],[9,-23],[2,-12]],"#526d38",edge);
+      oval(-21,-3,10,13,dark,edge,-0.3); oval(21,-3,10,13,dark,edge,0.3);
+      polygon([[-13,-12],[0,-19],[13,-12],[10,12],[-10,12]],dark,accent);
+      stroke([[-16,9],[-23,22],[-29,25]],edge,4);
+      stroke([[16,9],[23,22],[29,25]],edge,4);
+      stroke([[-10,18],[-14,31],[-21,34]],"#718d48",3);
+      stroke([[10,18],[14,31],[21,34]],"#718d48",3);
+      eyeDot(-7,-5,4); eyeDot(7,-5,4);
+      stroke([[-7,11],[0,15],[7,11]],accent,2.7);
+      polygon([[-4,-22],[0,-29],[4,-22]],accent,edge);
+    } else if (faction === "veyra") {
+      // SHARD TITAN: faceted crystal giant with levitating shoulder armor.
+      polygon([[0,-34],[18,-18],[24,8],[11,29],[0,37],[-11,29],[-24,8],[-18,-18]],body,edge);
+      polygon([[0,-34],[0,37],[-11,29],[-24,8],[-18,-18]],dark,edge);
+      polygon([[-23,-14],[-39,-30],[-34,-4],[-24,8]],"#6e4da4",accent);
+      polygon([[23,-14],[39,-30],[34,-4],[24,8]],"#6e4da4",accent);
+      polygon([[0,-42],[8,-29],[-8,-29]],accent,edge);
+      stroke([[-12,-10],[-4,1],[-12,12]],accent,2.7);
+      stroke([[12,-10],[4,1],[12,12]],accent,2.7);
+      eyeDot(-8,-7,4.3); eyeDot(8,-7,4.3); circle(0,17,4,glow);
+    } else {
+      // BASALT JUGGERNAUT: boulder brute with layered plates and glowing magma seams.
+      oval(0,2,28,24,body,edge);
+      oval(-24,-5,12,15,dark,edge,-0.25); oval(24,-5,12,15,dark,edge,0.25);
+      polygon([[-20,-14],[-27,-31],[-7,-22]],"#75402e",accent);
+      polygon([[20,-14],[27,-31],[7,-22]],"#75402e",accent);
+      polygon([[-11,-14],[0,-25],[11,-14],[8,5],[-8,5]],dark,edge);
+      stroke([[-12,-6],[-5,1],[-10,12]],accent,3);
+      stroke([[10,-7],[3,1],[11,12]],accent,3);
+      stroke([[-22,9],[-30,22],[-35,24]],edge,4);
+      stroke([[22,9],[30,22],[35,24]],edge,4);
+      eyeDot(-8,-7,4.5); eyeDot(8,-7,4.5);
+      polygon([[-5,16],[0,20],[5,16]],accent,edge);
+    }
   }
-  ctx.restore();
+
+  // Fine grooves and surface marks make each species feel less like a flat icon.
+  if (!isStunned && faction === "verdant" && role !== "stalker") {
+    stroke([[-3,2],[1,7],[5,2]],"#d9e8a4",1.4);
+  } else if (!isStunned && faction === "veyra" && role !== "stalker") {
+    circle(-1,11,2,"#fff2ff"); circle(2,-12,1.6,"#fff2ff");
+  } else if (!isStunned && faction === "emberfall" && role !== "stalker") {
+    stroke([[-2,5],[3,1],[-1,-5]],"#ffcb75",1.6);
+  }
 
   if (isStunned) {
-    ctx.strokeStyle = "#a7f4ff";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0,0,30+Math.sin(elapsed*18)*2,0,Math.PI*2); ctx.stroke();
-    for (let i=0;i<3;i++) {
+    ctx.shadowBlur=0; ctx.strokeStyle="#a7f4ff"; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(0,0,34+Math.sin(elapsed*18)*2,0,Math.PI*2); ctx.stroke();
+    for(let i=0;i<3;i++){
       const a=elapsed*8+i*Math.PI*2/3;
-      circle(Math.cos(a)*27,Math.sin(a)*22-5,2.3,"#eaffff");
+      circle(Math.cos(a)*29,Math.sin(a)*24-5,2.4,"#eaffff");
     }
   }
   ctx.restore();
@@ -2641,7 +2794,7 @@ function drawMinimap() {
     drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
       role, colors[role], role === "warden" ? 4 : 3);
   }
-  drawMapMarker(x + 7 + EXIT_POINT.x * scaleX, y + 7 + EXIT_POINT.y * scaleY,
+  drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
     "portal", colors.portal, 3.2);
   drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
     "player", colors.player, 3.5);
