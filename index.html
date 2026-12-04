@@ -863,7 +863,7 @@ function generateWorld(mapKey) {
     radius: 15,
     health: 3,
     invulnerable: 0,
-    facing: 1
+    facing: "down"
   };
 
   enemies = mapData.enemyStarts.map(([x, y], index) => {
@@ -877,6 +877,7 @@ function generateWorld(mapKey) {
         role === "stalker" ? 108 : role === "warden" ? 66 :
         role === "flanker" ? 95 : 88 + (index % 3) * 7,
       phase: rng() * Math.PI * 2,
+      facing: Math.atan2(playerStart.y - y, playerStart.x - x),
       index,
       side: index % 2 === 0 ? 1 : -1,
       role,
@@ -1055,6 +1056,7 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
     if (!isBlocked(nextX, nextY, enemy.radius)) {
       enemy.x = nextX;
       enemy.y = nextY;
+      enemy.facing = angle;
       break;
     }
   }
@@ -1844,7 +1846,11 @@ function update(dt) {
   dx /= length;
   dy /= length;
 
-  if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+  // Keep a clear four-way facing direction, even when moving diagonally.
+  if (dx !== 0 || dy !== 0) {
+    if (Math.abs(dx) > Math.abs(dy)) player.facing = dx > 0 ? "right" : "left";
+    else player.facing = dy > 0 ? "down" : "up";
+  }
 
   const speed = sprintTime > 0 ? 335 : 190;
   movePlayer(dx, dy, dt, speed);
@@ -2749,41 +2755,68 @@ function drawAnimal(animal) {
 /* ------------------------- Player and hunters ------------------------- */
 
 function drawPlayer() {
+  if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) return;
+
+  const facingAngles = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
+  const facing = player.facing || "down";
+  const angle = facingAngles[facing] ?? Math.PI;
   const x = player.x;
   const y = player.y;
 
-  circle(x + 2, y + 13, 17, "#0006");
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
 
-  if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) {
-    return;
+  // The farmer's local "front" points upward. Rotating this complete model
+  // gives distinct north/east/south/west views instead of mirroring one side.
+  circle(2, 13, 17, "#0006");
+
+  // Backpack and shoulder straps are most visible from behind.
+  ctx.fillStyle = "#72513a";
+  ctx.fillRect(-13, -1, 8, 16);
+  ctx.fillStyle = "#9a754b";
+  ctx.fillRect(-12, 1, 5, 10);
+
+  // Coat, collar, sleeves and boots.
+  polygon([[-11,-4],[11,-4],[14,12],[9,16],[-9,16],[-14,12]],
+    "#4f7291", "#293d53");
+  polygon([[-9,-4],[0,-10],[9,-4],[5,1],[-5,1]], "#7893a5", "#293d53");
+  ctx.fillStyle = "#45372b";
+  ctx.fillRect(-10, 12, 7, 5);
+  ctx.fillRect(3, 12, 7, 5);
+
+  // Head and brim. The rear-facing view hides the face; side views show one eye.
+  circle(0, -8, 10, "#e1c9a5");
+  if (facing === "up") {
+    circle(-3, -10, 2, "#26352c");
+    circle(4, -10, 2, "#26352c");
+  } else if (facing === "left") {
+    circle(-6, -9, 2, "#26352c");
+  } else if (facing === "right") {
+    circle(6, -9, 2, "#26352c");
+  } else {
+    // Back of the hat and neck are visible when facing away.
+    ctx.fillStyle = "#b98755";
+    ctx.fillRect(-5, -13, 10, 7);
   }
 
-  // Backpack.
-  ctx.fillStyle = "#72513a";
-  ctx.fillRect(x - 13, y - 2, 8, 16);
-
-  // Coat / body.
-  polygon([
-    [x - 11, y - 4],
-    [x + 11, y - 4],
-    [x + 14, y + 13],
-    [x - 14, y + 13]
-  ], "#4f7291", "#293d53");
-
-  // Head.
-  circle(x, y - 7, 10, "#e1c9a5");
-  circle(x - 3, y - 9, 2, "#26352c");
-  circle(x + 4, y - 9, 2, "#26352c");
-
-  // Explorer hat.
   ctx.fillStyle = "#8c714c";
   ctx.beginPath();
-  ctx.ellipse(x, y - 14, 14, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -15, 14, 4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#b4935e";
   ctx.beginPath();
-  ctx.ellipse(x, y - 16, 8, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -17, 8, 5, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // A small hat band and front seam help the four views read as one character.
+  ctx.strokeStyle = "#d2b77d";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, -17, 6, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function drawEnemy(enemy) {
@@ -2824,10 +2857,15 @@ function drawEnemy(enemy) {
 
   ctx.save();
   ctx.translate(x,y+bob);
+  const enemyFacing = Number.isFinite(enemy.facing) ? enemy.facing : 0;
+  // Hunters and flankers are drawn facing right; the stalker and warden
+  // silhouettes are drawn facing upward, so their base angles differ.
+  ctx.rotate(enemyFacing + (role === "stalker" || role === "warden" ? Math.PI / 2 : 0));
   ctx.scale(scale,scale);
   circle(2,14,role==="warden"?31:role==="flanker"?22:23,"#0007");
   ctx.shadowColor=glow;
-  ctx.shadowBlur=role==="warden"?22:role==="flanker"?17:14;
+  // Keep the faction colors, but let the creature's body—not its glow—define its shape.
+  ctx.shadowBlur=role==="warden"?10:role==="flanker"?7:6;
 
   if (role === "hunter") {
     if (faction === "verdant") {
@@ -3134,9 +3172,10 @@ function drawTutorialGuide() {
   ctx.fillText(line2, 27, 158);
 }
 
-function drawMapMarker(x, y, type, color, size = 3) {
+function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
   ctx.save();
   ctx.translate(x, y);
+  if (type === "player") ctx.rotate(angle);
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.4;
@@ -3227,8 +3266,10 @@ function drawMinimap() {
   }
   drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
     "portal", colors.portal, 3.2);
+  const playerAngles = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
+  const playerAngle = playerAngles[player.facing || "down"] ?? Math.PI;
   drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
-    "player", colors.player, 3.5);
+    "player", colors.player, 3.5, playerAngle);
   ctx.restore();
 
   // Legend is grouped by purpose; each marker has a distinct color and shape.
