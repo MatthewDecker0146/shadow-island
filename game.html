@@ -497,7 +497,8 @@ kbd {
       &nbsp; WASD or Arrow Keys: Move
       &nbsp; · &nbsp; Space: Dash
       &nbsp; · &nbsp; E: Charge Beacons
-      &nbsp; · &nbsp; Q: Special Weapon (Arc Taser / Pitchfork)
+      &nbsp; · &nbsp; Q: Arc Taser
+      &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
       &nbsp; · &nbsp; F: Exit Fullscreen
       &nbsp; · &nbsp; P: Pause
       <br>
@@ -927,6 +928,10 @@ function generateWorld(mapKey) {
     const faction = mapData.enemyFaction || mapKey;
     return {
       x, y,
+      health: role === "stalker" ? 2 : role === "warden" ? 3 : 1,
+      smashCooldown: 1.5 + index * 0.35,
+      smashWindup: 0,
+      smashFlash: 0,
       radius: role === "warden" ? 26 : role === "stalker" ? 16 : role === "flanker" ? 19 : 20 + (index % 2) * 2,
       // Role speeds stay consistent across all three difficulties.
       speed: mapKey === "training" ? 38 :
@@ -1636,8 +1641,8 @@ function updateHud() {
 
 function updateTaserHud() {
   if (selectedMap === "emberfall") {
-    taserHud.textContent = !pitchfork || !pitchfork.picked ? "⚒ FIND PITCHFORK" :
-      pitchforkCooldown > 0 ? "⚒ PITCHFORK " + pitchforkCooldown.toFixed(1) + "s" : "⚒ PITCHFORK READY";
+    taserHud.textContent = !pitchfork || !pitchfork.picked ? "⚡ Q TASER · R FIND FORK" :
+      "⚡ Q TASER · R " + (pitchforkCooldown > 0 ? pitchforkCooldown.toFixed(1) + "s" : "FORK READY");
   } else {
     taserHud.textContent = taserCooldown > 0
       ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
@@ -1718,7 +1723,8 @@ function showTitleScreen() {
     <div class="how-to">
       <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
       <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
-      <span class="key-hint"><kbd>Q</kbd> SPECIAL WEAPON</span>
+      <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
+      <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL</span>
       <span class="key-hint"><kbd>E</kbd> CHARGE</span>
       <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
       <span class="key-hint"><kbd>P</kbd> PAUSE</span>
@@ -1828,7 +1834,7 @@ function showPitchforkTutorial() {
     <div class="eyebrow">EQUIPMENT FOUND</div>
     <div class="game-title" style="font-size:clamp(30px,6vw,48px)">PITCHFORK</div>
     <div class="title-rule"></div>
-    <p class="menu-description">Press <strong>Q</strong> to swing in the direction you are facing. It briefly stuns nearby enemies. There is a short cooldown between swings.</p>
+    <p class="menu-description">Press <strong>R</strong> to swing the pitchfork in the direction you are facing. It damages enemies: red and blue ones fall in one hit, purple ones take two, and yellow Wardens take three. The Arc Taser remains on <strong>Q</strong>.</p>
     <div class="creator">PRESS RETURN TO SKIP THE TUTORIAL</div>
     <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
   `;
@@ -1863,26 +1869,26 @@ function activatePitchfork() {
   };
   const [fx, fy] = vectors[player.facing || "down"] || vectors.down;
   const angle = Math.atan2(fy, fx);
-  pitchforkEffect = { x:player.x, y:player.y, angle, remaining:0.22, duration:0.22 };
-  pitchforkCooldown = 1.15;
+  pitchforkEffect = { x:player.x, y:player.y, angle, remaining:0.24, duration:0.24 };
+  pitchforkCooldown = 0.9;
   let hitCount = 0;
-  for (const enemy of enemies) {
+  let killCount = 0;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const enemy = enemies[i];
     const ex = enemy.x - player.x;
     const ey = enemy.y - player.y;
     const d = Math.hypot(ex, ey);
-    if (d > 92 || d < 0.1) continue;
+    if (d > 112 || d < 0.1) continue;
     const forward = (ex * fx + ey * fy) / d;
-    if (forward < 0.35) continue;
-    enemy.stunTimer = Math.max(enemy.stunTimer || 0, 0.9);
-    const push = 24;
-    const nx = enemy.x + fx * push;
-    const ny = enemy.y + fy * push;
-    if (!isBlocked(nx, enemy.y, enemy.radius)) enemy.x = nx;
-    if (!isBlocked(enemy.x, ny, enemy.radius)) enemy.y = ny;
+    if (forward < 0.25) continue;
+    enemy.health = Math.max(0, (enemy.health ?? (enemy.role === "stalker" ? 2 : enemy.role === "warden" ? 3 : 1)) - 1);
+    enemy.stunTimer = Math.max(enemy.stunTimer || 0, 0.35);
     hitCount++;
+    if (enemy.health <= 0) { enemies.splice(i, 1); killCount++; }
   }
   playSfx(hitCount ? "pitchfork" : "dry");
-  statusText.textContent = hitCount ? "Pitchfork connected!" : "The pitchfork swing missed."; 
+  statusText.textContent = killCount ? `Pitchfork defeated ${killCount} enemy${killCount === 1 ? "" : "s"}${hitCount > killCount ? ` and struck ${hitCount - killCount} more` : ""}.` :
+    hitCount ? "Hit! That enemy needs another strike." : "The pitchfork swing missed.";
   updateTaserHud();
 }
 
@@ -1919,10 +1925,6 @@ function activateSprint() {
 
 function activateTaser() {
   if (gameState !== "playing") return;
-  if (selectedMap === "emberfall") {
-    activatePitchfork();
-    return;
-  }
   if (taserCooldown > 0) {
     statusText.textContent = "Arc Taser recharging: " + taserCooldown.toFixed(1) + "s";
     return;
@@ -1980,6 +1982,11 @@ window.addEventListener("keydown", event => {
   if (event.key.toLowerCase() === "q" && !event.repeat) {
     event.preventDefault();
     activateTaser();
+  }
+
+  if (event.key.toLowerCase() === "r" && !event.repeat) {
+    event.preventDefault();
+    activatePitchfork();
   }
 
   if (event.key.toLowerCase() === "f" && !event.repeat) {
@@ -2121,6 +2128,34 @@ function update(dt) {
     );
 
     enemy.stunTimer = Math.max(0, (enemy.stunTimer || 0) - dt);
+    enemy.smashCooldown = Math.max(0, (enemy.smashCooldown || 0) - dt);
+    enemy.smashFlash = Math.max(0, (enemy.smashFlash || 0) - dt);
+
+    if (enemy.role === "warden") {
+      if (enemy.smashWindup > 0) {
+        enemy.smashWindup = Math.max(0, enemy.smashWindup - dt);
+        if (enemy.smashWindup <= 0) {
+          enemy.smashFlash = 0.32;
+          enemy.smashCooldown = 4.8;
+          if (distance(enemy.x, enemy.y, player.x, player.y) <= 148 && player.invulnerable <= 0) {
+            player.health--;
+            player.invulnerable = 1.45;
+            damageFlash = 0.38;
+            playSfx("damage");
+            updateHud();
+            if (player.health <= 0) { finishGame(false); return; }
+            statusText.textContent = "The Warden smashed the ground! You lost a heart.";
+          } else {
+            statusText.textContent = "The Warden slammed the ground. Get clear of its warning ring!";
+          }
+        }
+        continue;
+      }
+      if (distanceToPlayer < 205 && enemy.smashCooldown <= 0 && enemy.stunTimer <= 0) {
+        enemy.smashWindup = 0.82;
+        continue;
+      }
+    }
     if (enemy.stunTimer > 0) continue;
 
     const urgency = distanceToPlayer < 320 ? 1.2 : 1;
