@@ -2573,40 +2573,36 @@ function drawBeacons() {
   const p = palettes[mapData.enemyFaction] || palettes.verdant;
   for (const beacon of beacons) {
     const pulse = Math.sin(elapsed * 3 + beacon.phase) * 3;
-    const b = beacon.active ? {
-      inactive: "#3d4841", active: "#46534a", edge: "#59675e",
-      glow: "#34443a", core: "#718078", ring: "#4d5c52"
-    } : p;
     ctx.save();
     ctx.translate(beacon.x, beacon.y);
-    ctx.shadowColor = beacon.active ? b.glow : b.edge;
-    ctx.shadowBlur = beacon.active ? 2 : 13 + pulse;
+    ctx.shadowColor = beacon.active ? p.glow : p.edge;
+    ctx.shadowBlur = beacon.active ? 25 : 13 + pulse;
     circle(0, 9, 25, "#0006");
     if (mapData.enemyFaction === "verdant") {
       // Moss-covered root obelisk with branching side roots.
       polygon([[-13,12],[-10,-12],[-5,-25-pulse],[5,-25-pulse],[10,-12],[13,12]],
-        beacon.active ? b.active : b.inactive, beacon.active ? b.glow : b.edge);
-      polygon([[-8,-10],[-16,-20],[-7,-17]], b.inactive, b.edge);
-      polygon([[8,-10],[16,-20],[7,-17]], b.inactive, b.edge);
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      polygon([[-8,-10],[-16,-20],[-7,-17]], p.inactive, p.edge);
+      polygon([[8,-10],[16,-20],[7,-17]], p.inactive, p.edge);
     } else if (mapData.enemyFaction === "veyra") {
       // Floating prism held inside a violet energy ring.
       polygon([[0,-27-pulse],[12,-8],[9,12],[0,20],[-9,12],[-12,-8]],
-        beacon.active ? b.active : b.inactive, beacon.active ? b.glow : b.edge);
-      ctx.strokeStyle = b.ring; ctx.lineWidth = 2.5;
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      ctx.strokeStyle = p.ring; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(0,0,24+pulse,13,0.25,0,Math.PI*2); ctx.stroke();
-      circle(-18,-8,2.5,b.core); circle(18,8,2.5,b.core);
+      circle(-18,-8,2.5,p.core); circle(18,8,2.5,p.core);
     } else {
       // Basalt core with bright lava seams.
       polygon([[-17,10],[-15,-14],[-5,-23-pulse],[12,-19],[17,4],[8,16],[-8,17]],
-        beacon.active ? b.active : b.inactive, beacon.active ? b.glow : b.edge);
-      ctx.strokeStyle = b.edge; ctx.lineWidth = 2;
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      ctx.strokeStyle = p.edge; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-8,-13); ctx.lineTo(1,-4); ctx.lineTo(-3,7);
       ctx.moveTo(7,-12); ctx.lineTo(3,-4); ctx.lineTo(10,5); ctx.stroke();
     }
     ctx.shadowBlur = 0;
-    circle(0, -7, 5, b.core);
+    circle(0, -7, 5, p.core);
     if (mapData.enemyFaction !== "veyra") {
-      ctx.strokeStyle = b.ring; ctx.lineWidth = 3;
+      ctx.strokeStyle = p.ring; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(0,3,25+pulse,12+pulse*0.25,0,0,Math.PI*2); ctx.stroke();
     }
     if (!beacon.active && crystals.every(crystal => crystal.taken) &&
@@ -2615,7 +2611,7 @@ function drawBeacons() {
       ctx.textAlign = "center"; ctx.fillText("HOLD E", 0, -39);
     }
     if (beacon.progress > 0 && !beacon.active) {
-      ctx.strokeStyle = b.core; ctx.lineWidth = 4;
+      ctx.strokeStyle = p.core; ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(0,0,31,-Math.PI/2,-Math.PI/2+Math.PI*2*beacon.progress);
       ctx.stroke();
@@ -3344,10 +3340,10 @@ function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
 
 function drawMinimap() {
   const width = 190;
-  const height = 150;
+  const height = 180;
   const x = W - width - 14;
   const y = H - height - 14;
-  const mapHeight = 136;
+  const mapHeight = 88;
   const colors = {
     player: "#ffffff",
     crystal: "#00e5ff",
@@ -3385,7 +3381,7 @@ function drawMinimap() {
   }
   for (const beacon of beacons) {
     drawMapMarker(x + 7 + beacon.x * scaleX, y + 7 + beacon.y * scaleY,
-      "beacon", beacon.active ? "#65716a" : colors.beacon, 3);
+      "beacon", beacon.active ? "#59645d" : colors.beacon, beacon.active ? 3.4 : 3);
   }
   for (const enemy of enemies) {
     const role = ["hunter", "flanker", "stalker", "warden"].includes(enemy.role)
@@ -3400,7 +3396,38 @@ function drawMinimap() {
     "player", colors.player, 3.5, playerAngle);
   ctx.restore();
 
+  // Legend is grouped by purpose; each marker has a distinct color and shape.
+  ctx.textAlign = "left";
+  ctx.font = "900 7px system-ui";
+  ctx.fillStyle = "#d9e7d0";
+  ctx.fillText("YOU & OBJECTIVES", x + 10, y + 106);
+  const objectiveLegend = [
+    ["YOU", "player"], ["CRYSTAL", "crystal"], ["BEACON", "beacon"], ["PORTAL", "portal"]
+  ];
+  objectiveLegend.forEach(([label, type], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const lx = x + 12 + col * 88, ly = y + 119 + row * 12;
+    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
+    ctx.fillStyle = "#e2e9d9";
+    ctx.font = "700 7px system-ui";
+    ctx.fillText(label, lx + 10, ly);
+  });
 
+  ctx.fillStyle = "#d9e7d0";
+  ctx.font = "900 7px system-ui";
+  ctx.fillText("ENEMIES", x + 10, y + 146);
+  const enemyLegend = [
+    ["HUNTER", "hunter"], ["FLANKER", "flanker"],
+    ["STALKER", "stalker"], ["WARDEN", "warden"]
+  ];
+  enemyLegend.forEach(([label, type], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const lx = x + 12 + col * 88, ly = y + 159 + row * 12;
+    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
+    ctx.fillStyle = "#e2e9d9";
+    ctx.font = "700 7px system-ui";
+    ctx.fillText(label, lx + 10, ly);
+  });
 }
 
 /* ------------------------- Rendering ------------------------- */
