@@ -498,11 +498,11 @@ kbd {
       &nbsp; · &nbsp; Space: Dash
       &nbsp; · &nbsp; E: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
-      &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
+      &nbsp; · &nbsp; E: Pitchfork (Emberfall only)
       &nbsp; · &nbsp; F: Exit Fullscreen
       &nbsp; · &nbsp; P: Pause
       <br>
-      Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
+      Find five crystals, hold R at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
     </div>
   </main>
 </div>
@@ -1680,12 +1680,11 @@ function updateHud() {
 
 function updateTaserHud() {
   if (selectedMap === "emberfall") {
-    taserHud.textContent = !pitchfork || !pitchfork.picked ? "⚡ Q TASER · R FIND FORK" :
-      "⚡ Q TASER · R " + (pitchforkCooldown > 0 ? pitchforkCooldown.toFixed(1) + "s" : "FORK READY");
+    const forkLabel = !pitchfork || !pitchfork.picked ? "E FIND FORK" :
+      "E " + (pitchforkCooldown > 0 ? pitchforkCooldown.toFixed(1) + "s" : "FORK READY");
+    taserHud.textContent = "⚡ Q TASER · " + forkLabel + " · R BEACONS";
   } else {
-    taserHud.textContent = taserCooldown > 0
-      ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
-      : "⚡ TASER READY";
+    taserHud.textContent = "⚡ Q TASER · R BEACONS";
   }
 }
 
@@ -1763,7 +1762,7 @@ function showTitleScreen() {
       <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
       <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
       <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
-      <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL</span>
+      <span class="key-hint"><kbd>E</kbd> PITCHFORK · EMBERFALL</span>
       <span class="key-hint"><kbd>E</kbd> CHARGE</span>
       <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
       <span class="key-hint"><kbd>P</kbd> PAUSE</span>
@@ -1806,7 +1805,7 @@ function pauseGame() {
     <div class="title-rule"></div>
     <p class="menu-description">
       Your adventure in ${mapData.name} is paused.
-      Recover five crystals, hold E at each beacon, and then reach the portal.
+      Recover five crystals, hold R at each beacon, and then reach the portal.
       ${completingPauseLesson ? "Pause lesson complete! Select Resume to continue to the objective lesson." : ""}
     </p>
     <div class="overlay-buttons">
@@ -1879,12 +1878,12 @@ function showPitchforkTutorial() {
     <div class="eyebrow">EQUIPMENT FOUND</div>
     <div class="game-title" style="font-size:clamp(30px,6vw,48px)">PITCHFORK</div>
     <div class="title-rule"></div>
-    <p class="menu-description">Press <strong>R</strong> to swing the pitchfork in the direction you are facing. It damages enemies: red and blue ones fall in one hit, purple ones take two, and yellow Wardens take three. The Arc Taser remains on <strong>Q</strong>.</p>
+    <p class="menu-description">Press <strong>E</strong> to swing the pitchfork in the direction you are facing. It damages enemies: red and blue ones fall in one hit, purple ones take two, and yellow Wardens take three. The Arc Taser remains on <strong>Q</strong>.</p>
     <div class="creator">PRESS RETURN TO SKIP THE TUTORIAL</div>
     <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
   `;
   overlayContent.querySelector("#pitchforkContinue").addEventListener("click", closePitchforkTutorial);
-  statusText.textContent = "Pitchfork collected. Press R to swing it.";
+  statusText.textContent = "Pitchfork collected. Press E to swing it.";
 }
 
 function closePitchforkTutorial() {
@@ -1893,7 +1892,7 @@ function closePitchforkTutorial() {
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
-  statusText.textContent = "Pitchfork equipped. Press R to attack nearby enemies.";
+  statusText.textContent = "Pitchfork equipped. Press E to attack nearby enemies.";
   updateTaserHud();
 }
 
@@ -2015,7 +2014,7 @@ window.addEventListener("keydown", event => {
 
   if (direction) keys[direction] = true;
 
-  if (event.key.toLowerCase() === "e" && gameState === "playing") {
+  if (event.key.toLowerCase() === "r" && gameState === "playing") {
     event.preventDefault();
     interactHeld = true;
   }
@@ -2031,7 +2030,7 @@ window.addEventListener("keydown", event => {
     activateTaser();
   }
 
-  if (event.key.toLowerCase() === "r" && !event.repeat) {
+  if (event.key.toLowerCase() === "e" && !event.repeat) {
     event.preventDefault();
     activatePitchfork();
   }
@@ -2054,7 +2053,7 @@ window.addEventListener("keydown", event => {
 window.addEventListener("keyup", event => {
   const direction = keyToDirection(event.key);
   if (direction) keys[direction] = false;
-  if (event.key.toLowerCase() === "e") interactHeld = false;
+  if (event.key.toLowerCase() === "r") interactHeld = false;
 });
 
 window.addEventListener("blur", clearKeys);
@@ -2366,7 +2365,7 @@ function update(dt) {
     }
   }
 
-  // Once the crystals are recovered, charge each beacon by holding E nearby.
+  // Once the crystals are recovered, charge each beacon by holding R nearby.
   const allCollected = crystals.every(crystal => crystal.taken);
   const nearbyBeacon = beacons.find(beacon =>
     !beacon.active && distance(player.x, player.y, beacon.x, beacon.y) < 66
@@ -2418,7 +2417,7 @@ function update(dt) {
   } else if (sprintCooldown > 0) {
     statusText.textContent = "Sprint recharging...";
   } else if (allCollected && !allBeaconsActive && nearbyBeacon) {
-    statusText.textContent = interactHeld ? "Charging beacon..." : "Hold E near the beacon to activate it.";
+    statusText.textContent = interactHeld ? "Charging beacon..." : "Hold R near the beacon to activate it.";
   } else if (allCollected && !allBeaconsActive) {
     statusText.textContent = "Find and activate the three ancient beacons.";
   } else if (allBeaconsActive) {
@@ -3710,7 +3709,7 @@ function drawCanvasLabels() {
   ctx.fillText(objectiveText, 25, 74);
 
   if (allCollected && nearbyBeacon) {
-    const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
+    const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD R TO CHARGE BEACON";
     roundedRect(14, 224, 230, 30, 6, "#101b14df", "#d9ca8a88");
     ctx.fillStyle = "#f2e4ad";
     ctx.font = "800 11px system-ui";
