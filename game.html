@@ -1325,9 +1325,9 @@ function playSfx(name) {
     case "crystal":
       sfxTone(84,0,0.22,{volume:0.055}); sfxTone(91,0.07,0.24,{volume:0.05}); sfxTone(96,0.14,0.34,{volume:0.045,type:"sine"}); break;
     case "dash":
-      sfxNoise(0,0.22,0.055,950); sfxTone(72,0,0.23,{volume:0.045,endNote:48,type:"sawtooth",filter:1500}); sfxTone(84,0.015,0.12,{volume:0.025,endNote:67,type:"sine"}); break;
+      break; // Deliberately silent: movement and sprinting have no sound effect.
     case "taser":
-      sfxNoise(0,0.18,0.085,1250); sfxTone(78,0,0.2,{volume:0.07,endNote:35,type:"sawtooth",filter:2100}); sfxTone(91,0.025,0.12,{volume:0.035,endNote:48,type:"square",filter:3000}); break;
+      sfxNoise(0,0.055,0.105,3600); sfxNoise(0.035,0.075,0.08,2450); sfxNoise(0.105,0.09,0.055,1750); sfxTone(94,0,0.16,{volume:0.07,endNote:39,type:"sawtooth",filter:4200}); sfxTone(105,0.018,0.11,{volume:0.045,endNote:54,type:"square",filter:5200}); sfxTone(78,0.085,0.14,{volume:0.035,endNote:36,type:"triangle",filter:1900}); break;
     case "dry": sfxTone(47,0,0.12,{volume:0.035,type:"square",endNote:39,filter:500}); break;
     case "damage":
       sfxNoise(0,0.2,0.09,700); sfxTone(48,0,0.28,{volume:0.085,endNote:29,type:"sawtooth",filter:620}); break;
@@ -3301,10 +3301,10 @@ function drawCanvasLabels() {
     !allBeaconsActive ? "OBJECTIVE: ACTIVATE 3 BEACONS" : "OBJECTIVE: REACH THE PORTAL";
 
   // Tuck the current objective directly beneath the stats row.
-  roundedRect(14, 54, 315, 32, 7, "#101b14e8", "#ffffff35");
+  roundedRect(14, 54, 365, 38, 7, "#101b14e8", "#ffffff35");
   ctx.fillStyle = "#e4e7d0";
-  ctx.font = "800 11px system-ui";
-  ctx.fillText(objectiveText, 25, 74);
+  ctx.font = "850 13px system-ui";
+  ctx.fillText(objectiveText, 27, 79);
 
   if (allCollected && nearbyBeacon) {
     const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
@@ -3347,8 +3347,8 @@ function drawTutorialGuide() {
     const beaconCount = beacons.filter(beacon => beacon.active).length;
     if (crystalCount < 5) {
       lesson = "OBJECTIVE 1 · CRYSTALS";
-      line1 = "Collect all five crystals. Use the minimap color key to spot them.";
-      line2 = "See the minimap key: Objectives above, Enemies below. Shapes help too."
+      line1 = "Collect all five crystals. Use their markers on the minimap.";
+      line2 = "Colors and shapes help you identify each type of marker."
     } else if (beaconCount < 3) {
       lesson = "LESSON 4 · CHARGE THE BEACONS";
       line1 = "Five crystals unlock the three gold beacons.";
@@ -3360,16 +3360,16 @@ function drawTutorialGuide() {
     }
   }
 
-  roundedRect(14, 98, 420, 74, 8, "#122018ed", "#d6dca5aa");
+  roundedRect(14, 100, 490, 86, 8, "#122018ed", "#d6dca5aa");
   ctx.fillStyle = "#f0dfa3";
-  ctx.font = "900 10px system-ui";
-  ctx.fillText(lesson, 27, 117);
+  ctx.font = "900 12px system-ui";
+  ctx.fillText(lesson, 28, 122);
   ctx.fillStyle = "#edf1df";
-  ctx.font = "700 12px system-ui";
-  ctx.fillText(line1, 27, 139);
+  ctx.font = "750 14px system-ui";
+  ctx.fillText(line1, 28, 148);
   ctx.fillStyle = "#b9c9ac";
-  ctx.font = "600 11px system-ui";
-  ctx.fillText(line2, 27, 158);
+  ctx.font = "650 13px system-ui";
+  ctx.fillText(line2, 28, 171);
 }
 
 function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
@@ -3415,9 +3415,9 @@ function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
 
 function drawMinimap() {
   const width = 190;
-  const height = 180;
-  const x = W - width - 14;
-  const y = H - height - 14;
+  const height = 102;
+  const x = W - width;
+  const y = H - height;
   const mapHeight = 88;
   const colors = {
     player: "#ffffff",
