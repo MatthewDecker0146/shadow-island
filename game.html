@@ -766,6 +766,8 @@ const ENEMY_SPECIES = {
 const MAP_KEYS = ["training", "verdant", "veyra", "emberfall", "sandbox"];
 let sandboxWorld="verdant";
 let sandboxPads=[];
+let sandboxMatchActive=false;
+let sandboxHasCompletedMatch=false;
 const sandboxCounts={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
 const BEACON_POSITIONS = {
   training: [[900, 390], [1510, 1000], [1650, 700]],
@@ -1177,7 +1179,8 @@ function generateWorld(mapKey) {
     {kind:"enemy",role:"warden",label:"WARDEN",x:1220,y:660,color:"#e4a34b"},
     {kind:"enemy",role:"watcher",label:"WATCHER",x:1420,y:660,color:"#a6d85b"},
     {kind:"confirm",label:"CONFIRM & PLAY",x:1320,y:850,color:"#d8dca0"},
-    {kind:"clear",label:"CLEAR ENEMIES",x:1530,y:850,color:"#d6d8ca"}
+    {kind:"clear",label:"CLEAR ENEMIES",x:1530,y:850,color:"#d6d8ca"},
+    {kind:"replenish",label:"HEALTH REPLENISH",x:950,y:1035,color:"#79d9a1"}
   ]:[];
   if(mapKey==="sandbox"){
     world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145));
@@ -1222,20 +1225,23 @@ function confirmSandboxEnemies(){
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
+  if(spawned>0){sandboxMatchActive=true;statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
-  statusText.textContent=spawned+" enemies spawned across the map."+(failed?" "+failed+" could not find clear space.":"");
 }
 function processSandboxInteraction(){
   if(!interactPressed)return;interactPressed=false;
   const pad=sandboxPads.find(item=>distance(player.x,player.y,item.x,item.y)<62);if(!pad)return;
   if(pad.kind==="world"){const oldEnemies=enemies.map(e=>({...e}));const oldPlayer={x:player.x,y:player.y};const forkEquipped=Boolean(pitchfork&&pitchfork.picked);sandboxWorld=pad.theme;generateWorld("sandbox");player.x=oldPlayer.x;player.y=oldPlayer.y;if(forkEquipped&&pitchfork)pitchfork.picked=true;enemies=oldEnemies;for(const enemy of enemies){enemy.faction=sandboxWorld;enemy.species=ENEMY_SPECIES[sandboxWorld]?.[enemy.role]||(enemy.role==="watcher"?"Lookout":enemy.role);}watcherLasers=[];statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+". Existing enemies kept; appearances updated.";updateHud();startGameMusic();return;}
+  if(pad.kind==="replenish"){if(sandboxMatchActive)return;if(player.health>=3){statusText.textContent="Health is already full.";return;}player.health=3;playSfx("crystal");updateHud();statusText.textContent="Health replenished.";return;}
+  if(sandboxMatchActive&&(pad.kind==="enemy"||pad.kind==="confirm"||pad.kind==="clear")){statusText.textContent="Finish the current match before changing the enemy setup.";return;}
   if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";updateHud();return;}
   if(pad.kind==="enemy"){sandboxCounts[pad.role]=Math.min(10,(sandboxCounts[pad.role]||0)+1);statusText.textContent=pad.label+" count: "+sandboxCounts[pad.role]+". Press E again to add another.";return;}
   if(pad.kind==="confirm"){const total=Object.values(sandboxCounts).reduce((a,b)=>a+b,0);if(!total){statusText.textContent="Choose at least one enemy first.";return;}confirmSandboxEnemies();return;}
 }
 function drawSandboxPads(){
   for(const pad of sandboxPads){
+    if(sandboxMatchActive&&pad.kind==="replenish")continue;
     const active=distance(player.x,player.y,pad.x,pad.y)<62;
     const selected=pad.kind==="world"&&pad.theme===sandboxWorld;
     ctx.save();ctx.translate(pad.x,pad.y);
@@ -1257,6 +1263,11 @@ function drawSandboxPads(){
       }
     }else{ctx.fillStyle=pad.color;ctx.beginPath();ctx.arc(0,0,pad.kind==="clear"?9:11,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2f0df";ctx.lineWidth=2;ctx.stroke();}
     ctx.fillStyle="#f0f0df";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.fillText(pad.label,0,34);
+    if(pad.kind==="replenish"){
+      ctx.fillStyle="#173b2d";ctx.strokeStyle="#b5f4ce";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-15,-15,30,30,6);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#d9ffe6";ctx.fillRect(-4,-11,8,22);ctx.fillRect(-11,-4,22,8);
+      ctx.fillStyle="#e4ffe9";ctx.font="1000 8px system-ui";ctx.fillText("E  RESTORE",0,-27);
+    }
     if(pad.kind==="enemy"){ctx.fillStyle="#fff1c7";ctx.font="1000 12px system-ui";ctx.fillText("× "+(sandboxCounts[pad.role]||0),0,-27);}
     if(pad.kind==="confirm"){
       ctx.fillStyle="#dfe5b1";ctx.strokeStyle="#f7f0c2";ctx.lineWidth=2;
@@ -1966,6 +1977,7 @@ function toggleSfx() {
 /* ------------------------- Game flow ------------------------- */
 
 function startGame() {
+  sandboxMatchActive=false;
   generateWorld(selectedMap);
   gameState = "playing";
   overlay.style.display = "none";
@@ -2155,6 +2167,7 @@ function resumeGame() {
 }
 
 function finishGame(won) {
+  if(selectedMap==="sandbox"&&sandboxMatchActive){sandboxMatchActive=false;sandboxHasCompletedMatch=true;}
   playSfx(won ? "victory" : "defeat");
   stopGameMusic();
   gameState = won ? "won" : "lost";
@@ -2164,7 +2177,9 @@ function finishGame(won) {
   const title = won
     ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : selectedMap === "emberfall" ? "EMBERFALL CLEARED" : "YOU ESCAPED")
     : "GAME OVER";
-  const description = won
+  const description = selectedMap==="sandbox"
+    ? (won ? "You defeated every enemy in the match. The portal is active again." : "The match ended when you were defeated. The portal is active again.")
+    : won
     ? (selectedMap === "training"
       ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
       : `You recovered all five crystals, charged all three beacons, and escaped ${mapData.name}. Final time: ${timeHud.textContent}.`)
@@ -2849,10 +2864,8 @@ function update(dt) {
     player.x, player.y, exitPoint.x, exitPoint.y
   ) < 68;
 
-  if ((selectedMap==="sandbox" || (allCollected && allBeaconsActive)) && nearExit) {
-    finishGame(true);
-    return;
-  }
+  if (selectedMap==="sandbox" && sandboxMatchActive && enemies.length===0 && pendingEnemies.length===0) {finishGame(true);return;}
+  if (((selectedMap==="sandbox" && sandboxHasCompletedMatch && !sandboxMatchActive) || (selectedMap!=="sandbox" && allCollected && allBeaconsActive)) && nearExit) {finishGame(true);return;}
 
   const targetCamX = clamp(player.x - W / 2, 0, WORLD_W - W);
   const targetCamY = clamp(player.y - H / 2, 0, WORLD_H - H);
@@ -3490,7 +3503,7 @@ function drawCrystal(crystal) {
 }
 
 function drawExit() {
-  const active = selectedMap==="sandbox" || (crystals.length>0 && crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active));
+  const active = selectedMap==="sandbox" ? (sandboxHasCompletedMatch && !sandboxMatchActive) : (crystals.length>0 && crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active));
   const pulse = Math.sin(elapsed * 2.5) * 4;
 
   ctx.save();
