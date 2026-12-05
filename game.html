@@ -1,0 +1,3455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Island</title>
+<style>
+:root {
+  --bg: #0b100e;
+  --panel: #131d18;
+  --panel2: #1b2b21;
+  --line: #354b3b;
+  --text: #edf0df;
+  --muted: #a7b49e;
+  --gold: #d1bd7d;
+  --green: #9ba978;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 50% 0%, #26372b 0%, transparent 48%),
+    #090e0b;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button { font: inherit; }
+button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
+.page {
+  width: min(1180px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 22px 0 36px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #61745a;
+  border-radius: 12px;
+  color: #d8dfb4;
+  background: linear-gradient(145deg, #314a35, #17251c);
+  font-size: 22px;
+  box-shadow: 0 5px 18px #0005;
+}
+.brand-name {
+  font-size: 17px;
+  font-weight: 950;
+  letter-spacing: 2.8px;
+}
+.brand-subtitle {
+  color: #91a18e;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  margin-top: 3px;
+}
+.header-tag {
+  color: #aeb99c;
+  border: 1px solid #384c3c;
+  background: #142019;
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+}
+.game-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #50654d;
+  border-radius: 15px;
+  background: #111a14;
+  box-shadow: 0 22px 70px #0008, 0 0 0 5px #17221a;
+}
+.hud {
+  position: absolute;
+  z-index: 3;
+  inset: 12px 13px auto 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  gap: 12px;
+}
+.hud-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.hud-pill {
+  border: 1px solid #82907866;
+  color: #f0f0df;
+  background: #101a14dc;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: .4px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 3px 10px #0004;
+}
+.hud-map { color: #d8d6ad; }
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  background: #1e3828;
+}
+.overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: linear-gradient(135deg, #080e0bdc, #101910d9);
+  backdrop-filter: blur(5px);
+}
+.overlay-card {
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid #718267;
+  border-radius: 17px;
+  background:
+    linear-gradient(145deg, #263a2c, #14231a 70%);
+  box-shadow: 0 20px 70px #0009, inset 0 1px #ffffff17;
+  text-align: center;
+}
+.eyebrow {
+  color: #c2c99e;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+.game-title {
+  color: #f2eedb;
+  margin: 12px 0 8px;
+  font-size: clamp(34px, 7vw, 64px);
+  font-weight: 1000;
+  line-height: .96;
+  letter-spacing: 2px;
+  text-shadow: 0 4px 0 #40553a, 0 8px 24px #0008;
+}
+.title-rule {
+  height: 2px;
+  width: 110px;
+  margin: 17px auto;
+  background: linear-gradient(90deg, transparent, #c4c88e, transparent);
+}
+.menu-description {
+  max-width: 540px;
+  margin: 0 auto 18px;
+  color: #c6d0bf;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.creator {
+  margin: 17px 0 20px;
+  color: #c9c9a4;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 2px;
+}
+.section-label {
+  margin: 20px 0 10px;
+  color: #d3d6bd;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  text-align: left;
+}
+.map-card {
+  min-width: 0;
+  min-height: 126px;
+  cursor: pointer;
+  text-align: left;
+  border: 1px solid #53684e;
+  border-radius: 11px;
+  padding: 12px;
+  color: #e8ebd9;
+  background: #17271c;
+  transition: transform .16s, border-color .16s, background .16s, box-shadow .16s;
+}
+.map-card:hover { transform: translateY(-2px); border-color: #acb98a; }
+.map-card.selected {
+  border-color: #d0d69b;
+  background: linear-gradient(145deg, #344b36, #1a2a20);
+  box-shadow: inset 0 0 0 1px #d0d69b55, 0 0 18px #aab87d22;
+}
+.map-preview {
+  height: 40px;
+  border-radius: 7px;
+  margin-bottom: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.map-preview::before, .map-preview::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.preview-forest {
+  background: linear-gradient(145deg, #335a3a, #162e24);
+}
+.preview-forest::before {
+  width: 65px; height: 65px; top: -28px; left: 10px;
+  background: #66844b; box-shadow: 55px 30px 0 #294b32, 105px -3px 0 #547747;
+}
+.preview-forest::after {
+  width: 47px; height: 24px; bottom: -7px; right: 22px;
+  background: #38727a; transform: rotate(-20deg);
+}
+.preview-alien {
+  background: linear-gradient(135deg, #482f75, #17112f);
+}
+.preview-alien::before {
+  width: 12px; height: 48px; left: 28px; top: -5px;
+  background: #a990ef; box-shadow: 48px 9px 0 #7959b9, 100px 0 0 #c1a7ff;
+  transform: rotate(15deg);
+}
+.preview-alien::after {
+  width: 42px; height: 20px; right: 22px; bottom: 4px;
+  background: #8f49bc; box-shadow: 0 0 14px #ba68e8;
+}
+.preview-ember {
+  background: linear-gradient(135deg, #41302c, #171617);
+}
+.preview-ember::before {
+  width: 120px; height: 12px; left: 12px; bottom: 5px;
+  background: #e75b32; box-shadow: 0 0 13px #f07b34;
+  transform: rotate(-12deg);
+}
+.preview-ember::after {
+  width: 17px; height: 35px; right: 24px; bottom: 6px;
+  background: #8d8980; box-shadow: -65px 5px 0 #5d5b58;
+  border-radius: 8px 8px 2px 2px;
+}
+.preview-training {
+  background: linear-gradient(135deg, #a8c47a, #456b4a 58%, #d9c58d);
+}
+.preview-training::before {
+  width: 54px; height: 54px; left: 18px; top: -22px;
+  background: #d9d99b; box-shadow: 74px 24px 0 #6d9a62, 142px -8px 0 #f0d99a;
+}
+.preview-training::after {
+  width: 68px; height: 13px; left: 48px; bottom: 4px;
+  background: #d2b57b; border-radius: 10px;
+}
+.map-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 950;
+  letter-spacing: .6px;
+}
+.map-desc {
+  display: block;
+  color: #aab9a4;
+  font-size: 10px;
+  line-height: 1.45;
+  margin-top: 5px;
+}
+.map-card-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.map-tier {
+  display:inline-block; border-radius:999px; padding:3px 6px;
+  font-size:8px; font-weight:1000; letter-spacing:1px;
+  background:#283a2c; border:1px solid #66785a; color:#e6edcf;
+}
+.map-tier.tutorial-tier { color:#b9f1d0; border-color:#5b9e78; background:#173b2b; }
+.map-tier.easy-tier { color:#c8ed8b; border-color:#72934c; background:#26391e; }
+.map-tier.medium-tier { color:#f2d58b; border-color:#a98b4c; background:#3b301b; }
+.map-tier.hard-tier { color:#ffad9f; border-color:#b45e50; background:#401f1d; }
+.map-subtitle { color:#aab9a4; font-size:8px; font-weight:850; letter-spacing:1px; }
+.primary-btn, .secondary-btn {
+  cursor: pointer;
+  border-radius: 9px;
+  padding: 12px 22px;
+  font-size: 11px;
+  font-weight: 950;
+  letter-spacing: 1.8px;
+  transition: filter .15s, transform .15s;
+}
+.primary-btn:hover, .secondary-btn:hover { filter: brightness(1.13); transform: translateY(-1px); }
+.primary-btn {
+  color: #182319;
+  border: 1px solid #e1dfad;
+  background: linear-gradient(180deg, #cbd19a, #8f9e69);
+  box-shadow: 0 4px 0 #596444, 0 8px 20px #0004;
+}
+.secondary-btn {
+  color: #e4e9d6;
+  border: 1px solid #647b61;
+  background: #263b2c;
+}
+.menu-actions { margin-top: 17px; }
+.how-to {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.key-hint {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: #b8c5b1;
+  font-size: 10px;
+  border: 1px solid #50614d;
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: #101a14;
+}
+kbd {
+  color: #f4f0d9;
+  border: 1px solid #76866b;
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  padding: 2px 5px;
+  background: #283a2c;
+  font: inherit;
+  font-weight: 900;
+}
+.overlay-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 19px;
+}
+.bottom-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 3px 0;
+}
+.bottom-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9eae9b;
+  font-size: 11px;
+}
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #a8bd7e; box-shadow: 0 0 9px #a8bd7e;
+}
+.bottom-actions { display: flex; gap: 7px; }
+.small-btn {
+  cursor: pointer;
+  color: #dfe7d4;
+  border: 1px solid #425846;
+  background: #18251c;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.small-btn:hover { background: #2b4030; }
+.controls-info {
+  margin-top: 13px;
+  padding: 12px 14px;
+  border: 1px solid #283a2e;
+  border-radius: 10px;
+  color: #9baa96;
+  background: #101812;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  .page { width: min(100% - 16px, 1180px); padding-top: 12px; }
+  .header { margin-bottom: 11px; }
+  .brand-mark { width: 37px; height: 37px; }
+  .brand-name { font-size: 14px; }
+  .header-tag { display: none; }
+  .game-shell { border-radius: 10px; }
+  .hud { inset: 6px; gap: 5px; }
+  .hud-pill { padding: 5px 7px; font-size: 9px; }
+  .overlay { padding: 8px; }
+  .overlay-card { padding: 14px 12px; }
+  .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .map-card { padding: 7px; min-height: 112px; }
+  .map-preview { height: 28px; }
+  .map-name { font-size: 10px; }
+  .map-desc { font-size: 9px; }
+  .menu-description { font-size: 11px; margin-bottom: 10px; }
+  .section-label { margin: 12px 0 7px; }
+  .creator { margin: 11px 0; }
+  .title-rule { margin: 10px auto; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <div>
+        <div class="brand-name">SHADOW ISLAND</div>
+        <div class="brand-subtitle">THREE WORLDS. ONE TRAINING GROVE.</div>
+      </div>
+    </div>
+    <div class="header-tag">EXPLORATION · SURVIVAL · ADVENTURE</div>
+  </header>
+
+  <main>
+    <div class="game-shell" id="gameShell">
+      <div class="hud">
+        <div class="hud-group">
+          <div class="hud-pill" id="healthHud">♥ ♥ ♥</div>
+          <div class="hud-pill" id="crystalHud">◇ 0 / 5</div>
+          <div class="hud-pill" id="beaconHud">✦ 0 / 3</div>
+          <div class="hud-pill" id="stageHud">STAGE 1 / 3</div>
+          <div class="hud-pill" id="taserHud">⚡ TASER READY</div>
+          <div class="hud-pill" id="timeHud">00:00</div>
+        </div>
+        <div class="hud-pill hud-map" id="mapHud">VERDANT RUINS</div>
+      </div>
+
+      <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+      <div class="overlay" id="overlay">
+        <div class="overlay-card" id="overlayContent"></div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="bottom-left">
+        <span class="dot"></span>
+        <span id="statusText">Choose a world to begin your adventure.</span>
+      </div>
+      <div class="bottom-actions">
+        <button class="small-btn" id="pauseBtn">Ⅱ PAUSE</button>
+        <button class="small-btn" id="restartBtn">↻ RESTART</button>
+        <button class="small-btn" id="fullscreenBtn">⛶ FULLSCREEN</button>
+        <button class="small-btn" id="musicBtn">♫ MUSIC ON</button>
+        <button class="small-btn" id="sfxBtn">♪ SFX ON</button>
+      </div>
+    </div>
+
+    <div class="controls-info">
+      <strong style="color:#d6dec9">CONTROLS</strong>
+      &nbsp; WASD or Arrow Keys: Move
+      &nbsp; · &nbsp; Space: Dash
+      &nbsp; · &nbsp; E: Charge Beacons
+      &nbsp; · &nbsp; Q: Arc Taser
+      &nbsp; · &nbsp; F: Exit Fullscreen
+      &nbsp; · &nbsp; P: Pause
+      <br>
+      Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   SHADOW ISLAND
+   A standalone canvas adventure by Matthew Decker.
+   No external images, libraries, or network requests.
+   ========================================================= */
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const overlay = document.getElementById("overlay");
+const overlayContent = document.getElementById("overlayContent");
+
+const healthHud = document.getElementById("healthHud");
+const crystalHud = document.getElementById("crystalHud");
+const beaconHud = document.getElementById("beaconHud");
+const stageHud = document.getElementById("stageHud");
+const taserHud = document.getElementById("taserHud");
+const timeHud = document.getElementById("timeHud");
+const mapHud = document.getElementById("mapHud");
+const statusText = document.getElementById("statusText");
+
+const W = canvas.width;
+const H = canvas.height;
+const WORLD_W = 2600;
+const WORLD_H = 2050;
+
+const PLAYER_STARTS = {
+  training: { x: 155, y: 165 },
+  verdant: { x: 155, y: 1885 },
+  veyra: { x: 2420, y: 165 },
+  emberfall: { x: 2420, y: 1885 }
+};
+const EXIT_POINTS = {
+  training: { x: 2420, y: 1885 },
+  verdant: { x: 2420, y: 165 },
+  veyra: { x: 180, y: 1885 },
+  emberfall: { x: 180, y: 165 }
+};
+
+const MAPS = {
+  training: {
+    name: "Wayfinder Grove",
+    subtitle: "THE SAFE FRONTIER",
+    description: "A guided tutorial in a safe meadow. Learn the controls, then practice against the same forest species found in Verdant Ruins.",
+    difficulty: "TUTORIAL",
+    enemyFaction: "verdant",
+    surgeInterval: 0,
+    surgeDuration: 0,
+    surgeLeadBonus: 0,
+    surgeFlankBonus: 0,
+    surgeSpeedBonus: 0,
+    flankerOffset: 110,
+    taserStun: 2.45,
+    wardenStun: 1.65,
+    base: "#668754",
+    baseDark: "#3f6047",
+    detail: "#c0d28e",
+    path: "#c5ad79",
+    pathEdge: "#8a7956",
+    liquid: "water",
+    surgeName: "CALM GROVE",
+    pools: [],
+    structures: [
+      { x: 790, y: 760, w: 130, h: 90, type: "shrine" },
+      { x: 1690, y: 820, w: 140, h: 100, type: "shrine" },
+      { x: 1980, y: 1510, w: 130, h: 90, type: "shrine" }
+    ],
+    crystals: [
+      [430, 245], [760, 430], [1210, 760], [1760, 1180], [2200, 1680]
+    ],
+    enemyStarts: [[570, 210]],
+    enemyRoles: ["hunter"],
+    animals: [],
+    treeCount: 48,
+    rockCount: 25,
+    plantCount: 70,
+    seed: 7
+  },
+
+  verdant: {
+    name: "Verdant Ruins",
+    subtitle: "THE OVERGROWN KINGDOM",
+    description: "An overgrown kingdom of ancient temples. The gentlest expedition, but still a real hunt.",
+    difficulty: "EASY",
+    enemyFaction: "verdant",
+    surgeInterval: 58,
+    surgeDuration: 8,
+    surgeLeadBonus: 0.08,
+    surgeFlankBonus: 0,
+    surgeSpeedBonus: 0.16,
+    flankerOffset: 110,
+    taserStun: 2.8,
+    wardenStun: 2.0,
+    base: "#294b35",
+    baseDark: "#1e3929",
+    detail: "#719064",
+    path: "#9a8154",
+    pathEdge: "#5f563d",
+    liquid: "water",
+    surgeName: "ROOTBOUND HUNT",
+    pools: [
+      { x: 1740, y: 430, rx: 225, ry: 127, rot: -0.17 },
+      { x: 700, y: 1220, rx: 106, ry: 65, rot: 0.35 }
+    ],
+    structures: [
+      { x: 800, y: 730, w: 210, h: 145, type: "temple" },
+      { x: 1570, y: 1330, w: 245, h: 160, type: "temple" },
+      { x: 1150, y: 1080, w: 145, h: 110, type: "shrine" },
+      { x: 2120, y: 1120, w: 145, h: 110, type: "shrine" }
+    ],
+    crystals: [
+      [420, 1600], [920, 1450], [1370, 850], [2050, 650], [2250, 300]
+    ],
+    enemyStarts: [
+      [860, 330], [1590, 1050], [500, 900], [1120, 1810], [1310, 190], [2380, 1430]
+    ],
+    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "stalker", "warden"],
+    animals: ["deer", "rabbit", "fox", "rabbit", "deer"],
+    treeCount: 150,
+    rockCount: 65,
+    plantCount: 75,
+    seed: 41
+  },
+
+  veyra: {
+    name: "Veyra",
+    subtitle: "THE VIOLET EXPANSE",
+    description: "A strange violet planet where hunters coordinate their attacks and every route demands attention.",
+    difficulty: "MEDIUM",
+    enemyFaction: "veyra",
+    surgeInterval: 44,
+    surgeDuration: 10,
+    surgeLeadBonus: 0,
+    surgeFlankBonus: 0,
+    surgeSpeedBonus: 0.30,
+    flankerOffset: 135,
+    taserStun: 2.45,
+    wardenStun: 1.65,
+    base: "#302044",
+    baseDark: "#211630",
+    detail: "#9873b6",
+    path: "#79608e",
+    pathEdge: "#47345f",
+    liquid: "toxic",
+    surgeName: "VIOLET STORM",
+    pools: [
+      { x: 1730, y: 430, rx: 220, ry: 126, rot: -0.17 },
+      { x: 910, y: 1240, rx: 145, ry: 85, rot: 0.25 },
+      { x: 2110, y: 1430, rx: 115, ry: 68, rot: -0.3 }
+    ],
+    structures: [
+      { x: 790, y: 730, w: 190, h: 150, type: "alien" },
+      { x: 1550, y: 1330, w: 225, h: 165, type: "alien" },
+      { x: 1140, y: 1060, w: 150, h: 120, type: "alien" },
+      { x: 2150, y: 1040, w: 150, h: 120, type: "alien" }
+    ],
+    crystals: [
+      [2200, 350], [1840, 760], [1330, 720], [730, 1510], [320, 1760]
+    ],
+    enemyStarts: [
+      [850, 340], [1600, 1060], [450, 1810], [2120, 700], [1110, 1820], [1310, 190], [2380, 1430]
+    ],
+    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden"],
+    animals: ["mote", "crawler", "mote", "crawler", "mote"],
+    treeCount: 95,
+    rockCount: 85,
+    plantCount: 95,
+    seed: 82
+  },
+
+  emberfall: {
+    name: "Emberfall",
+    subtitle: "THE CINDER CROWN",
+    description: "A brutal volcanic frontier. More enemies work together, and the Arc Taser gives you less breathing room.",
+    difficulty: "HARD",
+    enemyFaction: "emberfall",
+    surgeInterval: 44,
+    surgeDuration: 10,
+    surgeLeadBonus: 0.42,
+    surgeFlankBonus: 55,
+    surgeSpeedBonus: 0.30,
+    flankerOffset: 185,
+    taserStun: 1.7,
+    wardenStun: 1.1,
+    base: "#34302c",
+    baseDark: "#22201f",
+    detail: "#9a7660",
+    path: "#75675b",
+    pathEdge: "#3f3733",
+    liquid: "lava",
+    surgeName: "EMBER SURGE",
+    pools: [
+      { x: 1740, y: 450, rx: 205, ry: 116, rot: -0.15 },
+      { x: 900, y: 1250, rx: 135, ry: 76, rot: 0.28 },
+      { x: 2130, y: 1430, rx: 110, ry: 70, rot: -0.35 }
+    ],
+    structures: [
+      { x: 800, y: 730, w: 210, h: 155, type: "fortress" },
+      { x: 1570, y: 1330, w: 250, h: 175, type: "fortress" },
+      { x: 1150, y: 1070, w: 155, h: 125, type: "fortress" },
+      { x: 2150, y: 1060, w: 155, h: 125, type: "fortress" }
+    ],
+    crystals: [
+      [2200, 1630], [1790, 1770], [1300, 1530], [650, 1100], [350, 350]
+    ],
+    enemyStarts: [
+      [860, 340], [1590, 1060], [450, 1810], [2230, 300], [1110, 1810],
+      [1310, 190], [2450, 800], [720, 1030], [1980, 1740]
+    ],
+    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden", "flanker", "stalker"],
+    animals: ["lizard", "moth", "lizard", "moth", "lizard"],
+    treeCount: 105,
+    rockCount: 115,
+    plantCount: 65,
+    seed: 123
+  }
+};
+
+const ENEMY_SPECIES = {
+  verdant: { hunter: "Briar Hound", flanker: "Thornrunner", stalker: "Moss Wraith", warden: "Rootguard" },
+  veyra: { hunter: "Voidling", flanker: "Prism Skitter", stalker: "Phase Wisp", warden: "Shard Titan" },
+  emberfall: { hunter: "Cinder Fiend", flanker: "Ash Talon", stalker: "Blazeshade", warden: "Basalt Juggernaut" }
+};
+
+const MAP_KEYS = ["training", "verdant", "veyra", "emberfall"];
+const BEACON_POSITIONS = {
+  training: [[900, 390], [1510, 1000], [2320, 1730]],
+  verdant: [[620, 1450], [1350, 1510], [2350, 850]],
+  veyra: [[1970, 600], [1160, 1500], [450, 1100]],
+  emberfall: [[1950, 1500], [1180, 1320], [480, 620]]
+};
+
+let selectedMap = "verdant";
+let playerStart = PLAYER_STARTS.verdant;
+let exitPoint = EXIT_POINTS.verdant;
+let mapData = null;
+let world = null;
+let player = null;
+let enemies = [];
+let animals = [];
+let crystals = [];
+let beacons = [];
+let camera = { x: 0, y: 0 };
+
+let gameState = "menu";
+let elapsed = 0;
+let sprintTime = 0;
+let sprintCooldown = 0;
+let taserCooldown = 0;
+let taserEffect = null;
+let damageFlash = 0;
+let surgeClock = 0;
+let surgeRemaining = 0;
+let lastFrame = 0;
+let interactHeld = false;
+let tutorialStep = -1;
+let tutorialMoveOrigin = null;
+
+const keys = {
+  up: false,
+  down: false,
+  left: false,
+  right: false
+};
+
+function facingFromVector(dx, dy, fallback = "down") {
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return fallback;
+  const directions = ["right", "downRight", "down", "downLeft", "left", "upLeft", "up", "upRight"];
+  const angle = Math.atan2(dy, dx);
+  const index = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+  return directions[index];
+}
+
+function facingArrowAngle(facing) {
+  const angles = {
+    up: 0, upRight: Math.PI / 4, right: Math.PI / 2,
+    downRight: 3 * Math.PI / 4, down: Math.PI,
+    downLeft: -3 * Math.PI / 4, left: -Math.PI / 2,
+    upLeft: -Math.PI / 4
+  };
+  return angles[facing] ?? Math.PI;
+}
+
+/* ------------------------- Utilities ------------------------- */
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function distance(x1, y1, x2, y2) {
+  return Math.hypot(x2 - x1, y2 - y1);
+}
+
+function randomGenerator(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a += 0x6D2B79F5;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function roundedRect(x, y, width, height, radius, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function circle(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function polygon(points, fill, stroke = null) {
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i][0], points[i][1]);
+  }
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function clearKeys() {
+  keys.up = keys.down = keys.left = keys.right = false;
+  interactHeld = false;
+}
+
+/* ------------------------- World setup ------------------------- */
+
+function pointInEllipse(x, y, pool, padding = 0) {
+  const dx = x - pool.x;
+  const dy = y - pool.y;
+  const cos = Math.cos(pool.rot);
+  const sin = Math.sin(pool.rot);
+  const rx = dx * cos + dy * sin;
+  const ry = -dx * sin + dy * cos;
+  const a = pool.rx + padding;
+  const b = pool.ry + padding;
+  return (rx * rx) / (a * a) + (ry * ry) / (b * b) < 1;
+}
+
+function inLiquid(x, y, padding = 0) {
+  return mapData.pools.some(pool => pointInEllipse(x, y, pool, padding));
+}
+
+function nearAny(x, y, points, minimumDistance) {
+  return points.some(point =>
+    distance(x, y, point.x, point.y) < minimumDistance
+  );
+}
+
+function generateWorld(mapKey) {
+  selectedMap = mapKey;
+  mapData = MAPS[mapKey];
+  playerStart = PLAYER_STARTS[mapKey];
+  exitPoint = EXIT_POINTS[mapKey];
+
+  const rng = randomGenerator(mapData.seed);
+
+  world = {
+    width: WORLD_W,
+    height: WORLD_H,
+    props: [],
+    blockers: [],
+    details: [],
+    structures: mapData.structures
+  };
+
+  crystals = mapData.crystals.map(([x, y]) => ({
+    x, y, taken: false, phase: rng() * Math.PI * 2
+  }));
+
+  beacons = BEACON_POSITIONS[mapKey].map(([x, y], index) => ({
+    x, y, index, active: false, progress: 0, phase: rng() * Math.PI * 2
+  }));
+
+  player = {
+    x: playerStart.x,
+    y: playerStart.y,
+    radius: 15,
+    health: 3,
+    invulnerable: 0,
+    facing: "down"
+  };
+
+  enemies = mapData.enemyStarts.map(([x, y], index) => {
+    const role = mapData.enemyRoles[index] || "hunter";
+    const faction = mapData.enemyFaction || mapKey;
+    return {
+      x, y,
+      radius: role === "warden" ? 26 : role === "stalker" ? 16 : role === "flanker" ? 19 : 20 + (index % 2) * 2,
+      // Role speeds stay consistent across all three difficulties.
+      speed: mapKey === "training" ? 38 :
+        role === "stalker" ? 108 : role === "warden" ? 66 :
+        role === "flanker" ? 95 : 88 + (index % 3) * 7,
+      phase: rng() * Math.PI * 2,
+      facing: "down",
+      walkCycle: rng() * Math.PI * 2,
+      walkBlend: 0,
+      index,
+      side: index % 2 === 0 ? 1 : -1,
+      role,
+      faction,
+      species: ENEMY_SPECIES[faction][role]
+    };
+  });
+
+  animals = mapData.animals.map((kind, index) => {
+    const positions = [
+      [650, 540], [1040, 810], [1900, 1120],
+      [350, 1080], [1970, 1710]
+    ];
+    return {
+      kind,
+      x: positions[index][0],
+      y: positions[index][1],
+      dx: rng() * 2 - 1,
+      dy: rng() * 2 - 1,
+      phase: rng() * Math.PI * 2,
+      turnTimer: rng() * 3
+    };
+  });
+
+  const protectedPoints = [
+    playerStart,
+    exitPoint,
+    ...crystals,
+    ...beacons,
+    ...enemies.map(enemy => ({ x: enemy.x, y: enemy.y })),
+    ...animals.map(animal => ({ x: animal.x, y: animal.y }))
+  ];
+
+  // Ancient buildings and alien structures have solid stone supports.
+  for (const structure of world.structures) {
+    const px = structure.w * 0.43;
+    const py = structure.h * 0.37;
+    const supportPoints = [
+      [structure.x - px, structure.y - py],
+      [structure.x + px, structure.y - py],
+      [structure.x - px, structure.y + py],
+      [structure.x + px, structure.y + py],
+      [structure.x, structure.y - py],
+      [structure.x, structure.y + py]
+    ];
+    for (const [x, y] of supportPoints) {
+      world.blockers.push({ x, y, r: 17 });
+    }
+  }
+
+  function validPlacement(x, y, radius = 25) {
+    if (x < 50 || y < 50 || x > WORLD_W - 50 || y > WORLD_H - 50) {
+      return false;
+    }
+    if (inLiquid(x, y, radius + 14)) return false;
+    if (nearAny(x, y, protectedPoints, radius + 55)) return false;
+
+    for (const structure of world.structures) {
+      const closeX = Math.abs(x - structure.x) < structure.w * 0.65 + radius;
+      const closeY = Math.abs(y - structure.y) < structure.h * 0.65 + radius;
+      if (closeX && closeY) return false;
+    }
+    return true;
+  }
+
+  function addProp(kind, count, minRadius, maxRadius, collides = true) {
+    for (let i = 0; i < count; i++) {
+      const x = 55 + rng() * (WORLD_W - 110);
+      const y = 55 + rng() * (WORLD_H - 110);
+      const r = minRadius + rng() * (maxRadius - minRadius);
+
+      if (!validPlacement(x, y, r)) continue;
+
+      const prop = {
+        x, y, r,
+        variant: Math.floor(rng() * 5),
+        phase: rng() * Math.PI * 2,
+        kind
+      };
+      world.props.push(prop);
+
+      if (collides) {
+        let collisionRadius = r * 0.6;
+        if (kind === "rock" || kind === "basalt") collisionRadius = r * 0.76;
+        if (kind === "spore") collisionRadius = r * 0.45;
+        world.blockers.push({ x, y, r: collisionRadius });
+      }
+    }
+  }
+
+  if (mapKey === "training") {
+    addProp("tree", mapData.treeCount, 16, 29, true);
+    addProp("rock", mapData.rockCount, 10, 19, true);
+    addProp("fern", mapData.plantCount, 7, 14, false);
+  } else if (mapKey === "verdant") {
+    addProp("tree", mapData.treeCount, 19, 34, true);
+    addProp("rock", mapData.rockCount, 11, 24, true);
+    addProp("fern", mapData.plantCount, 7, 14, false);
+  } else if (mapKey === "veyra") {
+    addProp("spore", mapData.treeCount, 18, 32, true);
+    addProp("crystal", mapData.rockCount, 12, 26, true);
+    addProp("alienPlant", mapData.plantCount, 9, 19, false);
+  } else {
+    addProp("basalt", mapData.treeCount, 18, 33, true);
+    addProp("rock", mapData.rockCount, 12, 27, true);
+    addProp("vent", mapData.plantCount, 9, 18, false);
+  }
+
+  // Ground details are decorative and never block movement.
+  for (let i = 0; i < 950; i++) {
+    const x = rng() * WORLD_W;
+    const y = rng() * WORLD_H;
+    if (inLiquid(x, y, 5)) continue;
+
+    world.details.push({
+      x, y,
+      size: 1 + rng() * 2.2,
+      angle: rng() * Math.PI * 2,
+      shade: rng()
+    });
+  }
+
+  camera.x = 0;
+  camera.y = 0;
+  elapsed = 0;
+  sprintTime = 0;
+  sprintCooldown = 0;
+  taserCooldown = 0;
+  taserEffect = null;
+  damageFlash = 0;
+  surgeClock = 0;
+  surgeRemaining = 0;
+  beaconWasCharging = false;
+  clearKeys();
+  updateHud();
+  mapHud.textContent = mapData.difficulty === "TUTORIAL"
+    ? "TUTORIAL · " + mapData.name.toUpperCase()
+    : mapData.difficulty + " · " + mapData.name.toUpperCase();
+}
+
+/* ------------------------- Collision ------------------------- */
+
+function isBlocked(x, y, radius) {
+  if (x < radius + 15 || y < radius + 15 ||
+      x > WORLD_W - radius - 15 || y > WORLD_H - radius - 15) {
+    return true;
+  }
+
+  if (inLiquid(x, y, radius * 0.6)) return true;
+
+  for (const obstacle of world.blockers) {
+    if (distance(x, y, obstacle.x, obstacle.y) < radius + obstacle.r) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function movePlayer(dx, dy, dt, speed) {
+  let nextX = clamp(player.x + dx * speed * dt, 20, WORLD_W - 20);
+  if (!isBlocked(nextX, player.y, player.radius)) player.x = nextX;
+
+  let nextY = clamp(player.y + dy * speed * dt, 20, WORLD_H - 20);
+  if (!isBlocked(player.x, nextY, player.radius)) player.y = nextY;
+}
+
+function moveEnemy(enemy, targetX, targetY, dt, speed) {
+  const startX = enemy.x;
+  const startY = enemy.y;
+  const baseAngle = Math.atan2(targetY - enemy.y, targetX - enemy.x);
+  const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, Math.PI];
+
+  for (const offset of offsets) {
+    const angle = baseAngle + offset;
+    const nextX = enemy.x + Math.cos(angle) * speed * dt;
+    const nextY = enemy.y + Math.sin(angle) * speed * dt;
+
+    if (!isBlocked(nextX, nextY, enemy.radius)) {
+      enemy.x = nextX;
+      enemy.y = nextY;
+      break;
+    }
+  }
+
+  // Enemy facings are tracked so the Briar Hound can shift its eyes toward its direction of travel.
+  const movedX = enemy.x - startX;
+  const movedY = enemy.y - startY;
+  if (Math.hypot(movedX, movedY) > 0.02) {
+    if (Math.abs(movedX) > Math.abs(movedY)) {
+      enemy.facing = movedX >= 0 ? "right" : "left";
+    } else {
+      enemy.facing = movedY >= 0 ? "down" : "up";
+    }
+    enemy.walkCycle = (enemy.walkCycle || 0) + dt * Math.max(2.8, speed / 22);
+    enemy.walkBlend = clamp((enemy.walkBlend || 0) + dt * 8.5, 0, 1);
+  } else {
+    enemy.walkBlend = Math.max(0, (enemy.walkBlend || 0) - dt * 7.5);
+  }
+}
+
+/* ------------------------- Original game music ------------------------- */
+
+let audioContext = null;
+let musicMaster = null;
+let sfxMaster = null;
+let musicTimer = null;
+let musicNextTime = 0;
+let musicStep = 0;
+let musicMode = null;
+let musicEnabled = true;
+let sfxEnabled = true;
+let musicNoiseBuffer = null;
+let beaconWasCharging = false;
+
+const MUSIC_PATTERNS = {
+  // Three-beat waltz: gentle, spacious and deliberately unlike the action tracks.
+  tutorial: {
+    style: "tutorial", stepsPerBar: 12, baseBpm: 78, brightBpm: 78,
+    melody: [
+      74,-1,-1,78,81,-1,83,-1,81,-1,78,-1,
+      76,-1,-1,79,83,-1,86,-1,83,-1,79,-1,
+      74,-1,-1,78,81,-1,86,-1,84,-1,81,-1,
+      79,-1,-1,81,83,-1,81,-1,78,-1,74,-1
+    ],
+    roots: [55,52,48,50],
+    chords: [[55,59,62,67],[52,55,59,64],[48,52,55,60],[50,54,57,62]]
+  },
+  // Four-beat forest folk adventure: plucked, open and melodic.
+  verdant: {
+    style: "verdant", stepsPerBar: 16, baseBpm: 100, brightBpm: 120,
+    melody: [
+      62,-1,65,-1,69,-1,67,65,62,-1,57,-1,60,62,65,-1,
+      69,-1,72,-1,74,72,69,-1,67,-1,65,62,65,-1,69,-1,
+      74,-1,77,-1,76,74,72,-1,69,-1,67,65,62,-1,65,-1,
+      67,-1,69,-1,72,-1,69,67,65,-1,62,-1,60,-1,62,-1
+    ],
+    roots: [50,46,43,48],
+    chords: [[50,53,57,62],[46,50,53,58],[43,47,50,55],[48,52,55,60]]
+  },
+  // Five-beat alien pulse: asymmetrical phrases, glassy synth and a darker harmonic loop.
+  veyra: {
+    style: "veyra", stepsPerBar: 20, baseBpm: 116, brightBpm: 138,
+    melody: [
+      61,-1,64,67,-1,68,-1,71,73,-1,68,-1,64,61,-1,64,-1,68,71,-1,
+      73,-1,76,-1,75,73,-1,71,68,-1,71,-1,73,76,-1,78,-1,76,73,-1,
+      66,-1,68,71,-1,73,-1,76,73,-1,71,-1,68,66,-1,68,-1,71,73,-1,
+      75,-1,73,-1,71,68,-1,66,68,-1,71,-1,73,71,-1,68,-1,66,61,-1
+    ],
+    roots: [49,45,52,47],
+    chords: [[49,52,56,61],[45,49,52,57],[52,56,59,64],[47,51,54,59]]
+  },
+  // Driving four-beat finale: repeated low ostinato, syncopated melody and heavier percussion.
+  emberfall: {
+    style: "emberfall", stepsPerBar: 16, baseBpm: 132, brightBpm: 156,
+    melody: [
+      53,53,-1,53,60,-1,60,63,65,-1,63,60,58,-1,60,63,
+      65,65,-1,67,70,-1,72,70,67,-1,65,63,60,-1,63,65,
+      67,-1,67,70,72,-1,75,72,70,-1,67,70,72,-1,70,67,
+      65,65,-1,67,70,-1,75,72,70,-1,67,65,63,-1,60,65
+    ],
+    roots: [41,39,44,37],
+    chords: [[41,44,48,53],[39,43,46,51],[44,48,51,56],[37,41,44,49]]
+  }
+};
+
+function midiFrequency(note) {
+  return 440 * Math.pow(2, (note - 69) / 12);
+}
+
+function ensureAudio() {
+  if (!audioContext) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) throw new Error("Web Audio is unavailable in this browser.");
+    audioContext = new AudioCtor();
+    musicMaster = audioContext.createGain();
+    musicMaster.gain.value = 0.0001;
+    musicMaster.connect(audioContext.destination);
+    sfxMaster = audioContext.createGain();
+    sfxMaster.gain.value = 0.62;
+    sfxMaster.connect(audioContext.destination);
+
+    const length = Math.floor(audioContext.sampleRate * 0.12);
+    musicNoiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = musicNoiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+  }
+  return audioContext;
+}
+
+function scheduleMusicTone(note, when, duration, options = {}) {
+  const frequency = midiFrequency(note);
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  oscillator.type = options.type || "triangle";
+  oscillator.frequency.setValueAtTime(frequency, when);
+  if (options.detune) oscillator.detune.setValueAtTime(options.detune, when);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(options.filter || 2600, when);
+  filter.Q.value = 0.55;
+  const volume = options.volume ?? 0.035;
+  envelope.gain.setValueAtTime(0.0001, when);
+  const attack = Math.min(options.attack ?? 0.025, Math.max(0.006, duration * 0.35));
+  envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), when + attack);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(musicMaster);
+  oscillator.start(when);
+  oscillator.stop(when + duration + 0.04);
+}
+
+function scheduleMusicNoise(when, duration, volume, cutoff) {
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  source.buffer = musicNoiseBuffer;
+  filter.type = "highpass";
+  filter.frequency.setValueAtTime(cutoff, when);
+  envelope.gain.setValueAtTime(volume, when);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  source.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(musicMaster);
+  source.start(when);
+  source.stop(when + duration);
+}
+
+function sfxTone(note, delay, duration, options = {}) {
+  if (!audioContext || !sfxMaster) return;
+  const when = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  oscillator.type = options.type || "triangle";
+  oscillator.frequency.setValueAtTime(midiFrequency(note), when);
+  if (options.endNote !== undefined) oscillator.frequency.exponentialRampToValueAtTime(midiFrequency(options.endNote), when + duration);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(options.filter || 3600, when);
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(options.volume || 0.06, when + (options.attack || 0.012));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(filter); filter.connect(envelope); envelope.connect(sfxMaster);
+  oscillator.start(when); oscillator.stop(when + duration + 0.025);
+}
+
+function sfxNoise(delay, duration, volume, cutoff) {
+  if (!audioContext || !sfxMaster || !musicNoiseBuffer) return;
+  const when = audioContext.currentTime + delay;
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  source.buffer = musicNoiseBuffer;
+  filter.type = "highpass"; filter.frequency.setValueAtTime(cutoff, when);
+  envelope.gain.setValueAtTime(volume, when);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  source.connect(filter); filter.connect(envelope); envelope.connect(sfxMaster);
+  source.start(when); source.stop(when + duration);
+}
+
+function playSfx(name) {
+  if (!sfxEnabled || !audioContext || audioContext.state !== "running") return;
+  switch (name) {
+    case "crystal":
+      sfxTone(84,0,0.22,{volume:0.055}); sfxTone(91,0.07,0.24,{volume:0.05}); sfxTone(96,0.14,0.34,{volume:0.045,type:"sine"}); break;
+    case "dash":
+      sfxNoise(0,0.22,0.055,950); sfxTone(72,0,0.23,{volume:0.045,endNote:48,type:"sawtooth",filter:1500}); sfxTone(84,0.015,0.12,{volume:0.025,endNote:67,type:"sine"}); break;
+    case "taser":
+      sfxNoise(0,0.18,0.085,1250); sfxTone(78,0,0.2,{volume:0.07,endNote:35,type:"sawtooth",filter:2100}); sfxTone(91,0.025,0.12,{volume:0.035,endNote:48,type:"square",filter:3000}); break;
+    case "dry": sfxTone(47,0,0.12,{volume:0.035,type:"square",endNote:39,filter:500}); break;
+    case "damage":
+      sfxNoise(0,0.2,0.09,700); sfxTone(48,0,0.28,{volume:0.085,endNote:29,type:"sawtooth",filter:620}); break;
+    case "chargeStart":
+      sfxTone(49,0,0.55,{volume:0.045,endNote:65,type:"sine",filter:1200}); sfxTone(61,0.08,0.38,{volume:0.025,endNote:73,type:"triangle"}); break;
+    case "beacon":
+      [67,74,79,86].forEach((note,i)=>sfxTone(note,i*0.075,0.42,{volume:0.05,type:"sine"})); sfxTone(55,0,0.62,{volume:0.045,type:"triangle",endNote:67}); break;
+    case "victory":
+      [72,76,79,84,88].forEach((note,i)=>sfxTone(note,i*0.095,0.55,{volume:0.05,type:"triangle"})); break;
+    case "defeat":
+      sfxTone(55,0,0.55,{volume:0.07,endNote:42,type:"sawtooth",filter:700}); sfxTone(49,0.22,0.68,{volume:0.05,endNote:32,type:"sine"}); break;
+  }
+}
+
+function scheduleMusicStep(step, when) {
+  const pattern = MUSIC_PATTERNS[musicMode];
+  const style = pattern.style;
+  const allCrystals = style !== "tutorial" &&
+    crystals.length > 0 && crystals.every(crystal => crystal.taken);
+  const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
+  const stepDuration = 60 / bpm / 4;
+  const inBar = step % pattern.stepsPerBar;
+  const bar = Math.floor(step / pattern.stepsPerBar) % pattern.chords.length;
+  const melodyNote = pattern.melody[step % pattern.melody.length];
+  const chord = pattern.chords[bar];
+  const root = pattern.roots[bar];
+
+  if (style === "tutorial") {
+    // Waltz: one soft bass note, then two little chord answers in each 3/4 bar.
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 8.5, {
+        type: "sine", volume: 0.052, filter: 620
+      });
+    }
+    if (inBar === 4 || inBar === 8) {
+      const chordNote = inBar === 4 ? chord[1] : chord[2];
+      scheduleMusicTone(chordNote + 12, when, stepDuration * 2.8, {
+        type: "sine", volume: 0.025, filter: 2100
+      });
+      scheduleMusicTone(chordNote + 24, when + 0.018, stepDuration * 2.2, {
+        type: "triangle", volume: 0.014, filter: 3200
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * 3.3, {
+        type: "sine", volume: 0.043, filter: 3900
+      });
+    }
+    if (inBar === 0) scheduleMusicNoise(when, 0.055, 0.0025, 5600);
+    return;
+  }
+
+  if (style === "verdant") {
+    // Forest theme: warm plucked notes and a gentle alternating bass.
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 3.4, {
+        type: "triangle", volume: 0.064, filter: 690
+      });
+      chord.forEach((note, i) => scheduleMusicTone(note + 12, when + i * 0.014,
+        stepDuration * 7.2, {
+          type: "sine", volume: 0.0065, filter: 1850, detune: i % 2 ? 3 : -3
+        }));
+    }
+    if (inBar === 8) {
+      scheduleMusicTone(root - 5, when, stepDuration * 2.5, {
+        type: "triangle", volume: 0.043, filter: 760
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * (inBar % 4 === 0 ? 2.3 : 1.2), {
+        type: "triangle", volume: allCrystals ? 0.052 : 0.043,
+        filter: 3100, attack: 0.008
+      });
+    }
+    if (inBar === 4 || inBar === 12) {
+      scheduleMusicNoise(when, stepDuration * 0.9, allCrystals ? 0.021 : 0.014, 2300);
+    } else if (inBar === 10 || inBar === 14) {
+      scheduleMusicNoise(when, stepDuration * 0.35, 0.006, 6200);
+    }
+    return;
+  }
+
+  if (style === "veyra") {
+    // Five-beat meter with an off-centre pulse and eerie, glassy tones.
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 5.2, {
+        type: "sawtooth", volume: 0.047, filter: 410
+      });
+      scheduleMusicTone(chord[2] + 24, when + 0.025, stepDuration * 8.5, {
+        type: "sine", volume: 0.012, filter: 1700
+      });
+    }
+    if (inBar === 12) {
+      scheduleMusicTone(root - 5, when, stepDuration * 2.4, {
+        type: "sine", volume: 0.034, filter: 520
+      });
+    }
+    if (inBar === 4 || inBar === 10 || inBar === 16) {
+      const pulseNote = chord[Math.floor(inBar / 2) % chord.length] + 12;
+      scheduleMusicTone(pulseNote, when, stepDuration * 1.15, {
+        type: "square", volume: allCrystals ? 0.032 : 0.024, filter: 1250
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * 2.0, {
+        type: "square", volume: allCrystals ? 0.043 : 0.032, filter: 2250
+      });
+    }
+    if (inBar === 6 || inBar === 16) {
+      scheduleMusicNoise(when, stepDuration * 1.1, allCrystals ? 0.038 : 0.029, 1450);
+    } else if (inBar === 2 || inBar === 12) {
+      scheduleMusicNoise(when, stepDuration * 0.55, 0.012, 6100);
+    }
+    return;
+  }
+
+  // Emberfall: a forceful low ostinato, hard backbeat and urgent upper-register line.
+  if (inBar === 0 || inBar === 8) {
+    scheduleMusicTone(root - 12, when, stepDuration * 2.6, {
+      type: "sawtooth", volume: allCrystals ? 0.105 : 0.084, filter: 360
+    });
+    scheduleMusicTone(root - 24, when, stepDuration * 1.8, {
+      type: "sine", volume: allCrystals ? 0.085 : 0.065, filter: 155
+    });
+  }
+  if (inBar === 4 || inBar === 12) {
+    scheduleMusicTone(chord[1] + 12, when, stepDuration * 1.0, {
+      type: "sawtooth", volume: 0.025, filter: 1150
+    });
+    scheduleMusicNoise(when, stepDuration * 1.45, allCrystals ? 0.060 : 0.047, 1250);
+  } else if (inBar % 4 === 2) {
+    scheduleMusicNoise(when, stepDuration * 0.55, allCrystals ? 0.023 : 0.016, 5700);
+  }
+  if (melodyNote >= 0) {
+    scheduleMusicTone(melodyNote, when, stepDuration * (inBar % 4 === 0 ? 2.0 : 1.0), {
+      type: "sawtooth", volume: allCrystals ? 0.050 : 0.039,
+      filter: 2450, attack: 0.006
+    });
+  }
+}
+
+function musicScheduler() {
+  if (!audioContext || !musicEnabled || gameState !== "playing" || !musicMode) return;
+  const horizon = audioContext.currentTime + 0.16;
+  let safety = 0;
+  while (musicNextTime < horizon && safety++ < 24) {
+    const pattern = MUSIC_PATTERNS[musicMode];
+    const allCrystals = pattern.style !== "tutorial" &&
+      crystals.length > 0 && crystals.every(crystal => crystal.taken);
+    const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
+    scheduleMusicStep(musicStep, musicNextTime);
+    musicNextTime += 60 / bpm / 4;
+    musicStep++;
+  }
+}
+async function startGameMusic() {
+  try {
+    ensureAudio();
+    await audioContext.resume();
+    if (!musicEnabled) {
+      if (musicTimer) clearInterval(musicTimer);
+      musicTimer = null;
+      musicMode = null;
+      return;
+    }
+    const nextMode = selectedMap === "training" ? "tutorial" : selectedMap;
+    if (musicTimer) clearInterval(musicTimer);
+    musicMode = nextMode;
+    musicStep = 0;
+    musicNextTime = audioContext.currentTime + 0.06;
+    musicMaster.gain.cancelScheduledValues(audioContext.currentTime);
+    musicMaster.gain.setValueAtTime(Math.max(0.0001, musicMaster.gain.value), audioContext.currentTime);
+    musicMaster.gain.setTargetAtTime(0.48, audioContext.currentTime, 0.45);
+    musicTimer = setInterval(musicScheduler, 25);
+  } catch (error) {
+    statusText.textContent = "Music is unavailable in this browser. The game is still playable.";
+  }
+}
+
+function pauseGameMusic() {
+  if (audioContext && audioContext.state === "running") audioContext.suspend();
+}
+
+async function resumeGameMusic() {
+  if (audioContext && gameState === "playing") {
+    try { await audioContext.resume(); } catch (error) { /* Browser may require another gesture. */ }
+    if (musicEnabled && !musicMode) startGameMusic();
+  } else if (gameState === "playing" && musicEnabled) {
+    startGameMusic();
+  }
+}
+
+function stopGameMusic() {
+  if (musicTimer) clearInterval(musicTimer);
+  musicTimer = null;
+  musicMode = null;
+  if (audioContext && musicMaster) {
+    const now = audioContext.currentTime;
+    musicMaster.gain.cancelScheduledValues(now);
+    musicMaster.gain.setTargetAtTime(0.0001, now, 0.12);
+  }
+}
+
+function updateMusicButton() {
+  const button = document.getElementById("musicBtn");
+  if (button) button.textContent = musicEnabled ? "♫ MUSIC ON" : "♫ MUSIC OFF";
+}
+
+function toggleGameMusic() {
+  musicEnabled = !musicEnabled;
+  updateMusicButton();
+  if (!musicEnabled) stopGameMusic();
+  else if (gameState === "playing") startGameMusic();
+}
+
+function updateSfxButton() {
+  const button = document.getElementById("sfxBtn");
+  if (button) button.textContent = sfxEnabled ? "♪ SFX ON" : "♪ SFX OFF";
+}
+
+function toggleSfx() {
+  sfxEnabled = !sfxEnabled;
+  updateSfxButton();
+  if (sfxEnabled && audioContext && audioContext.state === "running") playSfx("crystal");
+}
+
+/* ------------------------- Game flow ------------------------- */
+
+function startGame() {
+  generateWorld(selectedMap);
+  gameState = "playing";
+  overlay.style.display = "none";
+  tutorialStep = selectedMap === "training" ? 0 : -1;
+  tutorialMoveOrigin = selectedMap === "training" ? { x: player.x, y: player.y } : null;
+  statusText.textContent = selectedMap === "training"
+    ? "Tutorial: move with WASD or the arrow keys."
+    : "Recover the crystals. Then charge all three beacons.";
+  lastFrame = performance.now();
+  startGameMusic();
+}
+
+function updateHud() {
+  healthHud.textContent = "♥ ".repeat(player.health) || "0";
+  const crystalCount = crystals.filter(crystal => crystal.taken).length;
+  const beaconCount = beacons.filter(beacon => beacon.active).length;
+  crystalHud.textContent = "◇ " + crystalCount + " / 5";
+  beaconHud.textContent = "✦ " + beaconCount + " / 3";
+  stageHud.textContent = crystalCount < 5 ? "STAGE 1 / 3" :
+    beaconCount < 3 ? "STAGE 2 / 3" : "FINAL ESCAPE";
+  updateTaserHud();
+}
+
+function updateTaserHud() {
+  taserHud.textContent = taserCooldown > 0
+    ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
+    : "⚡ TASER READY";
+}
+
+function showWelcomeScreen() {
+  gameState = "welcome";
+  overlay.style.display = "flex";
+  overlayContent.innerHTML = `
+    <div class="eyebrow">WELCOME, EXPLORER</div>
+    <div class="game-title">SHADOW<br>ISLAND</div>
+    <div class="title-rule"></div>
+    <p class="menu-description">
+      Welcome to Shadow Island! This is an early demo, so some features are still being built
+      and things may change as the game grows. Thanks for checking it out.
+    </p>
+    <div class="creator">EARLY DEMO · WORK IN PROGRESS</div>
+    <div class="overlay-buttons">
+      <button class="primary-btn" id="welcomeContinue">ENTER THE DEMO</button>
+    </div>
+  `;
+  overlayContent.querySelector("#welcomeContinue").addEventListener("click", showTitleScreen);
+  statusText.textContent = "Welcome to the Shadow Island demo.";
+}
+
+function showTitleScreen() {
+  stopGameMusic();
+  gameState = "menu";
+  generateWorld(selectedMap);
+  overlay.style.display = "flex";
+
+  overlayContent.innerHTML = `
+    <div class="game-title">SHADOW<br>ISLAND</div>
+    <div class="title-rule"></div>
+    <div class="creator">Made By Matthew Decker</div>
+
+    <div class="section-label">Choose Your World</div>
+    <div class="map-grid">
+      <button class="map-card ${selectedMap === "training" ? "selected" : ""}"
+              data-map="training">
+        <div class="map-preview preview-training"></div>
+        <span class="map-name">00 · WAYFINDER GROVE</span>
+        <span class="map-card-meta"><span class="map-tier tutorial-tier">TUTORIAL</span><span class="map-subtitle">THE SAFE FRONTIER</span></span>
+        <span class="map-desc">Learn every control in a guided meadow. Meet the forest world's enemy species in a safe practice encounter.</span>
+      </button>
+
+      <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
+              data-map="verdant">
+        <div class="map-preview preview-forest"></div>
+        <span class="map-name">01 · VERDANT RUINS</span>
+        <span class="map-card-meta"><span class="map-tier easy-tier">EASY</span><span class="map-subtitle">THE OVERGROWN KINGDOM</span></span>
+        <span class="map-desc">Fewer enemies give you room to learn, but the forest is still dangerous.</span>
+      </button>
+
+      <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}"
+              data-map="veyra">
+        <div class="map-preview preview-alien"></div>
+        <span class="map-name">02 · VEYRA</span>
+        <span class="map-card-meta"><span class="map-tier medium-tier">MEDIUM</span><span class="map-subtitle">THE VIOLET EXPANSE</span></span>
+        <span class="map-desc">The standard expedition: a balanced enemy force and coordinated hunt surges.</span>
+      </button>
+
+      <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}"
+              data-map="emberfall">
+        <div class="map-preview preview-ember"></div>
+        <span class="map-name">03 · EMBERFALL</span>
+        <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
+        <span class="map-desc">More enemies, overlapping flanking attacks, and a shorter Arc Taser stun.</span>
+      </button>
+    </div>
+
+    <div class="menu-actions">
+      <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : "ENTER THE WORLD"}</button>
+    </div>
+
+    <div class="how-to">
+      <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
+      <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
+      <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
+      <span class="key-hint"><kbd>E</kbd> CHARGE</span>
+      <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
+      <span class="key-hint"><kbd>P</kbd> PAUSE</span>
+    </div>
+  `;
+
+  overlayContent.querySelectorAll("[data-map]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedMap = button.dataset.map;
+      generateWorld(selectedMap);
+      showTitleScreenWithoutReset();
+    });
+  });
+
+  overlayContent.querySelector("#playBtn").addEventListener("click", startGame);
+  statusText.textContent = "Choose a world to begin your adventure.";
+}
+
+function showTitleScreenWithoutReset() {
+  const selected = selectedMap;
+  overlayContent.querySelectorAll("[data-map]").forEach(button => {
+    button.classList.toggle("selected", button.dataset.map === selected);
+  });
+  const playButton = overlayContent.querySelector("#playBtn");
+  if (playButton) playButton.textContent = selected === "training" ? "START TUTORIAL" : "ENTER THE WORLD";
+  mapHud.textContent = MAPS[selected].name.toUpperCase();
+}
+
+function pauseGame() {
+  if (gameState !== "playing") return;
+  const completingPauseLesson = selectedMap === "training" && tutorialStep === 3;
+  if (completingPauseLesson) tutorialStep = 4;
+  gameState = "paused";
+  clearKeys();
+  overlay.style.display = "flex";
+
+  overlayContent.innerHTML = `
+    <div class="eyebrow">TAKE A BREATHER</div>
+    <div class="game-title" style="font-size:clamp(32px,6vw,48px)">PAUSED</div>
+    <div class="title-rule"></div>
+    <p class="menu-description">
+      Your adventure in ${mapData.name} is paused.
+      Recover five crystals, hold E at each beacon, and then reach the portal.
+      ${completingPauseLesson ? "Pause lesson complete! Select Resume to continue to the objective lesson." : ""}
+    </p>
+    <div class="overlay-buttons">
+      <button class="primary-btn" id="resumeBtn">RESUME</button>
+      <button class="secondary-btn" id="restartFromPause">RESTART</button>
+      <button class="secondary-btn" id="titleFromPause">TITLE SCREEN</button>
+    </div>
+  `;
+
+  overlayContent.querySelector("#resumeBtn").addEventListener("click", resumeGame);
+  overlayContent.querySelector("#restartFromPause").addEventListener("click", startGame);
+  overlayContent.querySelector("#titleFromPause").addEventListener("click", showTitleScreen);
+  statusText.textContent = "Paused.";
+  pauseGameMusic();
+}
+
+function resumeGame() {
+  if (gameState !== "paused") return;
+  gameState = "playing";
+  overlay.style.display = "none";
+  clearKeys();
+  lastFrame = performance.now();
+  statusText.textContent = "Recover the crystals. Then charge all three beacons.";
+  resumeGameMusic();
+}
+
+function finishGame(won) {
+  playSfx(won ? "victory" : "defeat");
+  stopGameMusic();
+  gameState = won ? "won" : "lost";
+  clearKeys();
+  overlay.style.display = "flex";
+
+  const title = won ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : "YOU ESCAPED") : "GAME OVER";
+  const description = won
+    ? (selectedMap === "training"
+      ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
+      : `You recovered all five crystals, charged all three beacons, and escaped ${mapData.name}. Final time: ${timeHud.textContent}.`)
+    : "The Shadow Hunters caught up with you. Try another route and see if you can escape.";
+
+  overlayContent.innerHTML = `
+    <div class="eyebrow">${won ? "MISSION COMPLETE" : "THE ISLAND CLAIMS ANOTHER EXPLORER"}</div>
+    <div class="game-title" style="font-size:clamp(30px,6vw,49px)">${title}</div>
+    <div class="title-rule"></div>
+    <p class="menu-description">${description}</p>
+    <div class="overlay-buttons">
+      <button class="primary-btn" id="againBtn">${won ? "PLAY AGAIN" : "TRY AGAIN"}</button>
+      <button class="secondary-btn" id="chooseMapBtn">CHOOSE WORLD</button>
+    </div>
+  `;
+
+  overlayContent.querySelector("#againBtn").addEventListener("click", startGame);
+  overlayContent.querySelector("#chooseMapBtn").addEventListener("click", showTitleScreen);
+  statusText.textContent = won ? "You escaped!" : "Adventure over.";
+}
+
+/* ------------------------- Controls ------------------------- */
+
+function keyToDirection(key) {
+  const k = key.toLowerCase();
+  if (k === "w" || key === "ArrowUp") return "up";
+  if (k === "s" || key === "ArrowDown") return "down";
+  if (k === "a" || key === "ArrowLeft") return "left";
+  if (k === "d" || key === "ArrowRight") return "right";
+  return null;
+}
+
+function activateSprint() {
+  if (gameState !== "playing") return;
+  if (sprintCooldown <= 0 && sprintTime <= 0) {
+    sprintTime = 2;
+    sprintCooldown = 6;
+    playSfx("dash");
+    if (selectedMap === "training" && tutorialStep === 1) {
+      tutorialStep = 2;
+      statusText.textContent = "Dash lesson complete. Press Q to stun the practice hunter.";
+    }
+  }
+}
+
+function activateTaser() {
+  if (gameState !== "playing") return;
+  if (taserCooldown > 0) {
+    statusText.textContent = "Arc Taser recharging: " + taserCooldown.toFixed(1) + "s";
+    return;
+  }
+
+  const range = selectedMap === "training" ? 620 : 455;
+  let target = null;
+  let nearestDistance = range;
+  for (const enemy of enemies) {
+    const d = distance(player.x, player.y, enemy.x, enemy.y);
+    if (d < nearestDistance) {
+      nearestDistance = d;
+      target = enemy;
+    }
+  }
+
+  if (!target) {
+    statusText.textContent = "No Shadow Hunter in Arc Taser range.";
+    playSfx("dry");
+    return;
+  }
+
+  // A successful pulse briefly disables one nearby hunter. The Warden resists it longer.
+  const stunDuration = target.role === "warden" ? mapData.wardenStun : mapData.taserStun;
+  target.stunTimer = Math.max(target.stunTimer || 0, stunDuration);
+  taserEffect = {
+    x1: player.x, y1: player.y, x2: target.x, y2: target.y,
+    remaining: 0.24, duration: 0.24, seed: elapsed * 19 + target.index
+  };
+  taserCooldown = 8;
+  playSfx("taser");
+  updateTaserHud();
+  if (selectedMap === "training" && tutorialStep === 2) tutorialStep = 3;
+  statusText.textContent = target.species + " stunned!";
+}
+
+window.addEventListener("keydown", event => {
+  const direction = keyToDirection(event.key);
+
+  if (direction || event.code === "Space") event.preventDefault();
+
+  if (direction) keys[direction] = true;
+
+  if (event.key.toLowerCase() === "e" && gameState === "playing") {
+    event.preventDefault();
+    interactHeld = true;
+  }
+
+  if (event.key.toLowerCase() === "q" && !event.repeat) {
+    event.preventDefault();
+    activateTaser();
+  }
+
+  if (event.key.toLowerCase() === "f" && !event.repeat) {
+    event.preventDefault();
+    exitGameView();
+  }
+
+  if (event.code === "Space" && !event.repeat) {
+    activateSprint();
+  }
+
+  if (event.key.toLowerCase() === "p" && !event.repeat) {
+    if (gameState === "playing") pauseGame();
+    else if (gameState === "paused") resumeGame();
+  }
+});
+
+window.addEventListener("keyup", event => {
+  const direction = keyToDirection(event.key);
+  if (direction) keys[direction] = false;
+  if (event.key.toLowerCase() === "e") interactHeld = false;
+});
+
+window.addEventListener("blur", clearKeys);
+
+document.getElementById("pauseBtn").addEventListener("click", () => {
+  if (gameState === "playing") pauseGame();
+  else if (gameState === "paused") resumeGame();
+});
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  if (gameState === "menu") showTitleScreen();
+  else startGame();
+});
+
+async function exitGameView() {
+  if (!document.fullscreenElement) {
+    statusText.textContent = "The game is not fullscreen. Use Safari or macOS controls to leave browser Split View.";
+    return;
+  }
+  try {
+    await document.exitFullscreen();
+    statusText.textContent = "Exited game fullscreen view.";
+  } catch (error) {
+    statusText.textContent = "Use the browser fullscreen control to exit this view.";
+  }
+}
+
+document.addEventListener("fullscreenchange", () => {
+  document.getElementById("fullscreenBtn").textContent =
+    document.fullscreenElement ? "⛶ EXIT FULLSCREEN" : "⛶ FULLSCREEN";
+});
+
+document.getElementById("musicBtn").addEventListener("click", toggleGameMusic);
+document.getElementById("sfxBtn").addEventListener("click", toggleSfx);
+updateMusicButton();
+updateSfxButton();
+
+document.getElementById("fullscreenBtn").addEventListener("click", async () => {
+  const shell = document.getElementById("gameShell");
+  try {
+    if (!document.fullscreenElement) {
+      await shell.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (error) {
+    statusText.textContent = "Fullscreen is not available in this browser.";
+  }
+});
+
+/* ------------------------- Game update ------------------------- */
+
+function update(dt) {
+  if (gameState !== "playing") return;
+
+  elapsed += dt;
+  if (selectedMap === "training") {
+    surgeClock = 0;
+    surgeRemaining = 0;
+  } else if (surgeRemaining > 0) {
+    surgeRemaining = Math.max(0, surgeRemaining - dt);
+  } else {
+    surgeClock += dt;
+    if (surgeClock >= mapData.surgeInterval) {
+      surgeClock = 0;
+      surgeRemaining = mapData.surgeDuration;
+    }
+  }
+  sprintTime = Math.max(0, sprintTime - dt);
+  sprintCooldown = Math.max(0, sprintCooldown - dt);
+  taserCooldown = Math.max(0, taserCooldown - dt);
+  updateTaserHud();
+  if (taserEffect) {
+    taserEffect.remaining -= dt;
+    if (taserEffect.remaining <= 0) taserEffect = null;
+  }
+  player.invulnerable = Math.max(0, player.invulnerable - dt);
+  damageFlash = Math.max(0, damageFlash - dt);
+
+  let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+  const length = Math.hypot(dx, dy) || 1;
+
+  dx /= length;
+  dy /= length;
+
+  // Keep all eight movement directions so diagonal movement gets its own view.
+  if (dx !== 0 || dy !== 0) player.facing = facingFromVector(dx, dy, player.facing || "down");
+
+  const speed = sprintTime > 0 ? 335 : 190;
+  const beforeMoveX = player.x;
+  const beforeMoveY = player.y;
+  movePlayer(dx, dy, dt, speed);
+
+  // Drive the farmer's walk cycle from real movement, not just held keys,
+  // so he settles naturally when blocked or when the player releases a key.
+  const actuallyMoving = Math.hypot(player.x - beforeMoveX, player.y - beforeMoveY) > 0.05;
+  player.walkBlend = clamp((player.walkBlend || 0) + (actuallyMoving ? 1 : -1) * dt * 12, 0, 1);
+  if (actuallyMoving) player.walkCycle = (player.walkCycle || 0) + dt * (sprintTime > 0 ? 13 : 10);
+
+  if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
+      distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
+    tutorialStep = 1;
+    statusText.textContent = "Movement lesson complete. Press SPACE to dash.";
+  }
+
+  // The hunters pursue the player and try to steer around obstacles.
+  for (const enemy of enemies) {
+    enemy.phase += dt * 3;
+
+    const distanceToPlayer = distance(
+      enemy.x, enemy.y, player.x, player.y
+    );
+
+    enemy.stunTimer = Math.max(0, (enemy.stunTimer || 0) - dt);
+    if (enemy.stunTimer > 0) continue;
+
+    const urgency = distanceToPlayer < 320 ? 1.2 : 1;
+    const inCoordinatedHunt = surgeRemaining > 0;
+    // The original gradual pressure ramp returns: up to 30% over a long expedition.
+    const progressionScale = selectedMap === "training" ? 1 : 1 + Math.min(0.3, elapsed * 0.0015);
+    const surgeSpeedScale = inCoordinatedHunt ? 1 + mapData.surgeSpeedBonus : 1;
+    const roleLead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
+    const lead = roleLead + (inCoordinatedHunt ? mapData.surgeLeadBonus : 0);
+    let targetX = player.x + dx * speed * lead;
+    let targetY = player.y + dy * speed * lead;
+    if (enemy.role === "flanker") {
+      const flankOffset = mapData.flankerOffset + (inCoordinatedHunt ? mapData.surgeFlankBonus : 0);
+      targetX += -dy * flankOffset * enemy.side;
+      targetY += dx * flankOffset * enemy.side;
+    }
+
+    moveEnemy(enemy, targetX, targetY, dt,
+      enemy.speed * urgency * progressionScale * surgeSpeedScale);
+
+    if (distance(enemy.x, enemy.y, player.x, player.y) <
+        enemy.radius + player.radius && player.invulnerable <= 0) {
+      player.health--;
+      playSfx("damage");
+      player.invulnerable = 1.45;
+      damageFlash = 0.32;
+
+      const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+      const pushX = Math.cos(angle) * 48;
+      const pushY = Math.sin(angle) * 48;
+
+      if (!isBlocked(player.x + pushX, player.y, player.radius)) {
+        player.x += pushX;
+      }
+      if (!isBlocked(player.x, player.y + pushY, player.radius)) {
+        player.y += pushY;
+      }
+
+      updateHud();
+
+      if (player.health <= 0) {
+        finishGame(false);
+        return;
+      }
+    }
+  }
+
+  // Wildlife moves around the island and tries to keep its distance.
+  for (const animal of animals) {
+    animal.phase += dt * 3;
+    animal.turnTimer -= dt;
+
+    if (animal.turnTimer <= 0) {
+      animal.dx += Math.random() * 1.8 - 0.9;
+      animal.dy += Math.random() * 1.8 - 0.9;
+      animal.turnTimer = 1.2 + Math.random() * 2.5;
+    }
+
+    const danger = distance(
+      animal.x, animal.y, player.x, player.y
+    ) < 125;
+
+    if (danger) {
+      animal.dx += (animal.x - player.x) * 0.002;
+      animal.dy += (animal.y - player.y) * 0.002;
+    }
+
+    const animalLength = Math.hypot(animal.dx, animal.dy) || 1;
+    const pace = danger ? 82 : 25;
+    const nextX = animal.x + (animal.dx / animalLength) * pace * dt;
+    const nextY = animal.y + (animal.dy / animalLength) * pace * dt;
+
+    if (!isBlocked(nextX, nextY, 9) &&
+        !inLiquid(nextX, nextY, 12)) {
+      animal.x = nextX;
+      animal.y = nextY;
+    } else {
+      animal.dx *= -1;
+      animal.dy *= -1;
+    }
+  }
+
+  // Collect the five crystals.
+  for (const crystal of crystals) {
+    if (!crystal.taken &&
+        distance(player.x, player.y, crystal.x, crystal.y) < 34) {
+      crystal.taken = true;
+      playSfx("crystal");
+      updateHud();
+      statusText.textContent = "Crystal collected!";
+    }
+  }
+
+  // Once the crystals are recovered, charge each beacon by holding E nearby.
+  const allCollected = crystals.every(crystal => crystal.taken);
+  const nearbyBeacon = beacons.find(beacon =>
+    !beacon.active && distance(player.x, player.y, beacon.x, beacon.y) < 66
+  );
+  const chargingBeaconNow = allCollected && Boolean(nearbyBeacon) && interactHeld;
+  if (chargingBeaconNow && !beaconWasCharging) playSfx("chargeStart");
+  beaconWasCharging = chargingBeaconNow;
+  for (const beacon of beacons) {
+    if (allCollected && beacon === nearbyBeacon && interactHeld) {
+      beacon.progress = Math.min(1, beacon.progress + dt / 2.8);
+      if (beacon.progress >= 1) {
+        beacon.active = true;
+        interactHeld = false;
+        playSfx("beacon");
+        statusText.textContent = `Beacon ${beacon.index + 1} activated!`;
+        updateHud();
+      }
+    } else if (!beacon.active) {
+      beacon.progress = Math.max(0, beacon.progress - dt * 0.32);
+    }
+  }
+
+  const allBeaconsActive = beacons.every(beacon => beacon.active);
+  const nearExit = distance(
+    player.x, player.y, exitPoint.x, exitPoint.y
+  ) < 68;
+
+  if (allCollected && allBeaconsActive && nearExit) {
+    finishGame(true);
+    return;
+  }
+
+  const targetCamX = clamp(player.x - W / 2, 0, WORLD_W - W);
+  const targetCamY = clamp(player.y - H / 2, 0, WORLD_H - H);
+
+  camera.x += (targetCamX - camera.x) * Math.min(1, dt * 5);
+  camera.y += (targetCamY - camera.y) * Math.min(1, dt * 5);
+
+  const seconds = Math.floor(elapsed);
+  timeHud.textContent =
+    String(Math.floor(seconds / 60)).padStart(2, "0") + ":" +
+    String(seconds % 60).padStart(2, "0");
+
+  if (surgeRemaining > 0) {
+    statusText.textContent = `${mapData.surgeName}: enemy pressure is surging—keep moving!`;
+  } else if (sprintTime > 0) {
+    statusText.textContent = "Sprinting!";
+  } else if (sprintCooldown > 0) {
+    statusText.textContent = "Sprint recharging...";
+  } else if (allCollected && !allBeaconsActive && nearbyBeacon) {
+    statusText.textContent = interactHeld ? "Charging beacon..." : "Hold E near the beacon to activate it.";
+  } else if (allCollected && !allBeaconsActive) {
+    statusText.textContent = "Find and activate the three ancient beacons.";
+  } else if (allBeaconsActive) {
+    statusText.textContent = "All beacons active! Reach the portal.";
+  } else {
+    statusText.textContent = "Find the five crystals. Avoid the hunters.";
+  }
+}
+
+/* ------------------------- Ground rendering ------------------------- */
+
+function drawGround() {
+  const gradient = ctx.createLinearGradient(0, 0, W, H);
+  gradient.addColorStop(0, mapData.base);
+  gradient.addColorStop(1, mapData.baseDark);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // Small deterministic ground details give the landscape texture.
+  for (const detail of world.details) {
+    if (detail.x < camera.x - 10 || detail.x > camera.x + W + 10 ||
+        detail.y < camera.y - 10 || detail.y > camera.y + H + 10) {
+      continue;
+    }
+
+    ctx.save();
+    ctx.translate(detail.x, detail.y);
+    ctx.rotate(detail.angle);
+    ctx.globalAlpha = 0.22 + detail.shade * 0.25;
+    ctx.strokeStyle = mapData.detail;
+    ctx.lineWidth = detail.size;
+    ctx.beginPath();
+    ctx.moveTo(-detail.size, 0);
+    ctx.lineTo(detail.size * 2, -detail.size * 1.7);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawPath();
+  drawPools();
+}
+
+function drawPath() {
+  const pathColor = mapData.path;
+  const edgeColor = mapData.pathEdge;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  ctx.strokeStyle = edgeColor;
+  ctx.lineWidth = 112;
+  ctx.beginPath();
+  ctx.moveTo(145, 160);
+  ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
+  ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
+  ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
+  ctx.stroke();
+
+  ctx.strokeStyle = pathColor;
+  ctx.lineWidth = 91;
+  ctx.stroke();
+
+  ctx.strokeStyle = mapData.liquid === "lava" ? "#d18a51" :
+                    mapData.liquid === "toxic" ? "#b18bd0" : "#b9a477";
+  ctx.globalAlpha = 0.24;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 22]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.restore();
+}
+
+function drawPools() {
+  for (const pool of mapData.pools) {
+    ctx.save();
+    ctx.translate(pool.x, pool.y);
+    ctx.rotate(pool.rot);
+
+    const isWater = mapData.liquid === "water";
+    const isToxic = mapData.liquid === "toxic";
+
+    const shore = isWater ? "#9a936b" : isToxic ? "#74508a" : "#50423a";
+    const middle = isWater ? "#32636b" : isToxic ? "#693e8f" : "#b54125";
+    const deep = isWater ? "#1f4558" : isToxic ? "#301d4d" : "#451e19";
+
+    ctx.fillStyle = shore;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pool.rx + 15, pool.ry + 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const waterGradient = ctx.createRadialGradient(
+      -pool.rx * 0.3, -pool.ry * 0.35, 8,
+      0, 0, pool.rx
+    );
+    waterGradient.addColorStop(0, middle);
+    waterGradient.addColorStop(1, deep);
+
+    ctx.fillStyle = waterGradient;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pool.rx, pool.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pool.rx - 4, pool.ry - 4, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (isWater) {
+      for (let i = 0; i < 15; i++) {
+        const x = -pool.rx + ((i * 91) % (pool.rx * 2));
+        const y = -pool.ry + ((i * 57) % (pool.ry * 2));
+        ctx.globalAlpha = 0.18 + (i % 3) * 0.06;
+        ctx.strokeStyle = "#b9e1d0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 12 + (i % 4) * 5, 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (isToxic) {
+      ctx.globalAlpha = 0.2;
+      for (let i = 0; i < 12; i++) {
+        const x = -pool.rx + ((i * 67) % (pool.rx * 2));
+        const y = -pool.ry + ((i * 41) % (pool.ry * 2));
+        ctx.fillStyle = "#d4a6ff";
+        ctx.beginPath();
+        ctx.arc(x, y, 5 + i % 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = "#ffb34c";
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 7; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-pool.rx + i * 60, -pool.ry);
+        ctx.lineTo(-pool.rx + i * 60 + 35, pool.ry);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = isWater ? "#a6b99b" : isToxic ? "#c18ae6" : "#f08a4f";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pool.rx + 4, pool.ry + 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+/* ------------------------- Ruins and structures ------------------------- */
+
+function drawStructures() {
+  for (const structure of world.structures) {
+    const { x, y, w, h, type } = structure;
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (type === "temple" || type === "shrine") {
+      ctx.fillStyle = "#0005";
+      ctx.fillRect(-w / 2 + 8, -h / 2 + 13, w, h);
+
+      ctx.fillStyle = "#555b4c";
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+
+      ctx.fillStyle = "#7d8068";
+      ctx.fillRect(-w / 2 - 8, -h / 2 - 10, w + 16, 17);
+
+      ctx.fillStyle = "#a0a084";
+      ctx.fillRect(-w / 2 + 7, -h / 2 - 7, w - 14, 6);
+
+      ctx.fillStyle = "#41493e";
+      ctx.fillRect(-w / 2 + 15, -h / 2 + 20, w - 30, h - 35);
+
+      // Broken stone columns.
+      const columns = [-w * 0.36, -w * 0.12, w * 0.12, w * 0.36];
+      for (let i = 0; i < columns.length; i++) {
+        const cx = columns[i];
+        ctx.fillStyle = "#85866e";
+        ctx.fillRect(cx - 9, -h * 0.38, 18, h * 0.7);
+        ctx.fillStyle = "#b0ad8c";
+        ctx.fillRect(cx - 12, -h * 0.4, 24, 8);
+        ctx.fillStyle = "#5b604d";
+        ctx.fillRect(cx - 4, -h * 0.32, 4, h * 0.57);
+      }
+
+      ctx.fillStyle = "#a6a080";
+      ctx.fillRect(-w / 2 - 13, h * 0.35, w + 26, 12);
+
+      // Moss patches.
+      ctx.fillStyle = "#496847";
+      ctx.fillRect(-w * 0.38, -h * 0.42, w * 0.22, 5);
+      ctx.fillRect(w * 0.12, h * 0.39, w * 0.25, 4);
+
+      if (type === "shrine") {
+        ctx.fillStyle = "#b3aa84";
+        ctx.fillRect(-10, -h * 0.3, 20, h * 0.52);
+        ctx.fillStyle = "#343e32";
+        ctx.fillRect(-4, -h * 0.25, 8, h * 0.4);
+      }
+    }
+
+    if (type === "alien") {
+      // Floating alien platform.
+      ctx.shadowColor = "#a56be5";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#49356a";
+      ctx.beginPath();
+      ctx.ellipse(0, 10, w * 0.55, h * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = "#a27bce";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(0, 5, w * 0.49, h * 0.4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 3; i++) {
+        const px = (i - 1) * w * 0.31;
+        const height = h * (0.7 + (i % 2) * 0.27);
+
+        polygon([
+          [px - 17, 4],
+          [px - 11, -height * 0.65],
+          [px, -height],
+          [px + 14, -height * 0.55],
+          [px + 18, 4]
+        ], i === 1 ? "#b99ae8" : "#8062b5", "#d2b9f1");
+
+        ctx.fillStyle = "#e6d5ff";
+        ctx.fillRect(px - 3, -height * 0.65, 5, height * 0.12);
+      }
+
+      ctx.strokeStyle = "#d3aaff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.25, w * 0.23, Math.PI, 0);
+      ctx.stroke();
+    }
+
+    if (type === "fortress") {
+      ctx.fillStyle = "#0007";
+      ctx.fillRect(-w / 2 + 8, -h / 2 + 15, w, h);
+
+      polygon([
+        [-w * 0.5, h * 0.3],
+        [-w * 0.42, -h * 0.32],
+        [-w * 0.22, -h * 0.47],
+        [w * 0.18, -h * 0.39],
+        [w * 0.48, -h * 0.24],
+        [w * 0.5, h * 0.32]
+      ], "#514b48", "#92877a");
+
+      ctx.fillStyle = "#756b62";
+      ctx.fillRect(-w * 0.4, -h * 0.33, w * 0.8, 15);
+      ctx.fillStyle = "#332e2d";
+      ctx.fillRect(-w * 0.08, -h * 0.2, w * 0.16, h * 0.5);
+
+      for (let i = 0; i < 4; i++) {
+        const px = -w * 0.38 + i * w * 0.25;
+        ctx.fillStyle = "#898076";
+        ctx.fillRect(px, -h * 0.4, 17, h * 0.6);
+        ctx.fillStyle = "#b09b86";
+        ctx.fillRect(px - 4, -h * 0.43, 25, 8);
+      }
+
+      ctx.strokeStyle = "#c15a36";
+      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.25, h * 0.1);
+      ctx.lineTo(-w * 0.05, -h * 0.02);
+      ctx.lineTo(w * 0.1, h * 0.12);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
+
+/* ------------------------- Environment props ------------------------- */
+
+function drawTree(prop) {
+  const { x, y, r, variant } = prop;
+  const colors = [
+    ["#1b3827", "#2a5636", "#3c7043"],
+    ["#203e2a", "#396642", "#4c7547"],
+    ["#24442e", "#38613a", "#527e4a"],
+    ["#1d422d", "#2e6540", "#47794c"],
+    ["#25452d", "#426c3f", "#64824a"]
+  ][variant];
+
+  circle(x + 4, y + 13, r * 0.9, "#0004");
+  ctx.fillStyle = "#684a30";
+  ctx.fillRect(x - r * 0.14, y - 1, r * 0.28, r * 0.9);
+
+  circle(x, y - r * 0.34, r, colors[0]);
+  circle(x - r * 0.43, y - r * 0.48, r * 0.65, colors[1]);
+  circle(x + r * 0.43, y - r * 0.49, r * 0.62, colors[2]);
+  circle(x, y - r * 0.91, r * 0.5, colors[1]);
+
+  circle(x - r * 0.26, y - r * 0.66, r * 0.15, "#77945b");
+  circle(x + r * 0.35, y - r * 0.29, r * 0.12, "#77945b");
+}
+
+function drawRock(prop) {
+  const { x, y, r, variant } = prop;
+  circle(x + 3, y + 6, r, "#0005");
+
+  polygon([
+    [x - r, y + r * 0.25],
+    [x - r * 0.65, y - r * 0.48],
+    [x - r * 0.1, y - r],
+    [x + r * 0.6, y - r * 0.6],
+    [x + r, y + r * 0.3],
+    [x + r * 0.3, y + r * 0.75],
+    [x - r * 0.7, y + r * 0.65]
+  ], variant % 2 ? "#747d70" : "#687467", "#879183");
+
+  polygon([
+    [x - r * 0.55, y - r * 0.35],
+    [x - r * 0.1, y - r * 0.83],
+    [x + r * 0.35, y - r * 0.48],
+    [x - r * 0.1, y - r * 0.12]
+  ], "#a2a392");
+}
+
+function drawFern(prop) {
+  const { x, y, r } = prop;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = "#547c4b";
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 5; i++) {
+    const angle = -Math.PI * 0.9 + i * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(
+      Math.cos(angle) * r * 0.55,
+      Math.sin(angle) * r * 0.55,
+      Math.cos(angle) * r,
+      Math.sin(angle) * r
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSpore(prop) {
+  const { x, y, r, phase } = prop;
+  const pulse = Math.sin(elapsed * 2 + phase) * 2;
+  circle(x + 3, y + 9, r * 0.72, "#100d20aa");
+
+  ctx.save();
+  ctx.shadowColor = "#bc82ff";
+  ctx.shadowBlur = 15;
+  polygon([
+    [x, y - r * 1.6 - pulse],
+    [x + r * 0.68, y - r * 0.3],
+    [x + r * 0.55, y + r * 0.7],
+    [x - r * 0.55, y + r * 0.7],
+    [x - r * 0.68, y - r * 0.3]
+  ], "#7955a8", "#c9a4f4");
+  ctx.restore();
+
+  ctx.fillStyle = "#e8d5ff";
+  ctx.fillRect(x - 2, y - r * 0.8, 4, r * 0.65);
+}
+
+function drawAlienCrystal(prop) {
+  const { x, y, r, phase } = prop;
+  circle(x + 3, y + 8, r, "#100b1f88");
+
+  ctx.save();
+  ctx.shadowColor = "#b780ff";
+  ctx.shadowBlur = 17;
+  polygon([
+    [x, y - r * 1.5],
+    [x + r * 0.55, y - r * 0.15],
+    [x + r * 0.32, y + r],
+    [x - r * 0.42, y + r * 0.82],
+    [x - r * 0.65, y - r * 0.2]
+  ], "#9167ce", "#d7b7ff");
+  ctx.restore();
+
+  polygon([
+    [x, y - r * 1.2],
+    [x + r * 0.12, y - r * 0.15],
+    [x - r * 0.16, y + r * 0.62],
+    [x - r * 0.45, y - r * 0.1]
+  ], "#d6baff");
+}
+
+function drawAlienPlant(prop) {
+  const { x, y, r, phase } = prop;
+  const pulse = Math.sin(elapsed * 2.5 + phase) * 2;
+  circle(x, y + 3, r * 0.6, "#392553");
+  ctx.save();
+  ctx.shadowColor = "#db8cff";
+  ctx.shadowBlur = 11;
+  circle(x, y - r * 0.35, r * 0.47 + pulse * 0.1, "#a55dcc");
+  circle(x - r * 0.52, y - r * 0.1, r * 0.3, "#774ba6");
+  circle(x + r * 0.52, y - r * 0.1, r * 0.3, "#8f5bb7");
+  ctx.restore();
+}
+
+function drawBasalt(prop) {
+  const { x, y, r, variant } = prop;
+  circle(x + 3, y + 6, r * 0.95, "#0006");
+  polygon([
+    [x - r, y + r * 0.45],
+    [x - r * 0.72, y - r * 0.4],
+    [x - r * 0.25, y - r],
+    [x + r * 0.22, y - r * 0.8],
+    [x + r * 0.8, y - r * 0.15],
+    [x + r, y + r * 0.55],
+    [x + r * 0.2, y + r * 0.78]
+  ], variant % 2 ? "#55514d" : "#625c57", "#887b70");
+
+  ctx.strokeStyle = "#a34b31";
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.3, y - r * 0.5);
+  ctx.lineTo(x + r * 0.1, y + r * 0.4);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawVent(prop) {
+  const { x, y, r, phase } = prop;
+  const pulse = Math.sin(elapsed * 3 + phase) * 2;
+  circle(x, y + 5, r, "#171514");
+  circle(x, y, r * 0.75, "#5e4840");
+  ctx.save();
+  ctx.shadowColor = "#ff7135";
+  ctx.shadowBlur = 12;
+  circle(x, y - r * 0.15, r * 0.28 + pulse * 0.1, "#ee773b");
+  ctx.restore();
+}
+
+function drawProps() {
+  for (const prop of world.props) {
+    if (prop.x < camera.x - 60 || prop.x > camera.x + W + 60 ||
+        prop.y < camera.y - 70 || prop.y > camera.y + H + 70) {
+      continue;
+    }
+
+    switch (prop.kind) {
+      case "tree": drawTree(prop); break;
+      case "rock": drawRock(prop); break;
+      case "fern": drawFern(prop); break;
+      case "spore": drawSpore(prop); break;
+      case "crystal": drawAlienCrystal(prop); break;
+      case "alienPlant": drawAlienPlant(prop); break;
+      case "basalt": drawBasalt(prop); break;
+      case "vent": drawVent(prop); break;
+    }
+  }
+}
+
+/* ------------------------- Beacons, crystals, and exit ------------------------- */
+
+function drawBeacons() {
+  const palettes = {
+    verdant: { inactive:"#6f8050", active:"#3f9b64", edge:"#c4d68b", glow:"#a8ed80", core:"#e7ffc1", ring:"#9bd477" },
+    veyra: { inactive:"#493878", active:"#6f4ac0", edge:"#c8aaff", glow:"#b78aff", core:"#f1d9ff", ring:"#b99aff" },
+    emberfall: { inactive:"#684033", active:"#bb4c2e", edge:"#ffad61", glow:"#ff783f", core:"#ffe0a0", ring:"#ff9353" }
+  };
+  const p = palettes[mapData.enemyFaction] || palettes.verdant;
+  for (const beacon of beacons) {
+    const pulse = Math.sin(elapsed * 3 + beacon.phase) * 3;
+    ctx.save();
+    ctx.translate(beacon.x, beacon.y);
+    ctx.shadowColor = beacon.active ? p.glow : p.edge;
+    ctx.shadowBlur = beacon.active ? 25 : 13 + pulse;
+    circle(0, 9, 25, "#0006");
+    if (mapData.enemyFaction === "verdant") {
+      // Moss-covered root obelisk with branching side roots.
+      polygon([[-13,12],[-10,-12],[-5,-25-pulse],[5,-25-pulse],[10,-12],[13,12]],
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      polygon([[-8,-10],[-16,-20],[-7,-17]], p.inactive, p.edge);
+      polygon([[8,-10],[16,-20],[7,-17]], p.inactive, p.edge);
+    } else if (mapData.enemyFaction === "veyra") {
+      // Floating prism held inside a violet energy ring.
+      polygon([[0,-27-pulse],[12,-8],[9,12],[0,20],[-9,12],[-12,-8]],
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      ctx.strokeStyle = p.ring; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0,0,24+pulse,13,0.25,0,Math.PI*2); ctx.stroke();
+      circle(-18,-8,2.5,p.core); circle(18,8,2.5,p.core);
+    } else {
+      // Basalt core with bright lava seams.
+      polygon([[-17,10],[-15,-14],[-5,-23-pulse],[12,-19],[17,4],[8,16],[-8,17]],
+        beacon.active ? p.active : p.inactive, beacon.active ? p.glow : p.edge);
+      ctx.strokeStyle = p.edge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8,-13); ctx.lineTo(1,-4); ctx.lineTo(-3,7);
+      ctx.moveTo(7,-12); ctx.lineTo(3,-4); ctx.lineTo(10,5); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    circle(0, -7, 5, p.core);
+    if (mapData.enemyFaction !== "veyra") {
+      ctx.strokeStyle = p.ring; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0,3,25+pulse,12+pulse*0.25,0,0,Math.PI*2); ctx.stroke();
+    }
+    if (!beacon.active && crystals.every(crystal => crystal.taken) &&
+        distance(player.x, player.y, beacon.x, beacon.y) < 66) {
+      ctx.fillStyle = "#f3e8c4"; ctx.font = "900 12px system-ui";
+      ctx.textAlign = "center"; ctx.fillText("HOLD E", 0, -39);
+    }
+    if (beacon.progress > 0 && !beacon.active) {
+      ctx.strokeStyle = p.core; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0,0,31,-Math.PI/2,-Math.PI/2+Math.PI*2*beacon.progress);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawCrystal(crystal) {
+  if (crystal.taken) return;
+  const bob = Math.sin(elapsed * 3 + crystal.phase) * 5;
+  ctx.save();
+  ctx.translate(crystal.x, crystal.y + bob);
+  const palettes = {
+    verdant: { tint:"#b8ef9a", glow:"#a8ff9b", edge:"#f0ffd4" },
+    veyra: { tint:"#d2a8ff", glow:"#d8a3ff", edge:"#f6eaff" },
+    emberfall: { tint:"#ffbd72", glow:"#ff884f", edge:"#fff0bd" }
+  };
+  const p = palettes[mapData.enemyFaction] || palettes.verdant;
+  ctx.shadowColor = p.glow;
+  ctx.shadowBlur = 24;
+  if (mapData.enemyFaction === "verdant") {
+    polygon([[0,-25],[13,-7],[8,12],[0,22],[-8,12],[-13,-7]], p.tint, p.edge);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#ecffd0";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(0,-19); ctx.lineTo(0,17);
+    ctx.moveTo(0,-3); ctx.lineTo(7,-10);
+    ctx.moveTo(0,5); ctx.lineTo(-7,-2); ctx.stroke();
+  } else if (mapData.enemyFaction === "veyra") {
+    polygon([[0,-27],[10,-12],[18,-3],[9,16],[0,23],[-9,16],[-18,-3],[-10,-12]], p.tint, p.edge);
+    polygon([[0,-27],[0,23],[-9,16],[-18,-3],[-10,-12]], "#ffffff55");
+    polygon([[0,-27],[10,-12],[18,-3],[0,4]], "#f2ddff99");
+  } else {
+    polygon([[0,-26],[16,-9],[11,10],[2,22],[-13,12],[-17,-6]], p.tint, p.edge);
+    polygon([[0,-26],[2,22],[-13,12],[-17,-6]], "#fff0bd88");
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff1b0";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-3,-13); ctx.lineTo(5,-3); ctx.lineTo(-1,8); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawExit() {
+  const active = crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active);
+  const pulse = Math.sin(elapsed * 2.5) * 4;
+
+  ctx.save();
+  ctx.translate(exitPoint.x, exitPoint.y);
+
+  ctx.fillStyle = "#0005";
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 65, 25, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowColor = active ? "#a8f8ff" : "#5b7580";
+  ctx.shadowBlur = active ? 30 + pulse : 11;
+
+  ctx.strokeStyle = active ? "#b0faff" : "#71838a";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 35 + pulse * 0.25, 55 + pulse * 0.4, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = active ? "#6de2f5" : "#445d65";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 24, 43, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (active) {
+    ctx.fillStyle = "#8cefff22";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 23, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/* ------------------------- Wildlife ------------------------- */
+
+function drawAnimal(animal) {
+  const bob = Math.sin(animal.phase * 2.3) * 2;
+  const x = animal.x;
+  const y = animal.y + bob;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(animal.dx < 0 ? -1 : 1, 1);
+
+  circle(1, 10, 12, "#0004");
+
+  switch (animal.kind) {
+    case "deer":
+      ctx.fillStyle = "#a77b51";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(7, -9, 5, 14);
+      circle(12, -10, 5, "#ba8a5d");
+
+      ctx.strokeStyle = "#795539";
+      ctx.lineWidth = 2;
+      for (const leg of [-7, 7]) {
+        ctx.beginPath();
+        ctx.moveTo(leg, 4);
+        ctx.lineTo(leg - 2, 17);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#d2b58a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(10, -14);
+      ctx.lineTo(7, -22);
+      ctx.lineTo(3, -25);
+      ctx.moveTo(13, -14);
+      ctx.lineTo(17, -22);
+      ctx.lineTo(21, -24);
+      ctx.stroke();
+      break;
+
+    case "rabbit":
+      circle(0, 0, 9, "#bcb5a7");
+      ctx.fillStyle = "#d7cabb";
+      ctx.beginPath();
+      ctx.ellipse(-3, -12, 3, 10, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(4, -12, 3, 10, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      circle(7, -2, 2, "#29251f");
+      circle(-8, 4, 3, "#e7ded0");
+      break;
+
+    case "fox":
+      ctx.fillStyle = "#c56f3c";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 15, 8, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      circle(12, -5, 6, "#c56f3c");
+      polygon([[13, -4], [23, -1], [13, 2]], "#ebd7b5");
+      polygon([[-12, 0], [-25, -13], [-23, -2], [-13, 7]], "#ddd0bc");
+      circle(14, -7, 1.5, "#201b16");
+      break;
+
+    case "mote":
+      ctx.shadowColor = "#d8a6ff";
+      ctx.shadowBlur = 15;
+      circle(0, 0, 10, "#b58be1");
+      circle(-4, -3, 3, "#ead8ff");
+      circle(4, -3, 3, "#ead8ff");
+      ctx.strokeStyle = "#d8b5ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-7, 8);
+      ctx.quadraticCurveTo(0, 17, 7, 8);
+      ctx.stroke();
+      break;
+
+    case "crawler":
+      circle(0, 0, 9, "#8f70b4");
+      circle(9, -2, 5, "#c19bdf");
+      ctx.strokeStyle = "#c79ce9";
+      ctx.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-4, i * 5);
+        ctx.lineTo(-12, i * 8 + 5);
+        ctx.moveTo(4, i * 5);
+        ctx.lineTo(12, i * 8 + 5);
+        ctx.stroke();
+      }
+      circle(11, -4, 1.5, "#f7eaff");
+      break;
+
+    case "lizard":
+      ctx.fillStyle = "#b76c48";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      polygon([[12, 0], [26, -5], [18, 4]], "#97533d");
+      circle(9, -4, 5, "#c67c50");
+      circle(11, -5, 1.5, "#f4d48c");
+      ctx.strokeStyle = "#d59b66";
+      ctx.lineWidth = 2;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(-4, side * 3);
+        ctx.lineTo(-10, side * 10);
+        ctx.moveTo(5, side * 3);
+        ctx.lineTo(10, side * 10);
+        ctx.stroke();
+      }
+      break;
+
+    case "moth":
+      ctx.fillStyle = "#d2b5a0";
+      ctx.beginPath();
+      ctx.ellipse(-8, -4, 10, 7, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(8, -4, 10, 7, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      circle(0, 0, 5, "#78645b");
+      ctx.strokeStyle = "#d6c0a9";
+      ctx.beginPath();
+      ctx.moveTo(-2, -3);
+      ctx.lineTo(-7, -11);
+      ctx.moveTo(2, -3);
+      ctx.lineTo(7, -11);
+      ctx.stroke();
+      break;
+  }
+
+  ctx.restore();
+}
+
+/* ------------------------- Player and hunters ------------------------- */
+
+function drawPlayer() {
+  if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) return;
+
+  const x = player.x;
+  const y = player.y;
+  const facing = player.facing || "down";
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  const walkBlend = player.walkBlend || 0;
+  const walkCycle = player.walkCycle || 0;
+  const walkBob = Math.abs(Math.sin(walkCycle * 2)) * 1.05 * walkBlend;
+
+  // Original Shadow Island explorer design: blue coat, tan face, simple
+  // dark eyes, and brown brimmed hat. Each direction is drawn separately.
+  const outline = "#293d53";
+  const coat = "#4f7291";
+  const skin = "#e1c9a5";
+  const hair = "#72513a";
+  const hat = "#8c714c";
+  const hatTop = "#b4935e";
+  const eye = "#26352c";
+
+  function poly(points, fill, stroke = outline) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.2;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+  }
+
+  function oval(cx, cy, rx, ry, fill, stroke = null, lineWidth = 1, rotation = 0) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rotation, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function line(points, color = outline, width = 1) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
+  function originalCoat() {
+    poly([[-11,-4],[11,-4],[14,13],[-14,13]], coat);
+  }
+
+  function drawHat(cx = 0, brimY = -14) {
+    ctx.fillStyle = hat;
+    ctx.beginPath();
+    ctx.ellipse(cx, brimY, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hatTop;
+    ctx.beginPath();
+    ctx.ellipse(cx, brimY - 2, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Keep the shadow anchored while the farmer's body bobs very slightly.
+  oval(2, 13, 17, 6.5, "#0006");
+  ctx.save();
+  ctx.translate(0, -walkBob);
+
+  // Tiny boots peek out from beneath the coat during the walk cycle.
+  // Their placement follows the eight-way facing vector; neither the
+  // character nor the full sprite is ever rotated or mirrored.
+  const facingVectors = {
+    up: [0, -1], upRight: [Math.SQRT1_2, -Math.SQRT1_2],
+    right: [1, 0], downRight: [Math.SQRT1_2, Math.SQRT1_2],
+    down: [0, 1], downLeft: [-Math.SQRT1_2, Math.SQRT1_2],
+    left: [-1, 0], upLeft: [-Math.SQRT1_2, -Math.SQRT1_2]
+  };
+  const [forwardX, forwardY] = facingVectors[facing] || facingVectors.down;
+  const sideX = -forwardY;
+  const sideY = forwardX;
+  const stepSwing = Math.sin(walkCycle) * 2.5 * walkBlend;
+  const bootAngle = Math.atan2(forwardY, forwardX);
+  function drawBoot(cx, cy) {
+    oval(cx, cy, 3.5, 2.15, "#45372b", "#302920", 0.85, bootAngle);
+    oval(cx + forwardX * 0.5, cy + forwardY * 0.5, 2.1, 0.65, "#8c6947", null, 0, bootAngle);
+  }
+  if (walkBlend > 0.015) {
+    for (const side of [-1, 1]) {
+      const stride = stepSwing * side;
+      const footX = sideX * side * 3.5 + forwardX * stride;
+      const footY = 12 + sideY * side * 3.5 + forwardY * stride;
+      drawBoot(footX, footY);
+    }
+  }
+
+  switch (facing) {
+    case "down": {
+      // Original front-facing sprite, preserved in its original proportions.
+      originalCoat();
+      oval(0,-7,10,10,skin);
+      oval(-3,-9,2,2,eye);
+      oval(4,-9,2,2,eye);
+      drawHat(0,-14);
+      break;
+    }
+
+    case "up": {
+      // Back of the head; same coat and hat silhouette as the original.
+      originalCoat();
+      oval(0,-8,9,7,hair,"#60432f",0.8);
+      oval(0,-6,5.7,3.5,"#805e42");
+      line([[-4,-3],[0,-1.8],[4,-3]],"#60432f",0.8);
+      drawHat(0,-14);
+      break;
+    }
+
+    case "right": {
+      // Right profile, drawn upright with its face and hat shifted right.
+      poly([[-10,-4],[7,-4],[13,0],[12,10],[6,13],[-13,13],[-12,1]],coat);
+      oval(3,-7,9.5,10,skin);
+      oval(6.5,-9,1.8,2,eye);
+      oval(-1,-15,7.5,4,hair);
+      drawHat(3,-14);
+      break;
+    }
+
+    case "left": {
+      // Left profile is separately drawn, not mirrored from the right pose.
+      poly([[-7,-4],[10,-4],[12,1],[13,10],[10,13],[-12,13],[-13,0]],coat);
+      oval(-3,-7,9.5,10,skin);
+      oval(-6.5,-9,1.8,2,eye);
+      oval(1,-15,7.5,4,hair);
+      drawHat(-3,-14);
+      break;
+    }
+
+    case "downRight": {
+      // Front three-quarter view, turned toward screen-right.
+      poly([[-10,-4],[8,-4],[13,-1],[14,9],[9,13],[-13,13],[-12,1]],coat);
+      oval(2,-7,10,10,skin);
+      oval(-0.5,-9,1.8,2,eye);
+      oval(5.5,-9,2,2,eye);
+      drawHat(2,-14);
+      break;
+    }
+
+    case "downLeft": {
+      // Front three-quarter view, independently drawn toward screen-left.
+      poly([[-8,-4],[10,-4],[12,1],[13,9],[10,13],[-14,13],[-13,-1]],coat);
+      oval(-2,-7,10,10,skin);
+      oval(-5.5,-9,2,2,eye);
+      oval(0.5,-9,1.8,2,eye);
+      drawHat(-2,-14);
+      break;
+    }
+
+    case "upRight": {
+      // Back three-quarter view: right ear/shoulder and hat offset are visible.
+      poly([[-10,-4],[8,-4],[13,0],[12,10],[7,13],[-13,13],[-12,1]],coat);
+      oval(2,-8,8.5,7,hair,"#60432f",0.8);
+      oval(3,-6,5.5,3.6,"#805e42");
+      oval(10,-7,1.7,2.2,skin);
+      line([[-1,-3],[3,-1.8],[7,-3]],"#60432f",0.8);
+      drawHat(2,-14);
+      break;
+    }
+
+    case "upLeft": {
+      // Back three-quarter view: left ear/shoulder and hat offset are visible.
+      poly([[-8,-4],[10,-4],[12,1],[13,10],[10,13],[-14,13],[-13,0]],coat);
+      oval(-2,-8,8.5,7,hair,"#60432f",0.8);
+      oval(-3,-6,5.5,3.6,"#805e42");
+      oval(-10,-7,1.7,2.2,skin);
+      line([[-7,-3],[-3,-1.8],[1,-3]],"#60432f",0.8);
+      drawHat(-2,-14);
+      break;
+    }
+
+    default: {
+      originalCoat();
+      oval(0,-7,10,10,skin);
+      oval(-3,-9,2,2,eye);
+      oval(4,-9,2,2,eye);
+      drawHat(0,-14);
+    }
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
+  const x = enemy.x;
+  const y = enemy.y + Math.sin(enemy.phase) * 3;
+  const isFlanker = enemy.role === "flanker";
+  const isStalker = enemy.role === "stalker";
+  const isWarden = enemy.role === "warden";
+  const scale = isWarden ? 1.5 : isStalker ? 0.78 : isFlanker ? 0.92 : 1;
+  const palettes = {
+    verdant: { body:"#1b3020", edge:"#78ff79", accent:"#c4ff8e", glow:"#60ff68", eye:"#ffffff", detail:"#4ba34b" },
+    veyra: { body:"#25163b", edge:"#d18cff", accent:"#edc5ff", glow:"#bd62ff", eye:"#ffffff", detail:"#8d55d1" },
+    emberfall: { body:"#301b18", edge:"#ff845b", accent:"#ffd078", glow:"#ff633f", eye:"#ffffff", detail:"#c84f32" }
+  };
+  const palette = palettes[enemy.faction] || palettes.verdant;
+  const glow = isStunned ? "#78eaff" : palette.glow;
+  const eyeColors = { hunter:"#ff1744", flanker:"#168bff", stalker:"#ff36d7", warden:"#ff8c00" };
+  const eye = eyeColors[enemy.role] || "#ff1744";
+  const body = isStunned ? "#235363" : palette.body;
+  const edge = isStunned ? "#a9f5ff" : palette.edge;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.save(); ctx.shadowColor = "#000000"; ctx.shadowBlur = 14;
+  // Draw a flattened ground shadow that follows each alien's actual silhouette.
+  ctx.save();
+  ctx.translate(2, 20);
+  ctx.scale(1, 0.48);
+  if (isFlanker) {
+    polygon([
+      [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
+      [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
+    ], "#0008");
+  } else if (isWarden) {
+    polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], "#0008");
+  } else if (isStalker) {
+    polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], "#0008");
+  } else {
+    polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], "#0008");
+  }
+  ctx.restore();
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = isWarden ? 29 : isFlanker ? 25 : 23;
+
+  if (isFlanker) {
+    // Flankers are low, wide, many-legged runners—not upright copies of Hunters.
+    polygon([
+      [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
+      [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
+    ], body, edge);
+
+    if (enemy.faction === "verdant") {
+      polygon([[-12,-8],[-18,-22],[-5,-13]], palette.detail, edge);
+      polygon([[0,-10],[-1,-26],[8,-12]], "#76994a", edge);
+      polygon([[10,-8],[20,-22],[19,-5]], "#76994a", edge);
+      polygon([[24,-2],[36,-10],[30,4]], palette.detail, edge);
+    } else if (enemy.faction === "veyra") {
+      // A continuous crown of simple spikes arcing across the full head.
+      polygon([
+        [-27,-5],[-23,-17],[-18,-9],[-13,-24],[-8,-11],
+        [-2,-29],[3,-12],[10,-26],[13,-10],[21,-21],
+        [22,-7],[29,-13],[25,1],[-25,1]
+      ], "#8659c5", edge);
+
+    } else {
+      polygon([[-13,-8],[-19,-24],[-4,-12]], "#a94b32", edge);
+      polygon([[0,-11],[1,-30],[10,-10]], "#ed713c", edge);
+      polygon([[12,-8],[27,-21],[20,-4]], "#ed713c", edge);
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-20,-3); ctx.lineTo(-30,-13);
+      ctx.moveTo(21,-3); ctx.lineTo(32,-12); ctx.stroke();
+    }
+    ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 16;
+    circle(-7, -2, 3.2, eye);
+    circle(8, -2, 3.2, eye);
+    ctx.restore();
+
+  } else {
+    if (isWarden) {
+      polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], body, edge);
+      polygon([[-18,-15],[-29,-32],[-9,-25]], palette.detail, edge);
+      polygon([[18,-15],[29,-32],[9,-25]], palette.detail, edge);
+    } else if (isStalker) {
+      polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], body, edge);
+      polygon([[-11,-18],[-18,-33],[-4,-25]], palette.detail, edge);
+      polygon([[11,-18],[18,-33],[4,-25]], palette.detail, edge);
+    } else {
+      polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], body, edge);
+      if (enemy.faction === "verdant") {
+        polygon([[-12,-15],[-19,-27],[-6,-21]], palette.detail, edge);
+        polygon([[11,-15],[18,-27],[6,-21]], palette.detail, edge);
+      } else if (enemy.faction === "veyra") {
+        polygon([[0,-24],[-5,-35],[5,-35]], palette.detail, edge);
+  
+      } else {
+        polygon([[-8,-17],[-12,-32],[0,-22]], palette.detail, edge);
+        polygon([[8,-17],[14,-32],[1,-22]], palette.detail, edge);
+      }
+    }
+    if (enemy.faction === "veyra") {
+
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.arc(0,-2,isWarden?19:12,Math.PI,Math.PI*2); ctx.stroke();
+    } else if (enemy.faction === "emberfall") {
+      polygon([[-18,2],[-25,-3],[-20,8]],palette.detail,edge);
+      polygon([[18,2],[25,-3],[20,8]],palette.detail,edge);
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8,12); ctx.lineTo(0,16); ctx.lineTo(8,12); ctx.stroke();
+    } else {
+
+    }
+    ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 16;
+    circle(-7,-5,isWarden?4.5:4,eye);
+    circle(7,-5,isWarden?4.5:4,eye);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  if (isStunned) {
+    ctx.strokeStyle = "#a7f4ff";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0,0,30+Math.sin(elapsed*18)*2,0,Math.PI*2); ctx.stroke();
+    for (let i=0;i<3;i++) {
+      const a=elapsed*8+i*Math.PI*2/3;
+      circle(Math.cos(a)*27,Math.sin(a)*22-5,2.3,"#eaffff");
+    }
+  }
+  ctx.restore();
+}
+
+function drawEnemy(enemy) {
+  drawAlien(enemy, (enemy.stunTimer || 0) > 0);
+}
+
+function drawTaserEffect() {
+  if (!taserEffect) return;
+  const alpha = Math.max(0, taserEffect.remaining / taserEffect.duration);
+  const dx = taserEffect.x2 - taserEffect.x1;
+  const dy = taserEffect.y2 - taserEffect.y1;
+  const length = Math.hypot(dx, dy) || 1;
+  const px = -dy / length;
+  const py = dx / length;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.shadowColor = "#69eaff";
+  ctx.shadowBlur = 20;
+  ctx.strokeStyle = "#b8f7ff";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(taserEffect.x1, taserEffect.y1);
+  const segments = 10;
+  for (let i = 1; i < segments; i++) {
+    const t = i / segments;
+    const jitter = Math.sin(taserEffect.seed + i * 14.7) * 15;
+    ctx.lineTo(taserEffect.x1 + dx * t + px * jitter,
+      taserEffect.y1 + dy * t + py * jitter);
+  }
+  ctx.lineTo(taserEffect.x2, taserEffect.y2);
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(taserEffect.x1, taserEffect.y1);
+  ctx.lineTo(taserEffect.x2, taserEffect.y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ------------------------- On-screen objective and minimap ------------------------- */
+
+function drawCanvasLabels() {
+  const crystalCount = crystals.filter(crystal => crystal.taken).length;
+  const beaconCount = beacons.filter(beacon => beacon.active).length;
+  const allCollected = crystalCount === 5;
+  const allBeaconsActive = beaconCount === 3;
+  const nearbyBeacon = beacons.find(beacon => !beacon.active &&
+    distance(player.x, player.y, beacon.x, beacon.y) < 66);
+  const objectiveText = !allCollected ? "OBJECTIVE: FIND ALL 5 CRYSTALS" :
+    !allBeaconsActive ? "OBJECTIVE: ACTIVATE 3 BEACONS" : "OBJECTIVE: REACH THE PORTAL";
+
+  // Keep the objective below the top HUD so hearts and counters never cover it.
+  roundedRect(14, 184, 315, 34, 7, "#101b14e8", "#ffffff35");
+  ctx.fillStyle = "#e4e7d0";
+  ctx.font = "800 12px system-ui";
+  ctx.fillText(objectiveText, 26, 206);
+
+  if (allCollected && nearbyBeacon) {
+    const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
+    roundedRect(14, 224, 230, 30, 6, "#101b14df", "#d9ca8a88");
+    ctx.fillStyle = "#f2e4ad";
+    ctx.font = "800 11px system-ui";
+    ctx.fillText(prompt, 25, 244);
+    if (nearbyBeacon.progress > 0) {
+      ctx.fillStyle = "#384b36";
+      ctx.fillRect(25, 249, 200, 5);
+      ctx.fillStyle = "#d9ca8a";
+      ctx.fillRect(25, 249, 200 * nearbyBeacon.progress, 5);
+    }
+  }
+
+  drawMinimap();
+}
+
+function drawTutorialGuide() {
+  if (selectedMap !== "training" || gameState !== "playing") return;
+
+  let lesson = "LESSON 1 · MOVEMENT";
+  let line1 = "Use WASD or the arrow keys to move.";
+  let line2 = "Walk toward the glowing crystal nearby.";
+
+  if (tutorialStep === 1) {
+    lesson = "LESSON 2 · DASH";
+    line1 = "Press SPACE to dash and burst forward faster.";
+    line2 = "Dash has a short duration and a cooldown.";
+  } else if (tutorialStep === 2) {
+    lesson = "LESSON 3 · ARC TASER";
+    line1 = "Press Q to zap the nearby practice hunter.";
+    line2 = "It auto-targets an enemy in range and stuns it.";
+  } else if (tutorialStep === 3) {
+    lesson = "LESSON 4 · PAUSE & FULLSCREEN";
+    line1 = "Press P to pause or resume the game.";
+    line2 = "Press F to exit fullscreen. Escape is not a game control.";
+  } else if (tutorialStep >= 4) {
+    const crystalCount = crystals.filter(crystal => crystal.taken).length;
+    const beaconCount = beacons.filter(beacon => beacon.active).length;
+    if (crystalCount < 5) {
+      lesson = "OBJECTIVE 1 · CRYSTALS";
+      line1 = "Collect all five crystals. Use the minimap color key to spot them.";
+      line2 = "See the minimap key: Objectives above, Enemies below. Shapes help too."
+    } else if (beaconCount < 3) {
+      lesson = "LESSON 4 · CHARGE THE BEACONS";
+      line1 = "Five crystals unlock the three gold beacons.";
+      line2 = "Stand close; hold E for 2.8s until each ring fills.";
+    } else {
+      lesson = "FINAL STEP · THE PORTAL";
+      line1 = "All three beacons are charged. The portal is active!";
+      line2 = "Follow the green portal marker on the minimap."
+    }
+  }
+
+  roundedRect(14, 98, 420, 74, 8, "#122018ed", "#d6dca5aa");
+  ctx.fillStyle = "#f0dfa3";
+  ctx.font = "900 10px system-ui";
+  ctx.fillText(lesson, 27, 117);
+  ctx.fillStyle = "#edf1df";
+  ctx.font = "700 12px system-ui";
+  ctx.fillText(line1, 27, 139);
+  ctx.fillStyle = "#b9c9ac";
+  ctx.font = "600 11px system-ui";
+  ctx.fillText(line2, 27, 158);
+}
+
+function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (type === "player") ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  switch (type) {
+    case "player": // explorer arrow
+      ctx.moveTo(0, -size - 1); ctx.lineTo(size, size);
+      ctx.lineTo(0, size * 0.45); ctx.lineTo(-size, size); ctx.closePath();
+      ctx.fill(); break;
+    case "crystal": // diamond
+      ctx.moveTo(0, -size - 1); ctx.lineTo(size, 0);
+      ctx.lineTo(0, size + 1); ctx.lineTo(-size, 0); ctx.closePath();
+      ctx.fill(); break;
+    case "beacon": // square
+      ctx.rect(-size, -size, size * 2, size * 2); ctx.fill(); break;
+    case "portal": // ring
+      ctx.arc(0, 0, size + 0.5, 0, Math.PI * 2);
+      ctx.stroke(); break;
+    case "hunter": // circle
+      ctx.arc(0, 0, size, 0, Math.PI * 2); ctx.fill(); break;
+    case "flanker": // triangle
+      ctx.moveTo(0, -size - 1); ctx.lineTo(size + 1, size);
+      ctx.lineTo(-size - 1, size); ctx.closePath(); ctx.fill(); break;
+    case "stalker": // cross
+      ctx.fillRect(-1.2, -size - 1, 2.4, size * 2 + 2);
+      ctx.fillRect(-size - 1, -1.2, size * 2 + 2, 2.4); break;
+    case "warden": // hexagon
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 3 * i;
+        const px = Math.cos(a) * (size + 1), py = Math.sin(a) * (size + 1);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); break;
+  }
+  ctx.restore();
+}
+
+function drawMinimap() {
+  const x = W - 206;
+  const y = 62;
+  const width = 190;
+  const height = 180;
+  const mapHeight = 88;
+  const colors = {
+    player: "#ffffff",
+    crystal: "#00e5ff",
+    beacon: "#ffe600",
+    portal: "#65ff00",
+    hunter: "#ff1744",
+    flanker: "#168bff",
+    stalker: "#ff36d7",
+    warden: "#ff8c00"
+  };
+
+  roundedRect(x, y, width, height, 8, "#0d1712df", "#9cae8b88");
+  const scaleX = (width - 14) / WORLD_W;
+  const scaleY = mapHeight / WORLD_H;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x + 7, y + 7, width - 14, mapHeight, 5);
+  ctx.clip();
+  ctx.fillStyle = mapData.baseDark;
+  ctx.fillRect(x + 7, y + 7, width - 14, mapHeight);
+
+  for (const pool of mapData.pools) {
+    ctx.fillStyle = mapData.liquid === "water" ? "#38717a" :
+                    mapData.liquid === "toxic" ? "#8e5bb2" : "#dd5831";
+    ctx.beginPath();
+    ctx.ellipse(x + 7 + pool.x * scaleX, y + 7 + pool.y * scaleY,
+      pool.rx * scaleX, pool.ry * scaleY, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const crystal of crystals) {
+    if (!crystal.taken) drawMapMarker(x + 7 + crystal.x * scaleX,
+      y + 7 + crystal.y * scaleY, "crystal", colors.crystal, 2.5);
+  }
+  for (const beacon of beacons) {
+    drawMapMarker(x + 7 + beacon.x * scaleX, y + 7 + beacon.y * scaleY,
+      "beacon", colors.beacon, 3);
+  }
+  for (const enemy of enemies) {
+    const role = ["hunter", "flanker", "stalker", "warden"].includes(enemy.role)
+      ? enemy.role : "hunter";
+    drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
+      role, colors[role], role === "warden" ? 4 : 3);
+  }
+  drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
+    "portal", colors.portal, 3.2);
+  const playerAngle = facingArrowAngle(player.facing || "down");
+  drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
+    "player", colors.player, 3.5, playerAngle);
+  ctx.restore();
+
+  // Legend is grouped by purpose; each marker has a distinct color and shape.
+  ctx.textAlign = "left";
+  ctx.font = "900 7px system-ui";
+  ctx.fillStyle = "#d9e7d0";
+  ctx.fillText("YOU & OBJECTIVES", x + 10, y + 106);
+  const objectiveLegend = [
+    ["YOU", "player"], ["CRYSTAL", "crystal"], ["BEACON", "beacon"], ["PORTAL", "portal"]
+  ];
+  objectiveLegend.forEach(([label, type], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const lx = x + 12 + col * 88, ly = y + 119 + row * 12;
+    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
+    ctx.fillStyle = "#e2e9d9";
+    ctx.font = "700 7px system-ui";
+    ctx.fillText(label, lx + 10, ly);
+  });
+
+  ctx.fillStyle = "#d9e7d0";
+  ctx.font = "900 7px system-ui";
+  ctx.fillText("ENEMIES", x + 10, y + 146);
+  const enemyLegend = [
+    ["HUNTER", "hunter"], ["FLANKER", "flanker"],
+    ["STALKER", "stalker"], ["WARDEN", "warden"]
+  ];
+  enemyLegend.forEach(([label, type], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const lx = x + 12 + col * 88, ly = y + 159 + row * 12;
+    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
+    ctx.fillStyle = "#e2e9d9";
+    ctx.font = "700 7px system-ui";
+    ctx.fillText(label, lx + 10, ly);
+  });
+}
+
+/* ------------------------- Rendering ------------------------- */
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  if (!world || !player) return;
+
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+
+  drawGround();
+  drawStructures();
+  drawProps();
+
+  for (const crystal of crystals) drawCrystal(crystal);
+
+  drawBeacons();
+  drawExit();
+
+  for (const animal of animals) drawAnimal(animal);
+  for (const enemy of enemies) drawEnemy(enemy);
+  drawTaserEffect();
+
+  drawPlayer();
+
+  // World boundary.
+  ctx.strokeStyle = "#a7b99a55";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, WORLD_W - 16, WORLD_H - 16);
+
+  ctx.restore();
+
+  drawCanvasLabels();
+  drawTutorialGuide();
+
+  if (damageFlash > 0) {
+    ctx.fillStyle = `rgba(210, 46, 52, ${damageFlash * 0.22})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ------------------------- Main loop ------------------------- */
+
+function gameLoop(timestamp) {
+  const dt = Math.min((timestamp - lastFrame) / 1000 || 0, 0.04);
+  lastFrame = timestamp;
+
+  update(dt);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+
+/* ------------------------- Start ------------------------- */
+
+generateWorld(selectedMap);
+showWelcomeScreen();
+requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>
