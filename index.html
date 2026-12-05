@@ -3158,32 +3158,50 @@ function drawBriarHound(enemy, isStunned = false) {
     eyeDot(3.7, 15, 1.85, 1.6);
     poly([[-2,21],[0,22],[2,21]],hideShade,null);
   } else if (facing === "up") {
-    // The tail is on the opposite end from the head, never underneath the face.
+    // NORTH: rear three-quarter view. The head sits farther away and slightly
+    // left; the shoulders taper into a broader, nearer rump so the hound reads
+    // as moving away from the camera rather than as a flat overhead oval.
     tailDown();
-    leg([[-8,-9],[-10,-14],[-10,-17]], [0, step], true);
-    leg([[8,-9],[10,-14],[10,-17]], [0, reverseStep], true);
 
-    oval(0, 1, 11.6, 17.2, hide, ink, 1.6);
-    oval(0, 1, 8.2, 12.5, hideLight, "#455b35", 1);
-    oval(0, -4, 6.3, 7.5, belly, "#64704a", 0.8);
+    // Far forelegs are shorter and partly hidden beyond the shoulders.
+    leg([[-6,-7],[-9,-12],[-9,-16]], [0, step * 0.55], true);
+    leg([[3,-8],[7,-13],[8,-17]], [0, reverseStep * 0.55], true);
 
-    poly([[-7,12],[-5,17],[0,19],[5,16],[7,11],[2,8],[-4,9]],bark,barkDark,1.1);
-    poly([[-6,5],[-4,10],[1,11],[5,7],[4,2],[-2,0]],barkLight,barkDark,1.1);
-    poly([[-5,-4],[-3,0],[2,1],[6,-3],[4,-8],[-2,-9]],bark,barkDark,1.1);
-    stroke([[-3,13],[0,15],[3,13]],"#c09a67",0.9);
-    stroke([[-2,5],[1,7],[3,5]],"#c09a67",0.9);
+    // The spine runs diagonally back toward the right hip, giving the pose
+    // depth without rotating or flipping the sprite.
+    poly([
+      [-7,-19],[-11,-12],[-12,-2],[-11,8],[-7,16],
+      [-2,21],[5,20],[11,14],[13,5],[12,-5],[8,-14],[2,-20]
+    ], hide, ink, 1.6);
+    poly([
+      [-5,-16],[-8,-9],[-9,0],[-8,9],[-4,15],
+      [2,18],[8,13],[10,5],[9,-5],[6,-13],[1,-17]
+    ], hideLight, "#455b35", 1);
+    poly([
+      [-4,-8],[0,-14],[5,-11],[8,-4],[8,5],
+      [4,13],[0,15],[-4,9],[-6,1]
+    ], hideShade, "#455b35", 0.9);
 
-    leg([[-7,5],[-9,10],[-9,15]], [0, step], false);
-    leg([[7,5],[9,10],[9,15]], [0, reverseStep], false);
-    oval(0, -10.2, 8.5, 6.2, hide, ink, 1.2);
-    oval(0, -15.2, 8.2, 7.3, hideLight, ink, 1.4);
-    poly([[-7,-12],[-12,-5],[-5,-8],[-3,-13]],hideShade,ink,1.1);
-    poly([[7,-12],[12,-5],[5,-8],[3,-13]],hideShade,ink,1.1);
-    poly([[-8,-10],[-12,-2],[-7,-5],[-5,-12]],leaf,"#4a6337",0.9);
-    poly([[8,-10],[12,-2],[7,-5],[5,-12]],moss,"#4a6337",0.9);
-    // Rear of the head has a small nape plate instead of a face.
-    poly([[-5,-16],[0,-20],[5,-16],[3,-11],[-3,-11]],bark,barkDark,1.1);
-    stroke([[-3,-15],[0,-17],[3,-15]],"#c09a67",0.9);
+    // Individual bark plates follow the back toward the rump.
+    poly([[-7,-12],[-4,-18],[1,-19],[5,-15],[4,-10],[-2,-8]],bark,barkDark,1.1);
+    poly([[-6,-3],[-2,-9],[4,-8],[7,-2],[4,3],[-2,2]],barkLight,barkDark,1.1);
+    poly([[-5,7],[-2,2],[4,3],[8,9],[4,14],[-2,13]],bark,barkDark,1.1);
+    stroke([[-4,-12],[-1,-15],[3,-13]],"#c09a67",0.9);
+    stroke([[-3,-2],[1,-5],[4,-2]],"#c09a67",0.9);
+    stroke([[-2,8],[2,6],[5,9]],"#c09a67",0.9);
+
+    // Near hind legs are longer and more visible in the foreground.
+    leg([[-7,5],[-12,11],[-12,19]], [step, 0], false);
+    leg([[7,6],[12,12],[10,20]], [reverseStep, 0], false);
+
+    // Back of the head and small ears sit beyond the shoulders.
+    oval(-2, -16.3, 7.1, 6.1, hideLight, ink, 1.35);
+    poly([[-7,-18],[-11,-25],[-5,-22],[-2,-17]],hideShade,ink,1.0);
+    poly([[2,-19],[5,-26],[8,-20],[5,-16]],hideShade,ink,1.0);
+    poly([[-7,-15],[-10,-21],[-5,-18],[-3,-13]],leaf,"#4a6337",0.9);
+    poly([[3,-16],[8,-21],[8,-15],[5,-12]],moss,"#4a6337",0.9);
+    poly([[-5,-17],[-2,-21],[3,-18],[4,-13],[-1,-11]],bark,barkDark,1.0);
+    stroke([[-4,-16],[-1,-19],[2,-17]],"#c09a67",0.9);
   } else if (facing === "right") {
     // Tail goes left, away from the head. Far legs stay below the torso.
     tailLeft();
