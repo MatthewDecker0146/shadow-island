@@ -681,7 +681,7 @@ const MAPS = {
   emberfall: {
     name: "Emberfall",
     subtitle: "THE CINDER CROWN",
-    description: "A brutal volcanic frontier. More enemies work together, and the Arc Taser gives you less breathing room.",
+    description: "A brutal volcanic frontier. More enemies work together. Find the pitchfork and use it to hold them off.",
     difficulty: "HARD",
     enemyFaction: "emberfall",
     surgeInterval: 44,
@@ -1338,6 +1338,8 @@ function playSfx(name) {
     case "taser":
       sfxNoise(0,0.055,0.105,3600); sfxNoise(0.035,0.075,0.08,2450); sfxNoise(0.105,0.09,0.055,1750); sfxTone(94,0,0.16,{volume:0.07,endNote:39,type:"sawtooth",filter:4200}); sfxTone(105,0.018,0.11,{volume:0.045,endNote:54,type:"square",filter:5200}); sfxTone(78,0.085,0.14,{volume:0.035,endNote:36,type:"triangle",filter:1900}); break;
     case "dry": sfxTone(47,0,0.12,{volume:0.035,type:"square",endNote:39,filter:500}); break;
+    case "pitchfork":
+      sfxNoise(0,0.045,0.035,1150); sfxTone(58,0,0.13,{volume:0.045,endNote:43,type:"triangle",filter:850}); sfxTone(71,0.025,0.08,{volume:0.018,endNote:52,type:"sine",filter:1400}); break;
     case "damage":
       sfxNoise(0,0.2,0.09,700); sfxTone(48,0,0.28,{volume:0.085,endNote:29,type:"sawtooth",filter:620}); break;
     case "chargeStart":
@@ -1705,7 +1707,7 @@ function showTitleScreen() {
         <div class="map-preview preview-ember"></div>
         <span class="map-name">03 · EMBERFALL</span>
         <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
-        <span class="map-desc">More enemies, overlapping flanking attacks, and a shorter Arc Taser stun.</span>
+        <span class="map-desc">More enemies, overlapping flanking attacks, and a pitchfork to find.</span>
       </button>
     </div>
 
@@ -1879,7 +1881,7 @@ function activatePitchfork() {
     if (!isBlocked(enemy.x, ny, enemy.radius)) enemy.y = ny;
     hitCount++;
   }
-  playSfx(hitCount ? "damage" : "dry");
+  playSfx(hitCount ? "pitchfork" : "dry");
   statusText.textContent = hitCount ? "Pitchfork connected!" : "The pitchfork swing missed."; 
   updateTaserHud();
 }
@@ -2204,7 +2206,7 @@ function update(dt) {
   // The Emberfall pitchfork is a one-time pickup; collecting it opens a brief tutorial.
   if (pitchfork && !pitchfork.picked && distance(player.x, player.y, pitchfork.x, pitchfork.y) < 42) {
     pitchfork.picked = true;
-    playSfx("beacon");
+    playSfx("crystal");
     updateTaserHud();
     showPitchforkTutorial();
     return;
