@@ -496,7 +496,7 @@ kbd {
       <strong style="color:#d6dec9">CONTROLS</strong>
       &nbsp; WASD or Arrow Keys: Move
       &nbsp; · &nbsp; Space: Dash
-      &nbsp; · &nbsp; E: Charge Beacons
+      &nbsp; · &nbsp; R: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
       &nbsp; · &nbsp; E: Pitchfork (Emberfall only)
       &nbsp; · &nbsp; F: Exit Fullscreen
@@ -2984,7 +2984,7 @@ function drawBeacons() {
     if (!beacon.active && crystals.every(crystal => crystal.taken) &&
         distance(player.x, player.y, beacon.x, beacon.y) < 66) {
       ctx.fillStyle = "#f3e8c4"; ctx.font = "900 12px system-ui";
-      ctx.textAlign = "center"; ctx.fillText("HOLD E", 0, -39);
+      ctx.textAlign = "center"; ctx.fillText("HOLD R", 0, -39);
     }
     if (beacon.progress > 0 && !beacon.active) {
       ctx.strokeStyle = p.core; ctx.lineWidth = 4;
@@ -3754,7 +3754,7 @@ function drawTutorialGuide() {
     } else if (beaconCount < 3) {
       lesson = "LESSON 4 · CHARGE THE BEACONS";
       line1 = "Five crystals unlock the three gold beacons.";
-      line2 = "Stand close; hold E for 2.8s until each ring fills.";
+      line2 = "Stand close; hold R for 2.8s until each ring fills.";
     } else {
       lesson = "FINAL STEP · THE PORTAL";
       line1 = "All three beacons are charged. The portal is active!";
