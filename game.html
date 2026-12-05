@@ -495,7 +495,7 @@ kbd {
     <div class="controls-info">
       <strong style="color:#d6dec9">CONTROLS</strong>
       &nbsp; WASD or Arrow Keys: Move
-      &nbsp; · &nbsp; Space: Dash
+      &nbsp; · &nbsp; Hold Space: Sprint
       &nbsp; · &nbsp; E: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
       &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
@@ -764,8 +764,13 @@ let camera = { x: 0, y: 0 };
 
 let gameState = "menu";
 let elapsed = 0;
-let sprintTime = 0;
-let sprintCooldown = 0;
+let sprintStamina = 1;
+let sprintRegenDelay = 0;
+let sprintHeld = false;
+let sprintExhausted = false;
+const SPRINT_DURATION = 3.0;
+const SPRINT_REFILL = 2.0;
+const SPRINT_REGEN_DELAY = 0.75;
 let taserCooldown = 0;
 let taserEffect = null;
 let pitchfork = null;
@@ -866,6 +871,7 @@ function polygon(points, fill, stroke = null) {
 function clearKeys() {
   keys.up = keys.down = keys.left = keys.right = false;
   interactHeld = false;
+  sprintHeld = false;
 }
 
 /* ------------------------- World setup ------------------------- */
@@ -1099,8 +1105,10 @@ function generateWorld(mapKey) {
   camera.x = 0;
   camera.y = 0;
   elapsed = 0;
-  sprintTime = 0;
-  sprintCooldown = 0;
+  sprintStamina = 1;
+  sprintRegenDelay = 0;
+  sprintHeld = false;
+  sprintExhausted = false;
   taserCooldown = 0;
   taserEffect = null;
   damageFlash = 0;
@@ -2015,23 +2023,19 @@ function keyToDirection(key) {
 
 function activateSprint() {
   if (gameState !== "playing") return;
-  if (sprintCooldown <= 0 && sprintTime <= 0) {
-    sprintTime = 2;
-    sprintCooldown = 6;
-    playSfx("dash");
-    if (selectedMap === "training" && tutorialStep === 1) {
-      tutorialStep = 2;
-      const practiceRole = "hunter";
-      const practiceFaction = "verdant";
-      enemies.push({
-        x: player.x + 260, y: player.y + 25,
-        radius: 20, speed: 38, phase: 0, facing: "left",
-        walkCycle: 0, walkBlend: 0, index: 0, side: 1,
-        role: practiceRole, faction: practiceFaction,
-        species: ENEMY_SPECIES[practiceFaction][practiceRole]
-      });
-      statusText.textContent = "Dash lesson complete. A practice hunter has appeared. Press Q to stun it.";
-    }
+  sprintHeld = true;
+  if (sprintStamina > 0.02 && selectedMap === "training" && tutorialStep === 1) {
+    tutorialStep = 2;
+    const practiceRole = "hunter";
+    const practiceFaction = "verdant";
+    enemies.push({
+      x: player.x + 260, y: player.y + 25,
+      radius: 20, speed: 38, phase: 0, facing: "left",
+      walkCycle: 0, walkBlend: 0, index: 0, side: 1,
+      role: practiceRole, faction: practiceFaction,
+      species: ENEMY_SPECIES[practiceFaction][practiceRole]
+    });
+    statusText.textContent = "Sprint lesson complete. A practice hunter has appeared. Press Q to stun it.";
   }
 }
 
@@ -2121,6 +2125,7 @@ window.addEventListener("keyup", event => {
   const direction = keyToDirection(event.key);
   if (direction) keys[direction] = false;
   if (event.key.toLowerCase() === "e") interactHeld = false;
+  if (event.code === "Space") sprintHeld = false;
 });
 
 window.addEventListener("blur", clearKeys);
@@ -2197,8 +2202,6 @@ function update(dt) {
       surgeRemaining = mapData.surgeDuration;
     }
   }
-  sprintTime = Math.max(0, sprintTime - dt);
-  sprintCooldown = Math.max(0, sprintCooldown - dt);
   taserCooldown = Math.max(0, taserCooldown - dt);
   pitchforkCooldown = Math.max(0, pitchforkCooldown - dt);
   if (pitchforkEffect) {
@@ -2220,10 +2223,29 @@ function update(dt) {
   dx /= length;
   dy /= length;
 
+  // Hold Space to spend stamina while moving. Releasing it lets the wheel refill.
+  const hasMovementInput = dx !== 0 || dy !== 0;
+  const isSprinting = sprintHeld && hasMovementInput && sprintStamina > 0 && !sprintExhausted;
+  if (isSprinting) {
+    sprintStamina = Math.max(0, sprintStamina - dt / SPRINT_DURATION);
+    sprintRegenDelay = SPRINT_REGEN_DELAY;
+    if (sprintStamina <= 0) {
+      sprintExhausted = true;
+      sprintRegenDelay = 0.85;
+      sprintHeld = false;
+    }
+  } else {
+    sprintRegenDelay = Math.max(0, sprintRegenDelay - dt);
+    if (sprintRegenDelay <= 0 && sprintStamina < 1) {
+      sprintStamina = Math.min(1, sprintStamina + dt / SPRINT_REFILL);
+      if (sprintStamina >= 1) sprintExhausted = false;
+    }
+  }
+
   // Keep all eight movement directions so diagonal movement gets its own view.
   if (dx !== 0 || dy !== 0) player.facing = facingFromVector(dx, dy, player.facing || "down");
 
-  const speed = sprintTime > 0 ? 335 : 190;
+  const speed = sprintExhausted ? 155 : isSprinting ? 335 : 190;
   const beforeMoveX = player.x;
   const beforeMoveY = player.y;
   movePlayer(dx, dy, dt, speed);
@@ -2232,12 +2254,12 @@ function update(dt) {
   // so he settles naturally when blocked or when the player releases a key.
   const actuallyMoving = Math.hypot(player.x - beforeMoveX, player.y - beforeMoveY) > 0.05;
   player.walkBlend = clamp((player.walkBlend || 0) + (actuallyMoving ? 1 : -1) * dt * 12, 0, 1);
-  if (actuallyMoving) player.walkCycle = (player.walkCycle || 0) + dt * (sprintTime > 0 ? 13 : 10);
+  if (actuallyMoving) player.walkCycle = (player.walkCycle || 0) + dt * (isSprinting ? 13 : 10);
 
   if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
       distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
     tutorialStep = 1;
-    statusText.textContent = "Movement lesson complete. Press SPACE to dash.";
+    statusText.textContent = "Movement lesson complete. Hold SPACE to sprint.";
   }
 
   // The hunters pursue the player and try to steer around obstacles.
@@ -2504,10 +2526,12 @@ function update(dt) {
 
   if (surgeRemaining > 0) {
     statusText.textContent = `${mapData.surgeName}: enemy pressure is surging—keep moving!`;
-  } else if (sprintTime > 0) {
-    statusText.textContent = "Sprinting!";
-  } else if (sprintCooldown > 0) {
-    statusText.textContent = "Sprint recharging...";
+  } else if (sprintExhausted) {
+    statusText.textContent = "Exhausted — stamina recovering...";
+  } else if (sprintHeld && sprintStamina > 0) {
+    statusText.textContent = "Sprinting";
+  } else if (sprintStamina < 1) {
+    statusText.textContent = "Stamina recovering...";
   } else if (allCollected && !allBeaconsActive && nearbyBeacon) {
     statusText.textContent = interactHeld ? "Charging beacon..." : "Hold E near the beacon to activate it.";
   } else if (allCollected && !allBeaconsActive) {
@@ -3302,6 +3326,32 @@ function drawAnimal(animal) {
 
 /* ------------------------- Player and hunters ------------------------- */
 
+function drawStaminaWheel() {
+  if (sprintStamina >= 0.999 && !sprintHeld) return;
+  const x = player.x + 28;
+  const y = player.y - 34;
+  const radius = 13;
+  const exhaustedColor = sprintExhausted ? "#ff4b4b" : "#62ed83";
+  ctx.save();
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#10170fdd";
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = sprintExhausted ? "#7a2929" : "#285b37";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, radius, -Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+  if (sprintStamina > 0.002) {
+    ctx.strokeStyle = exhaustedColor;
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = exhaustedColor;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sprintStamina);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawPlayer() {
   if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) return;
 
@@ -3825,9 +3875,9 @@ function drawTutorialGuide() {
   let line2 = "Walk toward the glowing crystal nearby.";
 
   if (tutorialStep === 1) {
-    lesson = "LESSON 2 · DASH";
-    line1 = "Press SPACE to dash and burst forward faster.";
-    line2 = "Dash has a short duration and a cooldown.";
+    lesson = "LESSON 2 · SPRINT & STAMINA";
+    line1 = "Hold SPACE while moving to sprint; release whenever you like.";
+    line2 = "Watch the green wheel. It refills after you stop.";
   } else if (tutorialStep === 2) {
     lesson = "LESSON 3 · ARC TASER";
     line1 = "Press Q to zap the nearby practice hunter.";
@@ -4001,6 +4051,7 @@ function render() {
   drawPitchforkEffect();
 
   drawPlayer();
+  drawStaminaWheel();
 
   // World boundary.
   ctx.strokeStyle = "#a7b99a55";
