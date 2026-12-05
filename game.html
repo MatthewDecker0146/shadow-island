@@ -1173,7 +1173,7 @@ function generateWorld(mapKey) {
     {kind:"enemy",role:"flanker",label:"FLANKER",x:1390,y:480,color:"#3998f5"},
     {kind:"enemy",role:"stalker",label:"STALKER",x:1190,y:660,color:"#d65de3"},
     {kind:"enemy",role:"warden",label:"WARDEN",x:1390,y:660,color:"#e4a34b"},
-    {kind:"enemy",role:"watcher",label:"LOOKOUT",x:1190,y:840,color:"#a6d85b"},
+    {kind:"enemy",role:"watcher",label:"WATCHER",x:1190,y:840,color:"#a6d85b"},
     {kind:"clear",label:"CLEAR ENEMIES",x:1390,y:840,color:"#d6d8ca"}
   ]:[];
   if(mapKey==="sandbox"){
@@ -1221,9 +1221,11 @@ function processSandboxInteraction(){
 }
 function drawSandboxPads(){
   for(const pad of sandboxPads){
-    const active=distance(player.x,player.y,pad.x,pad.y)<62;ctx.save();ctx.translate(pad.x,pad.y);
+    const active=distance(player.x,player.y,pad.x,pad.y)<62;
+    const selected=pad.kind==="world"&&pad.theme===sandboxWorld;
+    ctx.save();ctx.translate(pad.x,pad.y);
     ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(0,13,57,25,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#4c5549";ctx.strokeStyle=active?"#f0e6b8":"#a9b49b";ctx.lineWidth=active?4:2;
+    ctx.fillStyle="#4c5549";ctx.strokeStyle=active||selected?"#f0e6b8":"#a9b49b";ctx.lineWidth=active?4:selected?3:2;
     ctx.beginPath();ctx.roundRect(-53,-19,106,38,8);ctx.fill();ctx.stroke();
     ctx.fillStyle="#20291f";ctx.beginPath();ctx.roundRect(-46,-13,92,26,5);ctx.fill();
     if(pad.kind==="world"){ctx.fillStyle=pad.color;ctx.beginPath();ctx.ellipse(0,-2,22,9,0,0,Math.PI*2);ctx.fill();
@@ -2041,7 +2043,7 @@ function showTitleScreen() {
     </div>
 
     <div class="menu-actions">
-      <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : "ENTER THE WORLD"}</button>
+      <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : selectedMap === "sandbox" ? "ENTER SANDBOX" : "ENTER THE WORLD"}</button>
     </div>
 
     <div class="how-to">
@@ -2288,6 +2290,7 @@ function activatePitchfork() {
     if (enemy.health <= 0) { enemies.splice(i, 1); killCount++; registerEmberfallKill(); }
   }
   playSfx(hitCount ? "pitchfork" : "dry");
+  if(selectedMap==="sandbox") updateHud();
   statusText.textContent = killCount ? `Pitchfork defeated ${killCount} enemy${killCount === 1 ? "" : "s"}${hitCount > killCount ? ` and struck ${hitCount - killCount} more` : ""}.` :
     hitCount ? "Hit! That enemy needs another strike." : "The pitchfork swing missed.";
   updateTaserHud();
