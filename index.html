@@ -3024,7 +3024,7 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
   ctx.save(); ctx.shadowColor = "#000000"; ctx.shadowBlur = 14;
   // Draw a flattened ground shadow that follows each alien's actual silhouette.
   ctx.save();
-  ctx.translate(2, 13);
+  ctx.translate(2, 20);
   ctx.scale(1, 0.48);
   if (isFlanker) {
     polygon([
