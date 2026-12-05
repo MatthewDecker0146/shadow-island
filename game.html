@@ -2298,11 +2298,13 @@ function finishGame(won) {
   clearKeys();
   overlay.style.display = "flex";
 
-  const title = won
+  const title = selectedMap==="sandbox" && won
+    ? "SANDBOX EXITED"
+    : won
     ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : selectedMap === "emberfall" ? "EMBERFALL CLEARED" : "YOU ESCAPED")
     : "GAME OVER";
   const description = selectedMap==="sandbox"
-    ? (sandboxScore!==null ? (won ? "Match score: "+sandboxScore.toLocaleString()+". The portal is active again." : "Match score: "+sandboxScore.toLocaleString()+". The portal is active again.") : "The portal is active again.")
+    ? (sandboxScore!==null ? "You left the Sandbox. Final match score: "+sandboxScore.toLocaleString()+"." : "You left the Sandbox.")
     : won
     ? (selectedMap === "training"
       ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
