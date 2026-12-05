@@ -2777,49 +2777,44 @@ function drawPlayer() {
   ctx.save();
   ctx.translate(x, y);
 
-  // Keep the original clean, friendly cartoon style: a blue work coat,
-  // simple face, brown boots, and a straw farmer's hat. Every direction
-  // below has its own upright drawing; nothing is flipped or rotated.
+  // Original Shadow Island explorer design: blue coat, tan face, simple
+  // dark eyes, and brown brimmed hat. Each direction is drawn separately.
   const outline = "#293d53";
   const coat = "#4f7291";
-  const coatLight = "#7192ad";
-  const coatDark = "#38566f";
   const skin = "#e1c9a5";
-  const skinShade = "#c39c7c";
-  const hair = "#65452f";
-  const bootColor = "#45372b";
-  const hatColor = "#8c714c";
-  const hatLight = "#b4935e";
-  const hatBand = "#72543a";
+  const hair = "#72513a";
+  const hat = "#8c714c";
+  const hatTop = "#b4935e";
+  const eye = "#26352c";
 
-  function poly(points, fill, edge = outline, width = 1.4) {
+  function poly(points, fill, stroke = outline) {
     ctx.beginPath();
     ctx.moveTo(points[0][0], points[0][1]);
     for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
-    if (edge) {
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = width;
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.2;
       ctx.lineJoin = "round";
       ctx.stroke();
     }
   }
 
-  function oval(cx, cy, rx, ry, fill, edge = outline, width = 1.2) {
+  function oval(cx, cy, rx, ry, fill, stroke = null, lineWidth = 1) {
     ctx.beginPath();
     ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     ctx.fillStyle = fill;
     ctx.fill();
-    if (edge) {
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = width;
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
       ctx.stroke();
     }
   }
 
-  function line(points, color = outline, width = 1.2) {
+  function line(points, color = outline, width = 1) {
     ctx.beginPath();
     ctx.moveTo(points[0][0], points[0][1]);
     for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
@@ -2830,165 +2825,117 @@ function drawPlayer() {
     ctx.stroke();
   }
 
-  function boot(cx, top = 10, toe = 1) {
-    poly([
-      [cx - 3.8, top], [cx + 2.8, top], [cx + 3.8, top + 5],
-      [cx + 5.1 * toe, top + 8], [cx + 4.3 * toe, top + 10],
-      [cx - 4.5, top + 10], [cx - 5, top + 7]
-    ], bootColor, "#302920", 1.1);
-    line([[cx - 3, top + 7.2], [cx + 3 * toe, top + 7.2]], "#a17a4c", 0.9);
+  function originalCoat() {
+    poly([[-11,-4],[11,-4],[14,13],[-14,13]], coat);
   }
 
-  function hat(cx, brimY = -14.5, width = 14) {
-    // A simple straw farmer's hat, kept upright in every view.
-    oval(cx, brimY, width, 4.1, hatColor, "#60492f", 1.2);
-    oval(cx, brimY - 1, width - 2, 3.1, hatLight, "#715633", 0.8);
-    oval(cx, brimY - 4.1, 7.2, 5.2, hatLight, "#715633", 1);
-    oval(cx, brimY - 5.8, 4.7, 2.5, "#c5a16a", "#80603a", 0.8);
-    line([[cx - 4.6, brimY - 2.3], [cx, brimY - 1.8], [cx + 4.6, brimY - 2.3]], hatBand, 0.9);
-    line([[cx - 3.4, brimY - 6], [cx, brimY - 6.8], [cx + 3.4, brimY - 6]], "#e3c88f", 0.8);
+  function drawHat(cx = 0, brimY = -14) {
+    ctx.fillStyle = hat;
+    ctx.beginPath();
+    ctx.ellipse(cx, brimY, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hatTop;
+    ctx.beginPath();
+    ctx.ellipse(cx, brimY - 2, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  function frontHead(cx, cy, diagonal = false, look = "center") {
-    oval(cx, cy, 8.7, 9.2, skin, "#9b755b", 1.1);
-    if (look === "right") {
-      oval(cx + 3.2, cy - 1.2, 1.35, 1.8, "#26352c", null);
-      oval(cx - 1, cy - 1.3, 1.1, 1.5, "#26352c", null);
-      poly([[cx + 5, cy + 0.4], [cx + 11, cy + 2.2], [cx + 5, cy + 4]], skinShade, "#9b755b", 0.7);
-      line([[cx - 1, cy + 4.6], [cx + 2, cy + 5]], "#986c55", 0.8);
-    } else if (look === "left") {
-      oval(cx - 3.2, cy - 1.2, 1.35, 1.8, "#26352c", null);
-      oval(cx + 1, cy - 1.3, 1.1, 1.5, "#26352c", null);
-      poly([[cx - 5, cy + 0.4], [cx - 11, cy + 2.2], [cx - 5, cy + 4]], skinShade, "#9b755b", 0.7);
-      line([[cx + 1, cy + 4.6], [cx - 2, cy + 5]], "#986c55", 0.8);
-    } else {
-      const shift = diagonal ? (look === "downLeft" ? -0.8 : 0.8) : 0;
-      oval(cx - 3.2 + shift, cy - 1.3, 1.35, 1.8, "#26352c", null);
-      oval(cx + 3.2 + shift, cy - 1.3, 1.35, 1.8, "#26352c", null);
-      oval(cx - 2.8 + shift, cy - 1.8, 0.45, 0.55, "#ffffff", null);
-      oval(cx + 3.6 + shift, cy - 1.8, 0.45, 0.55, "#ffffff", null);
-      line([[cx - 1.4, cy + 2.7], [cx, cy + 3.1], [cx + 1.4, cy + 2.7]], "#9b755b", 0.8);
-    }
-    line([[cx - 2.4, cy + 5.7], [cx, cy + 6.1], [cx + 2.4, cy + 5.7]], "#986c55", 0.8);
-  }
-
-  // Ground shadow stays in one place no matter which way the farmer faces.
-  oval(1, 15, 14, 6.5, "#0006", null);
+  // The shadow and ground contact point stay fixed in all eight poses.
+  oval(2, 13, 17, 6.5, "#0006");
 
   switch (facing) {
     case "down": {
-      boot(-6, 10, 1);
-      boot(6, 10, 1);
-      poly([[-10,-3],[-6,-7],[6,-7],[10,-3],[12,9],[8,12],[-8,12],[-12,9]], coat);
-      poly([[-10,-2],[-14,1],[-13,7],[-9,8],[-7,2]], coatDark);
-      poly([[10,-2],[14,1],[13,7],[9,8],[7,2]], coatDark);
-      line([[-5,-3],[0,-1],[5,-3]], coatLight, 1.2);
-      line([[0,-1],[0,8]], "#9eb3c2", 1);
-      oval(0,-8,8.7,9.2,skin,"#9b755b",1.1);
-      oval(-3.2,-9.3,1.35,1.8,"#26352c",null);
-      oval(3.2,-9.3,1.35,1.8,"#26352c",null);
-      oval(-2.8,-9.8,0.45,0.55,"#ffffff",null);
-      oval(3.6,-9.8,0.45,0.55,"#ffffff",null);
-      line([[-2.4,-1.9],[0,-1.3],[2.4,-1.9]],"#986c55",0.8);
-      hat(0,-14.5,14);
+      // Original front-facing sprite, preserved in its original proportions.
+      originalCoat();
+      oval(0,-7,10,10,skin);
+      oval(-3,-9,2,2,eye);
+      oval(4,-9,2,2,eye);
+      drawHat(0,-14);
       break;
     }
 
     case "up": {
-      boot(-6, 10, 1);
-      boot(6, 10, 1);
-      poly([[-10,-3],[-6,-7],[6,-7],[10,-3],[12,9],[8,12],[-8,12],[-12,9]], coat);
-      poly([[-11,-2],[-14,2],[-12,8],[-8,8],[-7,1]], coatDark);
-      poly([[11,-2],[14,2],[12,8],[8,8],[7,1]], coatDark);
-      line([[-7,-1],[0,2],[7,-1]], coatLight, 1.3);
-      line([[0,-4],[0,8]], "#36536c", 1);
-      oval(0,-8,8,8.1,hair,"#493222",1);
-      oval(0,-12,5.5,4.4,"#795438",null);
-      hat(0,-14.5,14);
-      line([[-4,-12],[0,-13],[4,-12]],"#e3c88f",0.8);
+      // Back of the head; same coat and hat silhouette as the original.
+      originalCoat();
+      oval(0,-7,10,10,hair,"#60432f",0.8);
+      oval(0,-5,6.5,5.5,"#805e42");
+      line([[-5,-2],[0,0],[5,-2]],"#60432f",0.8);
+      drawHat(0,-14);
       break;
     }
 
     case "right": {
-      boot(-2, 10, 1);
-      boot(6, 10, 1);
-      poly([[-7,-3],[-2,-7],[7,-5],[10,0],[8,10],[-7,12],[-10,7]], coat);
-      poly([[-8,-2],[-12,1],[-10,7],[-7,8],[-5,2]], coatDark);
-      poly([[5,-3],[11,-1],[12,5],[8,8],[5,3]], coatLight);
-      line([[-2,-2],[3,0],[5,6]], "#9eb3c2", 1);
-      oval(3,-8,8,9,skin,"#9b755b",1.1);
-      oval(6,-9.2,1.4,1.8,"#26352c",null);
-      poly([[8,-7],[14,-5],[9,-3]],skinShade,"#9b755b",0.7);
-      oval(0,-15,8,3.8,hair,"#493222",0.8);
-      hat(4,-14.5,14);
+      // Right profile, drawn upright with its face and hat shifted right.
+      poly([[-10,-4],[7,-4],[13,0],[12,10],[6,13],[-13,13],[-12,1]],coat);
+      oval(3,-7,9.5,10,skin);
+      oval(6.5,-9,1.8,2,eye);
+      poly([[10,-6],[15,-4],[10,-2]],skin,"#9d8064");
+      oval(-1,-15,7.5,4,hair);
+      drawHat(3,-14);
       break;
     }
 
     case "left": {
-      boot(-6, 10, -1);
-      boot(2, 10, -1);
-      poly([[-10,0],[-7,-5],[2,-7],[8,-3],[10,7],[7,12],[-8,10]], coat);
-      poly([[-10,-1],[-14,2],[-12,8],[-8,8],[-6,2]], coatLight);
-      poly([[7,-3],[12,-1],[10,6],[6,8],[4,2]], coatDark);
-      line([[-3,-2],[-5,1],[-5,6]], "#9eb3c2", 1);
-      oval(-3,-8,8,9,skin,"#9b755b",1.1);
-      oval(-6,-9.2,1.4,1.8,"#26352c",null);
-      poly([[-8,-7],[-14,-5],[-9,-3]],skinShade,"#9b755b",0.7);
-      oval(0,-15,8,3.8,hair,"#493222",0.8);
-      hat(-4,-14.5,14);
+      // Left profile is separately drawn, not mirrored from the right pose.
+      poly([[-7,-4],[10,-4],[12,1],[13,10],[10,13],[-12,13],[-13,0]],coat);
+      oval(-3,-7,9.5,10,skin);
+      oval(-6.5,-9,1.8,2,eye);
+      poly([[-10,-6],[-15,-4],[-10,-2]],skin,"#9d8064");
+      oval(1,-15,7.5,4,hair);
+      drawHat(-3,-14);
       break;
     }
 
     case "downRight": {
-      boot(-3, 10, 1);
-      boot(7, 10, 1);
-      poly([[-9,-3],[-4,-7],[7,-6],[12,-1],[11,9],[7,12],[-7,12],[-11,8]], coat);
-      poly([[-8,-2],[-12,1],[-10,7],[-7,8],[-5,2]], coatDark);
-      poly([[7,-4],[13,-2],[14,5],[9,8],[6,2]], coatLight);
-      line([[-3,-3],[2,-1],[5,6]],"#9eb3c2",1);
-      frontHead(2,-8,true,"downRight");
-      hat(2,-14.5,14);
+      // Front three-quarter view, turned toward screen-right.
+      poly([[-10,-4],[8,-4],[13,-1],[14,9],[9,13],[-13,13],[-12,1]],coat);
+      oval(2,-7,10,10,skin);
+      oval(-0.5,-9,1.8,2,eye);
+      oval(5.5,-9,2,2,eye);
+      poly([[9,-5],[13,-3],[9,-1]],skin,"#9d8064");
+      drawHat(2,-14);
       break;
     }
 
     case "downLeft": {
-      boot(-7, 10, -1);
-      boot(3, 10, -1);
-      poly([[-12,-1],[-7,-6],[4,-7],[9,-3],[11,8],[7,12],[-7,12],[-11,9]], coat);
-      poly([[-7,-4],[-13,-2],[-14,5],[-9,8],[-6,2]], coatLight);
-      poly([[8,-2],[12,1],[10,7],[7,8],[5,2]], coatDark);
-      line([[-5,-3],[-2,-1],[-1,6]],"#9eb3c2",1);
-      frontHead(-2,-8,true,"downLeft");
-      hat(-2,-14.5,14);
+      // Front three-quarter view, independently drawn toward screen-left.
+      poly([[-8,-4],[10,-4],[12,1],[13,9],[10,13],[-14,13],[-13,-1]],coat);
+      oval(-2,-7,10,10,skin);
+      oval(-5.5,-9,2,2,eye);
+      oval(0.5,-9,1.8,2,eye);
+      poly([[-9,-5],[-13,-3],[-9,-1]],skin,"#9d8064");
+      drawHat(-2,-14);
       break;
     }
 
     case "upRight": {
-      boot(-3, 10, 1);
-      boot(7, 10, 1);
-      poly([[-9,-3],[-4,-7],[7,-6],[12,-1],[11,9],[7,12],[-7,12],[-11,8]], coat);
-      poly([[-8,-2],[-12,1],[-10,7],[-7,8],[-5,2]], coatDark);
-      poly([[7,-4],[13,-2],[14,5],[9,8],[6,2]], coatLight);
-      line([[-5,-1],[1,2],[7,-1]],"#9eb3c2",1.1);
-      oval(2,-9,8,8.1,hair,"#493222",1);
-      oval(4,-12,5,4,"#795438",null);
-      hat(2,-14.5,14);
-      line([[-1,-12],[3,-13],[7,-12]],"#e3c88f",0.8);
+      // Back three-quarter view: right ear/shoulder and hat offset are visible.
+      poly([[-10,-4],[8,-4],[13,0],[12,10],[7,13],[-13,13],[-12,1]],coat);
+      oval(2,-7,9.5,10,hair,"#60432f",0.8);
+      oval(3,-5,6.2,5.4,"#805e42");
+      oval(10,-7,1.7,2.2,skin);
+      line([[-2,-2],[3,0],[7,-2]],"#60432f",0.8);
+      drawHat(2,-14);
       break;
     }
 
     case "upLeft": {
-      boot(-7, 10, -1);
-      boot(3, 10, -1);
-      poly([[-12,-1],[-7,-6],[4,-7],[9,-3],[11,8],[7,12],[-7,12],[-11,9]], coat);
-      poly([[-7,-4],[-13,-2],[-14,5],[-9,8],[-6,2]], coatLight);
-      poly([[8,-2],[12,1],[10,7],[7,8],[5,2]], coatDark);
-      line([[-7,-1],[-1,2],[5,-1]],"#9eb3c2",1.1);
-      oval(-2,-9,8,8.1,hair,"#493222",1);
-      oval(-4,-12,5,4,"#795438",null);
-      hat(-2,-14.5,14);
-      line([[-7,-12],[-3,-13],[1,-12]],"#e3c88f",0.8);
+      // Back three-quarter view: left ear/shoulder and hat offset are visible.
+      poly([[-8,-4],[10,-4],[12,1],[13,10],[10,13],[-14,13],[-13,0]],coat);
+      oval(-2,-7,9.5,10,hair,"#60432f",0.8);
+      oval(-3,-5,6.2,5.4,"#805e42");
+      oval(-10,-7,1.7,2.2,skin);
+      line([[-7,-2],[-3,0],[2,-2]],"#60432f",0.8);
+      drawHat(-2,-14);
       break;
+    }
+
+    default: {
+      originalCoat();
+      oval(0,-7,10,10,skin);
+      oval(-3,-9,2,2,eye);
+      oval(4,-9,2,2,eye);
+      drawHat(0,-14);
     }
   }
 
