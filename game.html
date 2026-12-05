@@ -977,7 +977,8 @@ function generateWorld(mapKey) {
   if(mapKey==="sandbox"){
     const theme=MAPS[sandboxWorld];
     mapData={...MAPS.sandbox,base:theme.base,baseDark:theme.baseDark,detail:theme.detail,
-      path:theme.path,pathEdge:theme.pathEdge,enemyFaction:theme.enemyFaction,liquid:theme.liquid};
+      path:theme.path,pathEdge:theme.pathEdge,enemyFaction:theme.enemyFaction,liquid:theme.liquid,
+      structures:MAPS.sandbox.structures.map(st=>({...st,type:sandboxWorld==="veyra"?"alien":sandboxWorld==="emberfall"?"fortress":"shrine"}))};
   } else mapData=MAPS[mapKey];
   playerStart = PLAYER_STARTS[mapKey];
   exitPoint = EXIT_POINTS[mapKey];
@@ -1201,7 +1202,7 @@ function generateWorld(mapKey) {
 function processSandboxInteraction(){
   if(!interactPressed)return;interactPressed=false;
   const pad=sandboxPads.find(item=>distance(player.x,player.y,item.x,item.y)<62);if(!pad)return;
-  if(pad.kind==="world"){sandboxWorld=pad.theme;generateWorld("sandbox");statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+".";return;}
+  if(pad.kind==="world"){const forkEquipped=Boolean(pitchfork&&pitchfork.picked);sandboxWorld=pad.theme;generateWorld("sandbox");if(forkEquipped&&pitchfork)pitchfork.picked=true;statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+".";return;}
   if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";updateHud();return;}
   const faction=sandboxWorld,role=pad.role;
   const offsets=[[0,78],[58,58],[-58,58],[0,125],[90,100],[-90,100]];let spawn=null;
@@ -2050,7 +2051,7 @@ function showTitleScreen() {
       <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
       <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
       <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
-      <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL</span>
+      <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL / SANDBOX</span>
       <span class="key-hint"><kbd>E</kbd> CHARGE</span>
       <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
       <span class="key-hint"><kbd>P</kbd> PAUSE</span>
@@ -2093,8 +2094,7 @@ function pauseGame() {
     <div class="game-title" style="font-size:clamp(32px,6vw,48px)">PAUSED</div>
     <div class="title-rule"></div>
     <p class="menu-description">
-      Your adventure in ${mapData.name} is paused.
-      Recover five crystals, hold E at each beacon, and then reach the portal.
+      ${selectedMap==="sandbox" ? "Your sandbox session is paused. Spawn enemies, test the equipment, or change the world environment." : `Your adventure in ${mapData.name} is paused. Recover five crystals, hold E at each beacon, and then reach the portal.`}
       ${completingPauseLesson ? "Pause lesson complete! Select Resume to continue to the objective lesson." : ""}
     </p>
     <div class="overlay-buttons">
