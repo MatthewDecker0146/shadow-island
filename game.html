@@ -1679,13 +1679,9 @@ function updateHud() {
 }
 
 function updateTaserHud() {
-  if (selectedMap === "emberfall") {
-    const forkLabel = !pitchfork || !pitchfork.picked ? "R FIND FORK" :
-      "R " + (pitchforkCooldown > 0 ? pitchforkCooldown.toFixed(1) + "s" : "FORK READY");
-    taserHud.textContent = "⚡ Q TASER · " + forkLabel + " · E BEACONS";
-  } else {
-    taserHud.textContent = "⚡ Q TASER · E BEACONS";
-  }
+  taserHud.textContent = taserCooldown > 0
+    ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
+    : "⚡ TASER READY";
 }
 
 function showWelcomeScreen() {
