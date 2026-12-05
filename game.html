@@ -753,6 +753,7 @@ let mapData = null;
 let world = null;
 let player = null;
 let enemies = [];
+let watcherLasers = [];
 let pendingEnemies = [];
 let enemySpawnDelay = 0;
 let animals = [];
@@ -937,6 +938,7 @@ function generateWorld(mapKey) {
       x, y,
       health: role === "stalker" ? 2 : role === "warden" ? 3 : 1,
       awakened: role !== "watcher",
+      watcherShotCooldown: 0.8 + index * 0.23,
       smashCooldown: 1.5 + index * 0.35,
       smashWindup: 0,
       smashFlash: 0,
@@ -959,6 +961,7 @@ function generateWorld(mapKey) {
   pendingEnemies = mapKey === "emberfall" ? createdEnemies : [];
   enemySpawnDelay = mapKey === "emberfall" ? 5 : 0;
   enemies = mapKey === "emberfall" ? [] : createdEnemies;
+  watcherLasers = [];
 
   animals = mapData.animals.map((kind, index) => {
     const positions = [
@@ -1138,7 +1141,7 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
   const startX = enemy.x;
   const startY = enemy.y;
   const baseAngle = Math.atan2(targetY - enemy.y, targetX - enemy.x);
-  const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, Math.PI];
+  const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.25, -2.25, 2.75, -2.75, Math.PI];
 
   for (const offset of offsets) {
     const angle = baseAngle + offset;
@@ -1150,6 +1153,15 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
       enemy.y = nextY;
       break;
     }
+  }
+
+  // If every diagonal route is blocked, try sliding along either axis.
+  if (enemy.x === startX && enemy.y === startY) {
+    const step = speed * dt;
+    const slideX = enemy.x + Math.sign(targetX - enemy.x) * step;
+    const slideY = enemy.y + Math.sign(targetY - enemy.y) * step;
+    if (!isBlocked(slideX, enemy.y, enemy.radius)) enemy.x = slideX;
+    else if (!isBlocked(enemy.x, slideY, enemy.radius)) enemy.y = slideY;
   }
 
   // Enemy facings are tracked so the Briar Hound can shift its eyes toward its direction of travel.
@@ -2185,16 +2197,15 @@ function update(dt) {
             statusText.textContent = "The Warden slammed the ground. Get clear of its warning ring!";
           }
         }
-        continue;
       }
-      if (distanceToPlayer < 205 && enemy.smashCooldown <= 0 && enemy.stunTimer <= 0) {
+      if (distanceToPlayer < 205 && enemy.smashCooldown <= 0 && enemy.stunTimer <= 0 && enemy.smashWindup <= 0) {
         enemy.smashWindup = 0.82;
-        continue;
       }
     }
     if (enemy.stunTimer > 0) continue;
 
-    // Cinder Lookouts remain motionless until the player looks directly toward them.
+    // Cinder Lookouts remain stationary; once seen, they fire aimed laser bolts.
+    if (enemy.role === "watcher") {
     if (enemy.role === "watcher" && !enemy.awakened) {
       const facingVectors = {
         up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
@@ -2208,7 +2219,20 @@ function update(dt) {
         Math.max(1, distanceToPlayer);
       if (distanceToPlayer > 680 || lookDot < 0.72) continue;
       enemy.awakened = true;
+      enemy.watcherShotCooldown = 0.35;
       statusText.textContent = "A Cinder Lookout spotted you!";
+    }
+      if (enemy.awakened && distanceToPlayer <= 760) {
+        enemy.watcherShotCooldown = Math.max(0, (enemy.watcherShotCooldown || 0) - dt);
+        if (enemy.watcherShotCooldown <= 0) {
+          const aimX = (player.x - enemy.x) / Math.max(1, distanceToPlayer);
+          const aimY = (player.y - enemy.y) / Math.max(1, distanceToPlayer);
+          watcherLasers.push({ x: enemy.x, y: enemy.y - 8, vx: aimX * 315, vy: aimY * 315,
+            life: 2.5, phase: 0 });
+          enemy.watcherShotCooldown = 2.15;
+        }
+      }
+      continue;
     }
 
     const urgency = distanceToPlayer < 320 ? 1.2 : 1;
@@ -2253,6 +2277,30 @@ function update(dt) {
         finishGame(false);
         return;
       }
+    }
+  }
+
+  // Cinder Lookout laser bolts travel toward the player's position when fired.
+  for (let i = watcherLasers.length - 1; i >= 0; i--) {
+    const bolt = watcherLasers[i];
+    bolt.x += bolt.vx * dt;
+    bolt.y += bolt.vy * dt;
+    bolt.life -= dt;
+    bolt.phase += dt * 18;
+    if (bolt.life <= 0 || bolt.x < 0 || bolt.y < 0 || bolt.x > WORLD_W || bolt.y > WORLD_H ||
+        isBlocked(bolt.x, bolt.y, 3)) {
+      watcherLasers.splice(i, 1);
+      continue;
+    }
+    if (distance(bolt.x, bolt.y, player.x, player.y) < player.radius + 5 && player.invulnerable <= 0) {
+      watcherLasers.splice(i, 1);
+      player.health--;
+      player.invulnerable = 1.45;
+      damageFlash = 0.32;
+      playSfx("damage");
+      updateHud();
+      statusText.textContent = "A Cinder Lookout hit you with a laser!";
+      if (player.health <= 0) { finishGame(false); return; }
     }
   }
 
@@ -3572,6 +3620,31 @@ function drawPitchforkEffect() {
   ctx.restore();
 }
 
+function drawWatcherLasers() {
+  for (const bolt of watcherLasers) {
+    const angle = Math.atan2(bolt.vy, bolt.vx);
+    ctx.save();
+    ctx.translate(bolt.x, bolt.y);
+    ctx.rotate(angle);
+    ctx.shadowColor = "#72ff9a";
+    ctx.shadowBlur = 15;
+    ctx.strokeStyle = "#baffc9";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(8, 0);
+    ctx.stroke();
+    ctx.strokeStyle = "#39ff75";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-3, 0);
+    ctx.lineTo(5, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawTaserEffect() {
   if (!taserEffect) return;
   const alpha = Math.max(0, taserEffect.remaining / taserEffect.duration);
@@ -3826,6 +3899,7 @@ function render() {
   for (const animal of animals) drawAnimal(animal);
   for (const enemy of enemies) drawEnemy(enemy);
   drawTaserEffect();
+  drawWatcherLasers();
   drawPitchforkEffect();
 
   drawPlayer();
