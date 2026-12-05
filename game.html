@@ -1198,7 +1198,8 @@ function isBlocked(x, y, radius) {
     return true;
   }
 
-  if (inLiquid(x, y, radius * 0.6)) return true;
+  // Natural water is shallow and walkable; toxic pools and lava remain blocked.
+  if (mapData.liquid !== "water" && inLiquid(x, y, radius * 0.6)) return true;
 
   for (const obstacle of world.blockers) {
     if (distance(x, y, obstacle.x, obstacle.y) < radius + obstacle.r) {
@@ -1227,31 +1228,6 @@ function movePlayer(dx, dy, dt, speed) {
 
     for (let slide = 0; slide < 4; slide++) {
       if (Math.hypot(remainingX, remainingY) < 0.0001) break;
-
-      // Water and other liquid pools use their curved elliptical edge as a
-      // solid boundary. Project inward movement onto the tangent to slide around it.
-      const liquidHit = liquidContact(
-        player.x + remainingX,
-        player.y + remainingY,
-        player.radius * 0.6,
-        remainingX,
-        remainingY
-      );
-      if (liquidHit) {
-        const intoSurface = remainingX * liquidHit.normalX +
-          remainingY * liquidHit.normalY;
-        if (intoSurface < 0) {
-          remainingX -= liquidHit.normalX * intoSurface;
-          remainingY -= liquidHit.normalY * intoSurface;
-        } else if (liquidHit.penetration > 0) {
-          player.x += liquidHit.normalX * (liquidHit.penetration + 0.03);
-          player.y += liquidHit.normalY * (liquidHit.penetration + 0.03);
-        } else {
-          remainingX = 0;
-          remainingY = 0;
-        }
-        continue;
-      }
 
       // Buildings use a solid rectangular footprint with rounded player
       // contact at the corners. Project motion onto the face to slide along it.
@@ -2451,7 +2427,9 @@ function update(dt) {
   // Keep all eight movement directions so diagonal movement gets its own view.
   if (dx !== 0 || dy !== 0) player.facing = facingFromVector(dx, dy, player.facing || "down");
 
-  const speed = sprintExhausted ? 155 : isSprinting ? 335 : 190;
+  const inWater = mapData.liquid === "water" && inLiquid(player.x, player.y, -2);
+  const baseSpeed = sprintExhausted ? 155 : isSprinting ? 335 : 190;
+  const speed = baseSpeed * (inWater ? 0.72 : 1);
   const beforeMoveX = player.x;
   const beforeMoveY = player.y;
   movePlayer(dx, dy, dt, speed);
@@ -2461,6 +2439,26 @@ function update(dt) {
   const actuallyMoving = Math.hypot(player.x - beforeMoveX, player.y - beforeMoveY) > 0.05;
   player.walkBlend = clamp((player.walkBlend || 0) + (actuallyMoving ? 1 : -1) * dt * 12, 0, 1);
   if (actuallyMoving) player.walkCycle = (player.walkCycle || 0) + dt * (isSprinting ? 13 : 10);
+
+  // Water ripples follow the player's actual movement through shallow pools.
+  if (!player.waterRipples) player.waterRipples = [];
+  player.waterRipples = player.waterRipples.filter(ripple => {
+    ripple.life -= dt;
+    return ripple.life > 0;
+  });
+  player.waterRippleTimer = Math.max(0, (player.waterRippleTimer || 0) - dt);
+  const currentlyInWater = mapData.liquid === "water" && inLiquid(player.x, player.y, -2);
+  if (currentlyInWater && actuallyMoving && player.waterRippleTimer <= 0) {
+    player.waterRipples.push({
+      x: player.x + (Math.random() - 0.5) * 8,
+      y: player.y + 7 + (Math.random() - 0.5) * 5,
+      life: 0.72,
+      maxLife: 0.72,
+      size: 5 + Math.random() * 3
+    });
+    if (player.waterRipples.length > 9) player.waterRipples.shift();
+    player.waterRippleTimer = isSprinting ? 0.16 : 0.28;
+  }
 
   if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
       distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
@@ -3558,6 +3556,42 @@ function drawStaminaWheel() {
   ctx.restore();
 }
 
+function drawWaterEffects() {
+  if (mapData.liquid !== "water" || !player) return;
+  const inWater = inLiquid(player.x, player.y, -2);
+  if (inWater) {
+    // A translucent surface wash across the lower half gives a subtle
+    // partially-submerged look without hiding the farmer.
+    ctx.save();
+    ctx.translate(player.x, player.y + 7);
+    ctx.fillStyle = "#72c7d766";
+    ctx.strokeStyle = "#b8edf055";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const ripple of player.waterRipples || []) {
+    const progress = 1 - ripple.life / ripple.maxLife;
+    ctx.save();
+    ctx.globalAlpha = (1 - progress) * 0.58;
+    ctx.strokeStyle = "#c0edf0";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(
+      ripple.x, ripple.y,
+      ripple.size + progress * 13,
+      2.5 + progress * 4,
+      0, 0, Math.PI * 2
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawPlayer() {
   if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) return;
 
@@ -4257,6 +4291,7 @@ function render() {
   drawPitchforkEffect();
 
   drawPlayer();
+  drawWaterEffects();
   drawStaminaWheel();
 
   // World boundary.
