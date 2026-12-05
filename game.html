@@ -1839,7 +1839,7 @@ function showPitchforkTutorial() {
     <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
   `;
   overlayContent.querySelector("#pitchforkContinue").addEventListener("click", closePitchforkTutorial);
-  statusText.textContent = "Pitchfork collected. Press Q to swing it.";
+  statusText.textContent = "Pitchfork collected. Press R to swing it.";
 }
 
 function closePitchforkTutorial() {
@@ -1848,7 +1848,7 @@ function closePitchforkTutorial() {
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
-  statusText.textContent = "Pitchfork equipped. Press Q to swing at nearby enemies.";
+  statusText.textContent = "Pitchfork equipped. Press R to attack nearby enemies.";
   updateTaserHud();
 }
 
@@ -1883,6 +1883,7 @@ function activatePitchfork() {
     if (forward < 0.25) continue;
     enemy.health = Math.max(0, (enemy.health ?? (enemy.role === "stalker" ? 2 : enemy.role === "warden" ? 3 : 1)) - 1);
     enemy.stunTimer = Math.max(enemy.stunTimer || 0, 0.35);
+    if (enemy.role === "warden") enemy.smashWindup = 0;
     hitCount++;
     if (enemy.health <= 0) { enemies.splice(i, 1); killCount++; }
   }
@@ -1950,6 +1951,7 @@ function activateTaser() {
   // A successful pulse briefly disables one nearby hunter. The Warden resists it longer.
   const stunDuration = target.role === "warden" ? mapData.wardenStun : mapData.taserStun;
   target.stunTimer = Math.max(target.stunTimer || 0, stunDuration);
+  if (target.role === "warden") target.smashWindup = 0;
   taserEffect = {
     x1: player.x, y1: player.y, x2: target.x, y2: target.y,
     remaining: 0.24, duration: 0.24, seed: elapsed * 19 + target.index
@@ -3426,6 +3428,17 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
 
 function drawEnemy(enemy) {
   drawAlien(enemy, (enemy.stunTimer || 0) > 0);
+  const maxHits = enemy.role === "warden" ? 3 : enemy.role === "stalker" ? 2 : 1;
+  const remaining = Math.max(0, Math.min(maxHits, enemy.health ?? maxHits));
+  if (remaining < maxHits) {
+    const pipColor = enemy.role === "warden" ? "#ffd36b" : enemy.role === "stalker" ? "#e58aff" : enemy.role === "flanker" ? "#69baff" : "#ff6575";
+    ctx.save();
+    for (let i = 0; i < maxHits; i++) {
+      ctx.beginPath(); ctx.arc(enemy.x + (i - (maxHits - 1) / 2) * 10, enemy.y - 43, 3, 0, Math.PI * 2);
+      ctx.fillStyle = i < remaining ? pipColor : "#343434"; ctx.fill();
+    }
+    ctx.restore();
+  }
 }
 
 function drawPitchforkEffect() {
