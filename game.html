@@ -771,6 +771,7 @@ let taserEffect = null;
 let pitchfork = null;
 let pitchforkCooldown = 0;
 let pitchforkEffect = null;
+let emberfallKillCount = 0;
 let damageFlash = 0;
 let surgeClock = 0;
 let surgeRemaining = 0;
@@ -918,6 +919,7 @@ function generateWorld(mapKey) {
     : null;
   pitchforkCooldown = 0;
   pitchforkEffect = null;
+  emberfallKillCount = 0;
 
   beacons = BEACON_POSITIONS[mapKey].map(([x, y], index) => ({
     x, y, index, active: false, progress: 0, phase: rng() * Math.PI * 2
@@ -937,7 +939,7 @@ function generateWorld(mapKey) {
     const faction = mapData.enemyFaction || mapKey;
     return {
       x, y,
-      health: role === "watcher" ? 4 : role === "stalker" ? 2 : role === "warden" ? 3 : 1,
+      health: role === "watcher" ? 3 : role === "stalker" ? 2 : role === "warden" ? 3 : 1,
       awakened: role !== "watcher",
       watcherShotCooldown: 0.8 + index * 0.23,
       smashCooldown: 1.5 + index * 0.35,
@@ -1892,6 +1894,38 @@ function closePitchforkTutorial() {
   updateTaserHud();
 }
 
+function spawnEmberfallStalker() {
+  if (selectedMap !== "emberfall" || !player) return false;
+  let spawn = null;
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const x = 80 + Math.random() * (WORLD_W - 160);
+    const y = 80 + Math.random() * (WORLD_H - 160);
+    if (distance(x, y, player.x, player.y) < 900) continue;
+    if (isBlocked(x, y, 18)) continue;
+    if (enemies.some(enemy => distance(x, y, enemy.x, enemy.y) < 145)) continue;
+    spawn = { x, y };
+    break;
+  }
+  if (!spawn) return false;
+  const index = enemies.length + emberfallKillCount;
+  enemies.push({
+    x: spawn.x, y: spawn.y, health: 2, awakened: true,
+    watcherShotCooldown: 1, smashCooldown: 0, smashWindup: 0, smashFlash: 0,
+    radius: 16, speed: 108, phase: Math.random() * Math.PI * 2,
+    facing: "down", walkCycle: Math.random() * Math.PI * 2, walkBlend: 0,
+    index, side: index % 2 === 0 ? 1 : -1, role: "stalker",
+    faction: "emberfall", species: ENEMY_SPECIES.emberfall.stalker
+  });
+  statusText.textContent = "A Blazeshade has emerged in the distance.";
+  return true;
+}
+
+function registerEmberfallKill() {
+  if (selectedMap !== "emberfall") return;
+  emberfallKillCount++;
+  if (emberfallKillCount % 6 === 0) spawnEmberfallStalker();
+}
+
 function activatePitchfork() {
   if (gameState !== "playing" || !pitchfork || !pitchfork.picked) {
     statusText.textContent = "Find the pitchfork in Emberfall first.";
@@ -1925,7 +1959,7 @@ function activatePitchfork() {
     enemy.stunTimer = Math.max(enemy.stunTimer || 0, 0.35);
     if (enemy.role === "warden") enemy.smashWindup = 0;
     hitCount++;
-    if (enemy.health <= 0) { enemies.splice(i, 1); killCount++; }
+    if (enemy.health <= 0) { enemies.splice(i, 1); killCount++; registerEmberfallKill(); }
   }
   playSfx(hitCount ? "pitchfork" : "dry");
   statusText.textContent = killCount ? `Pitchfork defeated ${killCount} enemy${killCount === 1 ? "" : "s"}${hitCount > killCount ? ` and struck ${hitCount - killCount} more` : ""}.` :
@@ -3591,7 +3625,7 @@ function drawEnemy(enemy) {
     ctx.restore();
   }
   drawAlien(enemy, (enemy.stunTimer || 0) > 0);
-  const maxHits = enemy.role === "watcher" ? 4 : enemy.role === "warden" ? 3 : enemy.role === "stalker" ? 2 : 1;
+  const maxHits = enemy.role === "watcher" ? 3 : enemy.role === "warden" ? 3 : enemy.role === "stalker" ? 2 : 1;
   const remaining = Math.max(0, Math.min(maxHits, enemy.health ?? maxHits));
   if (remaining < maxHits) {
     const pipColor = enemy.role === "warden" ? "#ffd36b" : enemy.role === "stalker" ? "#e58aff" : enemy.role === "watcher" ? "#39ff75" : enemy.role === "flanker" ? "#69baff" : "#ff6575";
