@@ -3022,15 +3022,23 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.save(); ctx.shadowColor = "#000000"; ctx.shadowBlur = 14;
+  // Draw a flattened ground shadow that follows each alien's actual silhouette.
+  ctx.save();
+  ctx.translate(2, 13);
+  ctx.scale(1, 0.48);
   if (isFlanker) {
-    // Shadow follows the Flanker's broad, low silhouette.
     polygon([
-      [-29, 13], [-24, 3], [-10, 4], [-2, -2], [11, 3],
-      [25, 9], [30, 15], [17, 22], [3, 24], [-13, 22], [-26, 19]
+      [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
+      [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
     ], "#0008");
+  } else if (isWarden) {
+    polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], "#0008");
+  } else if (isStalker) {
+    polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], "#0008");
   } else {
-    circle(2, 13, isWarden ? 29 : 23, "#0008");
+    polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], "#0008");
   }
+  ctx.restore();
   ctx.restore();
   ctx.save();
   ctx.shadowColor = glow;
