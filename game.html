@@ -905,7 +905,7 @@ function generateWorld(mapKey) {
     x, y, taken: false, phase: rng() * Math.PI * 2
   }));
   pitchfork = mapKey === "emberfall"
-    ? { x: 1380, y: 900, picked: false, phase: rng() * Math.PI * 2 }
+    ? { x: playerStart.x - 105, y: playerStart.y - 75, picked: false, phase: rng() * Math.PI * 2 }
     : null;
   pitchforkCooldown = 0;
   pitchforkEffect = null;
@@ -1050,11 +1050,25 @@ function generateWorld(mapKey) {
     addProp("vent", mapData.plantCount, 9, 18, false);
   }
 
+  // Emberfall begins in a small, clear landing area. Keep props and debris
+  // out of the spawn circle so the player can orient themselves and grab the fork.
+  if (mapKey === "emberfall") {
+    const clearingRadius = 190;
+    world.props = world.props.filter(prop =>
+      distance(prop.x, prop.y, playerStart.x, playerStart.y) > clearingRadius
+    );
+    world.blockers = world.blockers.filter(obstacle =>
+      distance(obstacle.x, obstacle.y, playerStart.x, playerStart.y) > clearingRadius
+    );
+  }
+
   // Ground details are decorative and never block movement.
   for (let i = 0; i < 950; i++) {
     const x = rng() * WORLD_W;
     const y = rng() * WORLD_H;
     if (inLiquid(x, y, 5)) continue;
+    if (mapKey === "emberfall" &&
+        distance(x, y, playerStart.x, playerStart.y) < 190) continue;
 
     world.details.push({
       x, y,
@@ -2330,6 +2344,27 @@ function drawGround() {
   gradient.addColorStop(1, mapData.baseDark);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  if (selectedMap === "emberfall") {
+    // A compact ash-stone landing circle marks the starting area.
+    ctx.save();
+    ctx.fillStyle = "#51443a";
+    ctx.strokeStyle = "#927457";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(playerStart.x, playerStart.y, 190, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#b18a60";
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 11]);
+    ctx.beginPath();
+    ctx.arc(playerStart.x, playerStart.y, 166, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
 
   // Small deterministic ground details give the landscape texture.
   for (const detail of world.details) {
