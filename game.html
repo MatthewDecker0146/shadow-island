@@ -936,7 +936,7 @@ function generateWorld(mapKey) {
     const faction = mapData.enemyFaction || mapKey;
     return {
       x, y,
-      health: role === "stalker" ? 2 : role === "warden" ? 3 : 1,
+      health: role === "stalker" || role === "watcher" ? 2 : role === "warden" ? 3 : 1,
       awakened: role !== "watcher",
       watcherShotCooldown: 0.8 + index * 0.23,
       smashCooldown: 1.5 + index * 0.35,
@@ -2227,7 +2227,7 @@ function update(dt) {
         if (enemy.watcherShotCooldown <= 0) {
           const aimX = (player.x - enemy.x) / Math.max(1, distanceToPlayer);
           const aimY = (player.y - enemy.y) / Math.max(1, distanceToPlayer);
-          watcherLasers.push({ x: enemy.x, y: enemy.y - 8, vx: aimX * 315, vy: aimY * 315,
+          watcherLasers.push({ x: enemy.x, y: enemy.y - 8, vx: aimX * 410, vy: aimY * 410,
             life: 2.5, phase: 0 });
           enemy.watcherShotCooldown = 2.15;
         }
