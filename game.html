@@ -3590,10 +3590,10 @@ function drawEnemy(enemy) {
     ctx.restore();
   }
   drawAlien(enemy, (enemy.stunTimer || 0) > 0);
-  const maxHits = enemy.role === "warden" ? 3 : enemy.role === "stalker" ? 2 : 1;
+  const maxHits = enemy.role === "warden" ? 3 : enemy.role === "stalker" || enemy.role === "watcher" ? 2 : 1;
   const remaining = Math.max(0, Math.min(maxHits, enemy.health ?? maxHits));
-  if (remaining < maxHits) {
-    const pipColor = enemy.role === "warden" ? "#ffd36b" : enemy.role === "stalker" ? "#e58aff" : enemy.role === "flanker" ? "#69baff" : "#ff6575";
+  if (remaining < maxHits || enemy.role === "watcher") {
+    const pipColor = enemy.role === "warden" ? "#ffd36b" : enemy.role === "stalker" ? "#e58aff" : enemy.role === "watcher" ? "#39ff75" : enemy.role === "flanker" ? "#69baff" : "#ff6575";
     ctx.save();
     for (let i = 0; i < maxHits; i++) {
       ctx.beginPath(); ctx.arc(enemy.x + (i - (maxHits - 1) / 2) * 10, enemy.y - 43, 3, 0, Math.PI * 2);
