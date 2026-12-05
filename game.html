@@ -1840,18 +1840,24 @@ function finishGame(won) {
   clearKeys();
   overlay.style.display = "flex";
 
-  const title = won ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : "YOU ESCAPED") : "GAME OVER";
+  const title = won
+    ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : selectedMap === "emberfall" ? "EMBERFALL CLEARED" : "YOU ESCAPED")
+    : "GAME OVER";
   const description = won
     ? (selectedMap === "training"
       ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
       : `You recovered all five crystals, charged all three beacons, and escaped ${mapData.name}. Final time: ${timeHud.textContent}.`)
     : "The Shadow Hunters caught up with you. Try another route and see if you can escape.";
+  const sequelHint = won && selectedMap === "emberfall"
+    ? "The island is quiet now. But a signal is coming from somewhere beyond it."
+    : "";
 
   overlayContent.innerHTML = `
-    <div class="eyebrow">${won ? "MISSION COMPLETE" : "THE ISLAND CLAIMS ANOTHER EXPLORER"}</div>
+    <div class="eyebrow">${won ? (selectedMap === "emberfall" ? "THE END… FOR NOW" : "MISSION COMPLETE") : "THE ISLAND CLAIMS ANOTHER EXPLORER"}</div>
     <div class="game-title" style="font-size:clamp(30px,6vw,49px)">${title}</div>
     <div class="title-rule"></div>
     <p class="menu-description">${description}</p>
+    ${sequelHint ? `<p class="menu-description" style="margin-top:-8px;color:#d7c9a6">${sequelHint}</p>` : ""}
     <div class="overlay-buttons">
       <button class="primary-btn" id="againBtn">${won ? "PLAY AGAIN" : "TRY AGAIN"}</button>
       <button class="secondary-btn" id="chooseMapBtn">CHOOSE WORLD</button>
