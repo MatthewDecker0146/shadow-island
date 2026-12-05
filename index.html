@@ -1082,8 +1082,7 @@ function moveEnemy(enemy, targetX, targetY, dt, speed) {
     }
   }
 
-  // All enemy roles track one of four simple facings. The Briar Hound uses
-  // these values for its own separately drawn front, back, and profile views.
+  // Enemy facings are tracked so the Briar Hound can shift its eyes toward its direction of travel.
   const movedX = enemy.x - startX;
   const movedY = enemy.y - startY;
   if (Math.hypot(movedX, movedY) > 0.02) {
@@ -3001,288 +3000,109 @@ function drawPlayer() {
   ctx.restore();
 }
 function drawBriarHound(enemy, isStunned = false) {
-  const x = enemy.x;
-  const y = enemy.y;
+  // The Briar Hound is a simple floating moss-covered orb. Its only
+  // directional feature is where its red eyes sit on the sphere.
   const facing = enemy.facing || "down";
-  const moving = isStunned ? 0 : (enemy.walkBlend || 0);
-  const gait = enemy.walkCycle || 0;
-  const bob = Math.abs(Math.sin(gait * 2)) * 0.65 * moving +
-    Math.sin(enemy.phase * 1.7) * 0.22;
+  const float = Math.sin(elapsed * 2.7 + enemy.phase) * 2.6;
+  const baseY = enemy.y;
+
+  // Ground shadow stays still while the moss ball gently floats above it.
+  ctx.save();
+  ctx.globalAlpha = 0.28 + (float + 2.6) / 2.6 * 0.035;
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.ellipse(enemy.x + 2, baseY + 13, 17, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   ctx.save();
-  ctx.translate(x, y - bob);
+  ctx.translate(enemy.x, baseY - 5 - float);
 
-  const ink = "#253326";
-  const hide = isStunned ? "#41636a" : "#586f3d";
-  const hideLight = isStunned ? "#6b9293" : "#819954";
-  const hideShade = isStunned ? "#29484f" : "#35492e";
-  const belly = isStunned ? "#719393" : "#a3a071";
-  const bark = isStunned ? "#42616a" : "#59432f";
-  const barkLight = isStunned ? "#789397" : "#866346";
-  const barkDark = "#302c24";
-  const moss = isStunned ? "#6e9b83" : "#91a95b";
-  const leaf = isStunned ? "#8fb7a0" : "#a6bc69";
-  const eye = "#ff1744";
-  const eyeHighlight = "#ffb0b9";
+  const outline = isStunned ? "#34565c" : "#343d3e";
+  const mossDark = isStunned ? "#557b78" : "#526c43";
+  const mossMid = isStunned ? "#79a39a" : "#718b50";
+  const mossLight = isStunned ? "#a2c4b1" : "#9caf69";
+  const red = isStunned ? "#ffffff" : "#ff1744";
+  const redGlow = isStunned ? "#a7f4ff" : "#ff1744";
 
-  function oval(cx, cy, rx, ry, fill, edge = ink, width = 1.4) {
+  function orbCircle(cx, cy, radius, fill, strokeColor = null, lineWidth = 1) {
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.fillStyle = fill;
     ctx.fill();
-    if (edge) {
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = width;
+    if (strokeColor) {
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = lineWidth;
       ctx.stroke();
     }
   }
 
-  function poly(points, fill, edge = ink, width = 1.3) {
-    ctx.beginPath();
-    ctx.moveTo(points[0][0], points[0][1]);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (edge) {
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = width;
-      ctx.lineJoin = "round";
-      ctx.stroke();
-    }
-  }
-
-  function stroke(points, color = ink, width = 2) {
-    ctx.beginPath();
-    ctx.moveTo(points[0][0], points[0][1]);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.stroke();
-  }
-
-  function leg(points, stride = 0, far = false) {
-    const moved = points.map((p, i) => i === points.length - 1
-      ? [p[0] + stride[0], p[1] + stride[1]]
-      : p);
-    stroke(moved, ink, 6.2);
-    stroke(moved, far ? hideShade : hide, 3.9);
-    const foot = moved[moved.length - 1];
-    oval(foot[0], foot[1], 3.4, 2.1, far ? hideShade : hide, ink, 0.85);
-    stroke([[foot[0] + 0.3, foot[1] + 0.4], [foot[0] + 1.8, foot[1] + 1.3]],
-      "#d8d0ae", 0.85);
-  }
-
-  function eyeDot(cx, cy, rx = 2.1, ry = 1.7) {
+  function mossPatch(cx, cy, rx, ry, rotation, fill) {
     ctx.save();
-    ctx.shadowColor = eye;
-    ctx.shadowBlur = 7;
-    oval(cx, cy, rx + 1.25, ry + 1.1, "#281d1c", "#1e211c", 0.8);
-    oval(cx, cy, rx, ry, eye, "#7e2029", 0.6);
-    oval(cx - 0.45, cy - 0.45, 0.55, 0.45, eyeHighlight, null);
+    ctx.translate(cx, cy);
+    ctx.rotate(rotation);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.25, -ry * 0.22, rx * 0.48, ry * 0.38, -0.2, 0, Math.PI * 2);
+    ctx.fillStyle = mossLight;
+    ctx.fill();
     ctx.restore();
   }
 
-  function tailUp() {
-    // Tail behind a hound facing down: it exits the rear of the rump.
-    stroke([[0,-13],[1,-19],[-2,-24],[-3,-28]],barkDark,4);
-    stroke([[0,-13],[1,-19],[-2,-24],[-3,-28]],barkLight,2.3);
-    poly([[-3,-27],[-10,-31],[-6,-24]],leaf,"#435536",0.9);
-    poly([[-2,-25],[4,-32],[3,-24]],moss,"#435536",0.9);
-  }
+  // Soft, rounded grey sphere with a gentle highlight and dark lower edge.
+  const sphere = ctx.createRadialGradient(-7, -9, 2, 0, 1, 20);
+  sphere.addColorStop(0, isStunned ? "#b6d0cc" : "#b6bcba");
+  sphere.addColorStop(0.42, isStunned ? "#859d9b" : "#858d8b");
+  sphere.addColorStop(0.78, isStunned ? "#536d70" : "#596261");
+  sphere.addColorStop(1, isStunned ? "#344b50" : "#3c4545");
 
-  function tailDown() {
-    // Tail behind a hound facing up: it exits the back of the rump.
-    stroke([[0,13],[-1,19],[2,24],[3,28]],barkDark,4);
-    stroke([[0,13],[-1,19],[2,24],[3,28]],barkLight,2.3);
-    poly([[3,27],[10,31],[6,24]],leaf,"#435536",0.9);
-    poly([[2,25],[-4,32],[-3,24]],moss,"#435536",0.9);
-  }
+  ctx.shadowColor = isStunned ? "#a7f4ff" : "#000000";
+  ctx.shadowBlur = isStunned ? 11 : 3;
+  orbCircle(0, 0, 18.5, sphere, outline, 1.5);
+  ctx.shadowBlur = 0;
 
-  function tailLeft() {
-    // Tail behind a hound facing right.
-    stroke([[-13,0],[-20,1],[-25,-2],[-29,-3]],barkDark,4);
-    stroke([[-13,0],[-20,1],[-25,-2],[-29,-3]],barkLight,2.3);
-    poly([[-28,-3],[-33,-10],[-25,-7]],leaf,"#435536",0.9);
-    poly([[-26,-2],[-34,4],[-26,4]],moss,"#435536",0.9);
-  }
+  // A few simple, uneven patches make the orb feel moss-covered, not furry.
+  mossPatch(-8.5, -11.5, 6.5, 3.2, -0.35, mossDark);
+  mossPatch(9.5, -5.5, 4.6, 5.2, 0.55, mossMid);
+  mossPatch(-7.5, 8.5, 5.2, 2.8, 0.2, mossMid);
+  orbCircle(1, -16, 1.45, mossLight);
+  orbCircle(13, 7, 1.2, mossLight);
+  orbCircle(-14, 2, 1.05, mossDark);
 
-  function tailRight() {
-    // Tail behind a hound facing left.
-    stroke([[13,0],[20,-1],[25,2],[29,3]],barkDark,4);
-    stroke([[13,0],[20,-1],[25,2],[29,3]],barkLight,2.3);
-    poly([[28,3],[33,10],[25,7]],leaf,"#435536",0.9);
-    poly([[26,2],[34,-4],[26,-4]],moss,"#435536",0.9);
-  }
-
-  // The shadow remains fixed, so only the creature's legs and body move.
-  oval(0, 12, 19, 5.8, "#0007", null);
-
-  const step = Math.sin(gait) * 2.6 * moving;
-  const reverseStep = -step;
-
-  if (facing === "down") {
-    // Rear legs are behind the narrow torso.
-    tailUp();
-    leg([[-8,-9],[-10,-4],[-10,-1]], [0, step], true);
-    leg([[8,-9],[10,-4],[10,-1]], [0, reverseStep], true);
-
-    // Long, lean torso: length runs front-to-back instead of spreading sideways.
-    oval(0, -1, 11.6, 17.2, hide, ink, 1.6);
-    oval(0, -1, 8.2, 12.5, hideLight, "#455b35", 1);
-    oval(0, 4, 6.3, 7.5, belly, "#64704a", 0.8);
-
-    // Bark plates follow the spine, not the full width of the body.
-    poly([[-7,-12],[-5,-17],[0,-19],[5,-16],[7,-11],[2,-8],[-4,-9]],bark,barkDark,1.1);
-    poly([[-6,-5],[-4,-10],[1,-11],[5,-7],[4,-2],[-2,0]],barkLight,barkDark,1.1);
-    poly([[-5,4],[-3,0],[2,-1],[6,3],[4,8],[-2,9]],bark,barkDark,1.1);
-    stroke([[-3,-13],[0,-15],[3,-13]],"#c09a67",0.9);
-    stroke([[-2,-5],[1,-7],[3,-5]],"#c09a67",0.9);
-
-    // Front legs and narrow chest sit in front of the torso.
-    leg([[-7,5],[-9,10],[-9,15]], [0, reverseStep], false);
-    leg([[7,5],[9,10],[9,15]], [0, step], false);
-    oval(0, 10.2, 8.5, 6.2, hide, ink, 1.2);
-
-    // Front-facing head at the forward end of the body.
-    oval(0, 15.2, 8.2, 7.3, hideLight, ink, 1.4);
-    poly([[-7,12],[-12,5],[-5,8],[-3,13]],hideShade,ink,1.1);
-    poly([[7,12],[12,5],[5,8],[3,13]],hideShade,ink,1.1);
-    poly([[-8,10],[-12,2],[-7,5],[-5,12]],leaf,"#4a6337",0.9);
-    poly([[8,10],[12,2],[7,5],[5,12]],moss,"#4a6337",0.9);
-    oval(0, 19.8, 4.8, 3.8, belly, "#49543a", 0.9);
-    oval(0, 21, 1.5, 1.15, "#29271f", null);
-    eyeDot(-3.7, 15, 1.85, 1.6);
-    eyeDot(3.7, 15, 1.85, 1.6);
-    poly([[-2,21],[0,22],[2,21]],hideShade,null);
-  } else if (facing === "up") {
-    // NORTH: rear three-quarter view. The head sits farther away and slightly
-    // left; the shoulders taper into a broader, nearer rump so the hound reads
-    // as moving away from the camera rather than as a flat overhead oval.
-    tailDown();
-
-    // Far forelegs are shorter and partly hidden beyond the shoulders.
-    leg([[-6,-7],[-9,-12],[-9,-16]], [0, step * 0.55], true);
-    leg([[3,-8],[7,-13],[8,-17]], [0, reverseStep * 0.55], true);
-
-    // The spine runs diagonally back toward the right hip, giving the pose
-    // depth without rotating or flipping the sprite.
-    poly([
-      [-7,-19],[-11,-12],[-12,-2],[-11,8],[-7,16],
-      [-2,21],[5,20],[11,14],[13,5],[12,-5],[8,-14],[2,-20]
-    ], hide, ink, 1.6);
-    poly([
-      [-5,-16],[-8,-9],[-9,0],[-8,9],[-4,15],
-      [2,18],[8,13],[10,5],[9,-5],[6,-13],[1,-17]
-    ], hideLight, "#455b35", 1);
-    poly([
-      [-4,-8],[0,-14],[5,-11],[8,-4],[8,5],
-      [4,13],[0,15],[-4,9],[-6,1]
-    ], hideShade, "#455b35", 0.9);
-
-    // Individual bark plates follow the back toward the rump.
-    poly([[-7,-12],[-4,-18],[1,-19],[5,-15],[4,-10],[-2,-8]],bark,barkDark,1.1);
-    poly([[-6,-3],[-2,-9],[4,-8],[7,-2],[4,3],[-2,2]],barkLight,barkDark,1.1);
-    poly([[-5,7],[-2,2],[4,3],[8,9],[4,14],[-2,13]],bark,barkDark,1.1);
-    stroke([[-4,-12],[-1,-15],[3,-13]],"#c09a67",0.9);
-    stroke([[-3,-2],[1,-5],[4,-2]],"#c09a67",0.9);
-    stroke([[-2,8],[2,6],[5,9]],"#c09a67",0.9);
-
-    // Near hind legs are longer and more visible in the foreground.
-    leg([[-7,5],[-12,11],[-12,19]], [step, 0], false);
-    leg([[7,6],[12,12],[10,20]], [reverseStep, 0], false);
-
-    // Back of the head and small ears sit beyond the shoulders.
-    oval(-2, -16.3, 7.1, 6.1, hideLight, ink, 1.35);
-    poly([[-7,-18],[-11,-25],[-5,-22],[-2,-17]],hideShade,ink,1.0);
-    poly([[2,-19],[5,-26],[8,-20],[5,-16]],hideShade,ink,1.0);
-    poly([[-7,-15],[-10,-21],[-5,-18],[-3,-13]],leaf,"#4a6337",0.9);
-    poly([[3,-16],[8,-21],[8,-15],[5,-12]],moss,"#4a6337",0.9);
-    poly([[-5,-17],[-2,-21],[3,-18],[4,-13],[-1,-11]],bark,barkDark,1.0);
-    stroke([[-4,-16],[-1,-19],[2,-17]],"#c09a67",0.9);
-  } else if (facing === "right") {
-    // Tail goes left, away from the head. Far legs stay below the torso.
-    tailLeft();
-    leg([[-10,5],[-13,11],[-13,17]], [reverseStep,0], true);
-    leg([[7,5],[10,11],[10,17]], [step,0], true);
-
-    oval(-1, 0, 17.2, 11.4, hide, ink, 1.6);
-    oval(-1, 0, 12.5, 8.2, hideLight, "#455b35", 1);
-    oval(-2, 5, 9, 5.4, belly, "#64704a", 0.8);
-    poly([[-13,-6],[-10,-12],[-4,-11],[0,-5],[-6,0],[-13,-1]],bark,barkDark,1.1);
-    poly([[-5,-8],[1,-13],[7,-8],[7,-2],[0,1],[-5,-2]],barkLight,barkDark,1.1);
-    poly([[5,-5],[11,-9],[15,-3],[9,3],[4,1]],bark,barkDark,1.1);
-    stroke([[-9,-7],[-5,-5],[-6,-2]],"#c09a67",0.9);
-    stroke([[1,-8],[5,-6],[5,-3]],"#c09a67",0.9);
-
-    // Near-side legs attach to the lower edge and step beneath the torso.
-    leg([[-8,8],[-10,13],[-10,19]], [step,0], false);
-    leg([[9,8],[12,13],[12,19]], [reverseStep,0], false);
-    oval(10, -2, 9, 8, hide, ink, 1.4);
-    oval(16, -7, 7.4, 6.2, hideLight, ink, 1.3);
-    poly([[12,-12],[8,-20],[15,-16],[19,-10]],leaf,"#4a6337",1.0);
-    poly([[17,-12],[18,-21],[24,-14],[21,-9]],hideShade,ink,1.0);
-    oval(21,-5,5.1,3.4,belly,"#49543a",0.9);
-    oval(24,-6,2.0,1.45,"#29271f",null);
-    eyeDot(16,-8,1.9,1.7);
-    poly([[20,-2],[23,0],[20,2]],hideShade,null);
-  } else {
-    // Left profile is individually drawn; far legs stay below the torso.
-    tailRight();
-    leg([[10,5],[13,11],[13,17]], [step,0], true);
-    leg([[-7,5],[-10,11],[-10,17]], [reverseStep,0], true);
-
-    oval(1, 0, 17.2, 11.4, hide, ink, 1.6);
-    oval(1, 0, 12.5, 8.2, hideLight, "#455b35", 1);
-    oval(2, 5, 9, 5.4, belly, "#64704a", 0.8);
-    poly([[13,-6],[10,-12],[4,-11],[0,-5],[6,0],[13,-1]],bark,barkDark,1.1);
-    poly([[5,-8],[-1,-13],[-7,-8],[-7,-2],[0,1],[5,-2]],barkLight,barkDark,1.1);
-    poly([[-5,-5],[-11,-9],[-15,-3],[-9,3],[-4,1]],bark,barkDark,1.1);
-    stroke([[9,-7],[5,-5],[6,-2]],"#c09a67",0.9);
-    stroke([[-1,-8],[-5,-6],[-5,-3]],"#c09a67",0.9);
-
-    // Near-side legs also step downward, never across the top of the body.
-    leg([[8,8],[10,13],[10,19]], [reverseStep,0], false);
-    leg([[-9,8],[-12,13],[-12,19]], [step,0], false);
-    oval(-10, -2, 9, 8, hide, ink, 1.4);
-    oval(-16, -7, 7.4, 6.2, hideLight, ink, 1.3);
-    poly([[-12,-12],[-8,-20],[-15,-16],[-19,-10]],moss,"#4a6337",1.0);
-    poly([[-17,-12],[-18,-21],[-24,-14],[-21,-9]],hideShade,ink,1.0);
-    oval(-21,-5,5.1,3.4,belly,"#49543a",0.9);
-    oval(-24,-6,2.0,1.45,"#29271f",null);
-    eyeDot(-16,-8,1.9,1.7);
-    poly([[-20,-2],[-23,0],[-20,2]],hideShade,null);
-  }
-
-  // Small surface details help separate hide, bark, and moss at game scale.
-  if (!isStunned) {
-    if (facing === "down" || facing === "up") {
-      oval(-8, -2, 2.1, 1.15, moss, null);
-      oval(7, 4, 2.2, 1.1, leaf, null);
-    } else {
-      oval(-4, 6, 2.2, 1.1, moss, null);
-      oval(7, -2, 2.1, 1.1, leaf, null);
-    }
+  // Two bright red eyes slide around the orb to indicate its facing.
+  const eyeSets = {
+    down: [[-5.2, 5.2], [5.2, 5.2]],
+    up: [[-5.2, -7.2], [5.2, -7.2]],
+    left: [[-10.5, -5.2], [-10.5, 2.2]],
+    right: [[10.5, -5.2], [10.5, 2.2]]
+  };
+  const eyes = eyeSets[facing] || eyeSets.down;
+  for (const [ex, ey] of eyes) {
+    ctx.save();
+    ctx.shadowColor = redGlow;
+    ctx.shadowBlur = 7;
+    orbCircle(ex, ey, 3.6, "#292526", "#252b2b", 0.8);
+    orbCircle(ex, ey, 2.65, red, isStunned ? "#d8ffff" : "#9d182e", 0.55);
+    orbCircle(ex - 0.65, ey - 0.7, 0.72, "#ffe0e4");
+    ctx.restore();
   }
 
   if (isStunned) {
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = "#a7f4ff";
-    ctx.lineWidth = 2.3;
+    ctx.lineWidth = 2.1;
     ctx.beginPath();
-    ctx.arc(0, 0, 29 + Math.sin(elapsed * 18) * 1.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
     ctx.stroke();
-    for (let i = 0; i < 3; i++) {
-      const a = elapsed * 8 + i * Math.PI * 2 / 3;
-      circle(Math.cos(a) * 25, Math.sin(a) * 18 - 5, 2.1, "#eaffff");
-    }
+    orbCircle(-17, -19, 1.8, "#eaffff");
+    orbCircle(18, -16, 1.8, "#eaffff");
+    orbCircle(19, 15, 1.8, "#eaffff");
   }
 
   ctx.restore();
 }
-
 
 function drawEnemy(enemy) {
   const x = enemy.x;
