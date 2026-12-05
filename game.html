@@ -847,9 +847,9 @@ function formatRecordTime(seconds) {
   const whole=Math.max(0,Math.floor(seconds||0));
   return String(Math.floor(whole/60)).padStart(2,"0")+":"+String(whole%60).padStart(2,"0");
 }
-function getSandboxHighScore(theme=sandboxWorld) {
+function getSandboxHighScore() {
   const records=readRecords(RECORD_KEYS.sandbox);
-  return Number(records[theme]||0);
+  return Number(records.overall||0);
 }
 function getBestTime(mapKey) {
   const records=readRecords(RECORD_KEYS.times);
@@ -882,13 +882,13 @@ function saveSandboxMatchScore(outcome) {
   lastSandboxMatchScore=score;
   sandboxMatchStats.saved=true;
   const records=readRecords(RECORD_KEYS.sandbox);
-  const old=Number(records[sandboxMatchStats.world]||0);
-  if(score>old){records[sandboxMatchStats.world]=score;writeRecords(RECORD_KEYS.sandbox,records);}
+  const old=Number(records.overall||0);
+  if(score>old){records.overall=score;writeRecords(RECORD_KEYS.sandbox,records);}
   return score;
 }
 function refreshMenuRecords() {
   const sandboxLine=document.getElementById("sandboxRecord");
-  if(sandboxLine) sandboxLine.textContent="HIGH SCORE · "+getSandboxHighScore(sandboxWorld).toLocaleString()+" · "+MAPS[sandboxWorld].name.toUpperCase();
+  if(sandboxLine) sandboxLine.textContent="HIGH SCORE · "+getSandboxHighScore().toLocaleString();
   for(const key of ["training","verdant","veyra","emberfall"]){
     const node=document.getElementById("record-"+key);
     if(node){const best=getBestTime(key);node.textContent="BEST TIME · "+(best?formatRecordTime(best):"—");}
@@ -1333,7 +1333,7 @@ function confirmSandboxEnemies(){
 function processSandboxInteraction(){
   if(!interactPressed)return;interactPressed=false;
   const pad=sandboxPads.find(item=>distance(player.x,player.y,item.x,item.y)<62);if(!pad)return;
-  if(pad.kind==="world"){const oldEnemies=enemies.map(e=>({...e}));const oldPlayer={x:player.x,y:player.y};const forkEquipped=Boolean(pitchfork&&pitchfork.picked);sandboxWorld=pad.theme;generateWorld("sandbox");player.x=oldPlayer.x;player.y=oldPlayer.y;if(forkEquipped&&pitchfork)pitchfork.picked=true;enemies=oldEnemies;for(const enemy of enemies){enemy.faction=sandboxWorld;enemy.species=ENEMY_SPECIES[sandboxWorld]?.[enemy.role]||(enemy.role==="watcher"?"Lookout":enemy.role);}watcherLasers=[];statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+". Existing enemies kept; appearances updated.";updateHud();startGameMusic();return;}
+  if(pad.kind==="world"){const oldEnemies=enemies.map(e=>({...e}));const oldPlayer={x:player.x,y:player.y};const oldElapsed=elapsed;const forkEquipped=Boolean(pitchfork&&pitchfork.picked);sandboxWorld=pad.theme;generateWorld("sandbox");elapsed=oldElapsed;player.x=oldPlayer.x;player.y=oldPlayer.y;if(forkEquipped&&pitchfork)pitchfork.picked=true;enemies=oldEnemies;for(const enemy of enemies){enemy.faction=sandboxWorld;enemy.species=ENEMY_SPECIES[sandboxWorld]?.[enemy.role]||(enemy.role==="watcher"?"Lookout":enemy.role);}watcherLasers=[];statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+". Existing enemies kept; appearances updated.";updateHud();startGameMusic();return;}
   if(pad.kind==="replenish"){if(sandboxMatchActive)return;if(player.health>=3){statusText.textContent="Health is already full.";return;}player.health=3;playSfx("crystal");updateHud();statusText.textContent="Health replenished.";return;}
   if(sandboxMatchActive&&(pad.kind==="enemy"||pad.kind==="confirm"||pad.kind==="clear")){statusText.textContent="Finish the current match before changing the enemy setup.";return;}
   if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";updateHud();return;}
