@@ -1176,6 +1176,10 @@ function generateWorld(mapKey) {
     {kind:"enemy",role:"watcher",label:"LOOKOUT",x:1190,y:840,color:"#a6d85b"},
     {kind:"clear",label:"CLEAR ENEMIES",x:1390,y:840,color:"#d6d8ca"}
   ]:[];
+  if(mapKey==="sandbox"){
+    world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145));
+    world.blockers=world.blockers.filter(b=>!sandboxPads.some(pad=>distance(b.x,b.y,pad.x,pad.y)<145));
+  }
   camera.x=0;
   camera.y=0;
   elapsed = 0;
@@ -1198,7 +1202,7 @@ function processSandboxInteraction(){
   if(!interactPressed)return;interactPressed=false;
   const pad=sandboxPads.find(item=>distance(player.x,player.y,item.x,item.y)<62);if(!pad)return;
   if(pad.kind==="world"){sandboxWorld=pad.theme;generateWorld("sandbox");statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+".";return;}
-  if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";return;}
+  if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";updateHud();return;}
   const faction=sandboxWorld,role=pad.role;
   const offsets=[[0,78],[58,58],[-58,58],[0,125],[90,100],[-90,100]];let spawn=null;
   for(const [ox,oy] of offsets){const x=pad.x+ox,y=pad.y+oy;
@@ -1213,6 +1217,7 @@ function processSandboxInteraction(){
     phase:Math.random()*Math.PI*2,facing:"down",walkCycle:Math.random()*Math.PI*2,walkBlend:0,index,
     side:index%2===0?1:-1,role,faction,species:ENEMY_SPECIES[faction]?.[role]||(role==="watcher"?"Lookout":role)});
   statusText.textContent=MAPS[faction].name+" "+pad.label.toLowerCase()+" spawned.";
+  updateHud();
 }
 function drawSandboxPads(){
   for(const pad of sandboxPads){
@@ -1942,6 +1947,12 @@ function startGame() {
 
 function updateHud() {
   healthHud.textContent = "♥ ".repeat(player.health) || "0";
+  if(selectedMap==="sandbox"){
+    crystalHud.textContent="ENEMIES · "+enemies.length;
+    beaconHud.textContent="WORLD · "+sandboxWorld.toUpperCase();
+    stageHud.textContent="FREE PLAY";
+    updateTaserHud();return;
+  }
   const crystalCount = crystals.filter(crystal => crystal.taken).length;
   const beaconCount = beacons.filter(beacon => beacon.active).length;
   crystalHud.textContent = "◇ " + crystalCount + " / 5";
@@ -2052,6 +2063,7 @@ function showTitleScreen() {
     });
   });
 
+  overlayContent.querySelector("#playBtn").textContent = selectedMap==="training"?"START TUTORIAL":selectedMap==="sandbox"?"ENTER SANDBOX":"ENTER THE WORLD";
   overlayContent.querySelector("#playBtn").addEventListener("click", startGame);
   statusText.textContent = "Choose a world to begin your adventure.";
 }
@@ -2242,7 +2254,7 @@ function registerEmberfallKill() {
 
 function activatePitchfork() {
   if (gameState !== "playing" || !pitchfork || !pitchfork.picked) {
-    statusText.textContent = "Find the pitchfork in Emberfall first.";
+    statusText.textContent = selectedMap==="sandbox" ? "Pick up the pitchfork beside the spawn controls first." : "Find the pitchfork in Emberfall first.";
     return;
   }
   if (pitchforkCooldown > 0) {
@@ -4385,7 +4397,7 @@ function drawMinimap() {
     drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
       role, colors[role], role === "warden" ? 4 : role === "watcher" ? 4.2 : 3);
   }
-  drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
+  if(selectedMap!=="sandbox") drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
     "portal", colors.portal, 3.2);
   const playerAngle = facingArrowAngle(player.facing || "down");
   drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
