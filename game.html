@@ -497,7 +497,7 @@ kbd {
       &nbsp; WASD or Arrow Keys: Move
       &nbsp; · &nbsp; Space: Dash
       &nbsp; · &nbsp; E: Charge Beacons
-      &nbsp; · &nbsp; Q: Arc Taser
+      &nbsp; · &nbsp; Q: Special Weapon (Arc Taser / Pitchfork)
       &nbsp; · &nbsp; F: Exit Fullscreen
       &nbsp; · &nbsp; P: Pause
       <br>
@@ -758,6 +758,9 @@ let sprintTime = 0;
 let sprintCooldown = 0;
 let taserCooldown = 0;
 let taserEffect = null;
+let pitchfork = null;
+let pitchforkCooldown = 0;
+let pitchforkEffect = null;
 let damageFlash = 0;
 let surgeClock = 0;
 let surgeRemaining = 0;
@@ -900,6 +903,11 @@ function generateWorld(mapKey) {
   crystals = mapData.crystals.map(([x, y]) => ({
     x, y, taken: false, phase: rng() * Math.PI * 2
   }));
+  pitchfork = mapKey === "emberfall"
+    ? { x: 1380, y: 900, picked: false, phase: rng() * Math.PI * 2 }
+    : null;
+  pitchforkCooldown = 0;
+  pitchforkEffect = null;
 
   beacons = BEACON_POSITIONS[mapKey].map(([x, y], index) => ({
     x, y, index, active: false, progress: 0, phase: rng() * Math.PI * 2
@@ -958,7 +966,8 @@ function generateWorld(mapKey) {
     ...crystals,
     ...beacons,
     ...enemies.map(enemy => ({ x: enemy.x, y: enemy.y })),
-    ...animals.map(animal => ({ x: animal.x, y: animal.y }))
+    ...animals.map(animal => ({ x: animal.x, y: animal.y })),
+    ...(pitchfork ? [{ x: pitchfork.x, y: pitchfork.y }] : [])
   ];
 
   // Ancient buildings and alien structures have solid stone supports.
@@ -1624,9 +1633,14 @@ function updateHud() {
 }
 
 function updateTaserHud() {
-  taserHud.textContent = taserCooldown > 0
-    ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
-    : "⚡ TASER READY";
+  if (selectedMap === "emberfall") {
+    taserHud.textContent = !pitchfork || !pitchfork.picked ? "⚒ FIND PITCHFORK" :
+      pitchforkCooldown > 0 ? "⚒ PITCHFORK " + pitchforkCooldown.toFixed(1) + "s" : "⚒ PITCHFORK READY";
+  } else {
+    taserHud.textContent = taserCooldown > 0
+      ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
+      : "⚡ TASER READY";
+  }
 }
 
 function showWelcomeScreen() {
@@ -1702,7 +1716,7 @@ function showTitleScreen() {
     <div class="how-to">
       <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
       <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
-      <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
+      <span class="key-hint"><kbd>Q</kbd> SPECIAL WEAPON</span>
       <span class="key-hint"><kbd>E</kbd> CHARGE</span>
       <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
       <span class="key-hint"><kbd>P</kbd> PAUSE</span>
@@ -1804,6 +1818,72 @@ function finishGame(won) {
 
 /* ------------------------- Controls ------------------------- */
 
+function showPitchforkTutorial() {
+  gameState = "pitchforkTutorial";
+  clearKeys();
+  overlay.style.display = "flex";
+  overlayContent.innerHTML = `
+    <div class="eyebrow">EQUIPMENT FOUND</div>
+    <div class="game-title" style="font-size:clamp(30px,6vw,48px)">PITCHFORK</div>
+    <div class="title-rule"></div>
+    <p class="menu-description">Press <strong>Q</strong> to swing in the direction you are facing. It briefly stuns nearby enemies. There is a short cooldown between swings.</p>
+    <div class="creator">PRESS RETURN TO SKIP THE TUTORIAL</div>
+    <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
+  `;
+  overlayContent.querySelector("#pitchforkContinue").addEventListener("click", closePitchforkTutorial);
+  statusText.textContent = "Pitchfork collected. Press Q to swing it.";
+}
+
+function closePitchforkTutorial() {
+  if (gameState !== "pitchforkTutorial") return;
+  gameState = "playing";
+  overlay.style.display = "none";
+  clearKeys();
+  lastFrame = performance.now();
+  statusText.textContent = "Pitchfork equipped. Press Q to swing at nearby enemies.";
+  updateTaserHud();
+}
+
+function activatePitchfork() {
+  if (gameState !== "playing" || !pitchfork || !pitchfork.picked) {
+    statusText.textContent = "Find the pitchfork in Emberfall first.";
+    return;
+  }
+  if (pitchforkCooldown > 0) {
+    statusText.textContent = "Pitchfork ready in " + pitchforkCooldown.toFixed(1) + "s";
+    return;
+  }
+  const vectors = {
+    up:[0,-1], upRight:[Math.SQRT1_2,-Math.SQRT1_2], right:[1,0],
+    downRight:[Math.SQRT1_2,Math.SQRT1_2], down:[0,1],
+    downLeft:[-Math.SQRT1_2,Math.SQRT1_2], left:[-1,0],
+    upLeft:[-Math.SQRT1_2,-Math.SQRT1_2]
+  };
+  const [fx, fy] = vectors[player.facing || "down"] || vectors.down;
+  const angle = Math.atan2(fy, fx);
+  pitchforkEffect = { x:player.x, y:player.y, angle, remaining:0.22, duration:0.22 };
+  pitchforkCooldown = 1.15;
+  let hitCount = 0;
+  for (const enemy of enemies) {
+    const ex = enemy.x - player.x;
+    const ey = enemy.y - player.y;
+    const d = Math.hypot(ex, ey);
+    if (d > 92 || d < 0.1) continue;
+    const forward = (ex * fx + ey * fy) / d;
+    if (forward < 0.35) continue;
+    enemy.stunTimer = Math.max(enemy.stunTimer || 0, 0.9);
+    const push = 24;
+    const nx = enemy.x + fx * push;
+    const ny = enemy.y + fy * push;
+    if (!isBlocked(nx, enemy.y, enemy.radius)) enemy.x = nx;
+    if (!isBlocked(enemy.x, ny, enemy.radius)) enemy.y = ny;
+    hitCount++;
+  }
+  playSfx(hitCount ? "damage" : "dry");
+  statusText.textContent = hitCount ? "Pitchfork connected!" : "The pitchfork swing missed."; 
+  updateTaserHud();
+}
+
 function keyToDirection(key) {
   const k = key.toLowerCase();
   if (k === "w" || key === "ArrowUp") return "up";
@@ -1837,6 +1917,10 @@ function activateSprint() {
 
 function activateTaser() {
   if (gameState !== "playing") return;
+  if (selectedMap === "emberfall") {
+    activatePitchfork();
+    return;
+  }
   if (taserCooldown > 0) {
     statusText.textContent = "Arc Taser recharging: " + taserCooldown.toFixed(1) + "s";
     return;
@@ -1883,6 +1967,12 @@ window.addEventListener("keydown", event => {
   if (event.key.toLowerCase() === "e" && gameState === "playing") {
     event.preventDefault();
     interactHeld = true;
+  }
+
+  if (gameState === "pitchforkTutorial" && (event.key === "Enter" || event.code === "Enter")) {
+    event.preventDefault();
+    closePitchforkTutorial();
+    return;
   }
 
   if (event.key.toLowerCase() === "q" && !event.repeat) {
@@ -1980,6 +2070,11 @@ function update(dt) {
   sprintTime = Math.max(0, sprintTime - dt);
   sprintCooldown = Math.max(0, sprintCooldown - dt);
   taserCooldown = Math.max(0, taserCooldown - dt);
+  pitchforkCooldown = Math.max(0, pitchforkCooldown - dt);
+  if (pitchforkEffect) {
+    pitchforkEffect.remaining -= dt;
+    if (pitchforkEffect.remaining <= 0) pitchforkEffect = null;
+  }
   updateTaserHud();
   if (taserEffect) {
     taserEffect.remaining -= dt;
@@ -2104,6 +2199,15 @@ function update(dt) {
       animal.dx *= -1;
       animal.dy *= -1;
     }
+  }
+
+  // The Emberfall pitchfork is a one-time pickup; collecting it opens a brief tutorial.
+  if (pitchfork && !pitchfork.picked && distance(player.x, player.y, pitchfork.x, pitchfork.y) < 42) {
+    pitchfork.picked = true;
+    playSfx("beacon");
+    updateTaserHud();
+    showPitchforkTutorial();
+    return;
   }
 
   // Collect the five crystals.
@@ -2639,6 +2743,27 @@ function drawProps() {
 
 /* ------------------------- Beacons, crystals, and exit ------------------------- */
 
+function drawPitchforkPickup() {
+  if (!pitchfork || pitchfork.picked) return;
+  const bob = Math.sin(elapsed * 3.2 + pitchfork.phase) * 4;
+  ctx.save();
+  ctx.translate(pitchfork.x, pitchfork.y + bob);
+  ctx.shadowColor = "#ffd58a";
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = "#0007";
+  ctx.beginPath(); ctx.ellipse(2, 17, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#d6b27a"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(3, -20); ctx.stroke();
+  ctx.strokeStyle = "#e4e5d8"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(3, -20); ctx.lineTo(-9, -34);
+  ctx.moveTo(3, -20); ctx.lineTo(3, -39);
+  ctx.moveTo(3, -20); ctx.lineTo(15, -34); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#fff0c8"; ctx.font = "900 12px system-ui";
+  ctx.textAlign = "center"; ctx.fillText("PITCHFORK", 3, 34);
+  ctx.restore();
+}
+
 function drawBeacons() {
   const palettes = {
     verdant: { inactive:"#6f8050", active:"#3f9b64", edge:"#c4d68b", glow:"#a8ed80", core:"#e7ffc1", ring:"#9bd477" },
@@ -3110,6 +3235,23 @@ function drawPlayer() {
     }
   }
 
+  if (selectedMap === "emberfall" && pitchfork && pitchfork.picked) {
+    // Small carried pitchfork, kept simple so it reads clearly beside the farmer.
+    ctx.save();
+    ctx.translate(13, 1);
+    ctx.rotate(-0.42);
+    ctx.strokeStyle = "#8d7657";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(2, -18); ctx.stroke();
+    ctx.strokeStyle = "#c7c8bd";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(2, -18); ctx.lineTo(-5, -25);
+    ctx.moveTo(2, -18); ctx.lineTo(2, -28);
+    ctx.moveTo(2, -18); ctx.lineTo(9, -25);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -3247,6 +3389,24 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
 
 function drawEnemy(enemy) {
   drawAlien(enemy, (enemy.stunTimer || 0) > 0);
+}
+
+function drawPitchforkEffect() {
+  if (!pitchforkEffect) return;
+  const alpha = Math.max(0, pitchforkEffect.remaining / pitchforkEffect.duration);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(pitchforkEffect.x, pitchforkEffect.y);
+  ctx.rotate(pitchforkEffect.angle);
+  ctx.strokeStyle = "#ffe0a0";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.shadowColor = "#ff9d55";
+  ctx.shadowBlur = 17;
+  ctx.beginPath(); ctx.arc(0, 0, 72, -0.78, 0.78); ctx.stroke();
+  ctx.strokeStyle = "#fff4d2"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 66, -0.72, 0.72); ctx.stroke();
+  ctx.restore();
 }
 
 function drawTaserEffect() {
@@ -3489,11 +3649,13 @@ function render() {
   for (const crystal of crystals) drawCrystal(crystal);
 
   drawBeacons();
+  if (pitchfork && !pitchfork.picked) drawPitchforkPickup();
   drawExit();
 
   for (const animal of animals) drawAnimal(animal);
   for (const enemy of enemies) drawEnemy(enemy);
   drawTaserEffect();
+  drawPitchforkEffect();
 
   drawPlayer();
 
