@@ -1519,11 +1519,9 @@ function musicScheduler() {
   let safety = 0;
   while (musicNextTime < horizon && safety++ < 24) {
     const pattern = MUSIC_PATTERNS[musicMode];
-    const allCrystals = pattern.style !== "tutorial" &&
-      crystals.length > 0 && crystals.every(crystal => crystal.taken);
-    const bpm = allCrystals ? pattern.brightBpm : pattern.baseBpm;
     scheduleMusicStep(musicStep, musicNextTime);
-    musicNextTime += 60 / bpm / 4;
+    // Tempo stays fixed; progression comes from arrangement and instrumentation.
+    musicNextTime += 60 / pattern.baseBpm / 4;
     musicStep++;
   }
 }
