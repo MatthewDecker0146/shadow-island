@@ -3034,16 +3034,20 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
       [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
       [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
     ], body, edge);
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 3;
+    // Keep the runner's legs clean and readable: two simple, solid side legs.
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 7;
     ctx.lineCap = "round";
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(-13, 3); ctx.lineTo(-24, side * 12);
-      ctx.moveTo(0, 5); ctx.lineTo(-3, side * 15);
-      ctx.moveTo(13, 3); ctx.lineTo(25, side * 12);
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    ctx.moveTo(-12, 4); ctx.lineTo(-23, 13);
+    ctx.moveTo(13, 4); ctx.lineTo(24, 13);
+    ctx.stroke();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12, 4); ctx.lineTo(-23, 13);
+    ctx.moveTo(13, 4); ctx.lineTo(24, 13);
+    ctx.stroke();
     if (enemy.faction === "verdant") {
       polygon([[-12,-8],[-18,-22],[-5,-13]], palette.detail, edge);
       polygon([[0,-10],[-1,-26],[8,-12]], "#76994a", edge);
@@ -3053,8 +3057,7 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
       polygon([[-13,-8],[-17,-27],[-4,-11]], palette.detail, edge);
       polygon([[0,-11],[2,-31],[10,-10]], "#8659c5", edge);
       polygon([[12,-8],[25,-25],[20,-4]], "#8659c5", edge);
-      circle(-20, 2, 3, palette.accent);
-      circle(22, 1, 3, palette.accent);
+
     } else {
       polygon([[-13,-8],[-19,-24],[-4,-12]], "#a94b32", edge);
       polygon([[0,-11],[1,-30],[10,-10]], "#ed713c", edge);
@@ -3068,7 +3071,7 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
     circle(-7, -2, 3.2, eye);
     circle(8, -2, 3.2, eye);
     ctx.restore();
-    circle(25, 0, 2, glow);
+
   } else {
     if (isWarden) {
       polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], body, edge);
@@ -3085,14 +3088,14 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
         polygon([[11,-15],[18,-27],[6,-21]], palette.detail, edge);
       } else if (enemy.faction === "veyra") {
         polygon([[0,-24],[-5,-35],[5,-35]], palette.detail, edge);
-        circle(0,-18,2.5,palette.accent);
+  
       } else {
         polygon([[-8,-17],[-12,-32],[0,-22]], palette.detail, edge);
         polygon([[8,-17],[14,-32],[1,-22]], palette.detail, edge);
       }
     }
     if (enemy.faction === "veyra") {
-      circle(-15,3,2.3,palette.accent); circle(15,3,2.3,palette.accent);
+
       ctx.strokeStyle = palette.accent; ctx.lineWidth = 1.7;
       ctx.beginPath(); ctx.arc(0,-2,isWarden?19:12,Math.PI,Math.PI*2); ctx.stroke();
     } else if (enemy.faction === "emberfall") {
@@ -3101,7 +3104,7 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
       ctx.strokeStyle = palette.accent; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-8,12); ctx.lineTo(0,16); ctx.lineTo(8,12); ctx.stroke();
     } else {
-      circle(-17,-2,2.4,palette.accent); circle(17,-2,2.4,palette.accent);
+
     }
     ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 16;
     circle(-7,-5,isWarden?4.5:4,eye);
