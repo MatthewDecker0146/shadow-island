@@ -3144,15 +3144,24 @@ function drawBriarHound(enemy, isStunned = false) {
   }
   ctx.restore();
 
-  // The red eyes have a soft halo only; no bright white dot or plastic lens.
+  // Larger, clearly visible red eyes with a soft, atmospheric glow.
+  // Keep the eye surface solid and matte: no white pinpoint or glossy lens.
   for (const [ex,ey] of view.eyes) {
     ctx.save();
-    ctx.globalAlpha = 0.32;
+    ctx.globalAlpha = 0.48;
     ctx.shadowColor = eyeColor;
-    ctx.shadowBlur = 8;
-    disk(ex,ey,3.2,3.2,eyeColor);
+    ctx.shadowBlur = 15;
+    disk(ex,ey,4.4,4.4,eyeColor);
     ctx.restore();
-    disk(ex,ey,2.35,2.35,eyeColor);
+
+    ctx.save();
+    ctx.globalAlpha = 0.82;
+    ctx.shadowColor = eyeColor;
+    ctx.shadowBlur = 6;
+    disk(ex,ey,3.55,3.55,eyeColor);
+    ctx.restore();
+
+    disk(ex,ey,3.0,3.0,eyeColor);
   }
 
   if (isStunned) {
