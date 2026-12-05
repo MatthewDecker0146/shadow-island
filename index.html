@@ -2999,154 +2999,125 @@ function drawPlayer() {
   ctx.restore();
   ctx.restore();
 }
-function drawAlien(enemy, isStunned = false) {
-  const faction = ["verdant","veyra","emberfall"].includes(enemy.faction) ? enemy.faction : "verdant";
-  const role = ["hunter","flanker","stalker","warden"].includes(enemy.role) ? enemy.role : "hunter";
-  const facing = ["up","down","left","right"].includes(enemy.facing) ? enemy.facing : "down";
-  const sideView = facing === "left" || facing === "right";
-  const bob = Math.sin(elapsed * 2.7 + (enemy.phase || 0)) * 2.2;
-  const size = role === "warden" ? 1.28 : role === "stalker" ? 0.94 : 1;
-
-  // Keep the original role-to-minimap eye colours.
-  const eyeColors = { hunter:"#ff1744", flanker:"#168bff", stalker:"#ff36d7", warden:"#ff8c00" };
-  const eyeColor = eyeColors[role]; // Eye color never changes, even while stunned.
-
-  // Original glow-stick palette language, with one bright colour family per world.
+function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
+  const x = enemy.x;
+  const y = enemy.y + Math.sin(enemy.phase) * 3;
+  const isFlanker = enemy.role === "flanker";
+  const isStalker = enemy.role === "stalker";
+  const isWarden = enemy.role === "warden";
+  const scale = isWarden ? 1.5 : isStalker ? 0.78 : isFlanker ? 0.92 : 1;
   const palettes = {
-    verdant: { fill:"#1b3624", core:"#285d34", glow:"#59ff69", edge:"#8cff8b", accent:"#c7ff8b", extra:"#3bdc69" },
-    veyra: { fill:"#25143f", core:"#54258c", glow:"#bf66ff", edge:"#e0a4ff", accent:"#8df4ff", extra:"#8c59ed" },
-    emberfall: { fill:"#25191d", core:"#64271f", glow:"#ff673c", edge:"#ff9a50", accent:"#ffd36a", extra:"#e4472f" }
+    verdant: { body:"#1b3020", edge:"#78ff79", accent:"#c4ff8e", glow:"#60ff68", eye:"#ffffff", detail:"#4ba34b" },
+    veyra: { body:"#25163b", edge:"#d18cff", accent:"#edc5ff", glow:"#bd62ff", eye:"#ffffff", detail:"#8d55d1" },
+    emberfall: { body:"#301b18", edge:"#ff845b", accent:"#ffd078", glow:"#ff633f", eye:"#ffffff", detail:"#c84f32" }
   };
-  const p = palettes[faction];
-  const fill = isStunned ? "#1e4c55" : p.fill;
-  const core = isStunned ? "#397b80" : p.core;
-  const glow = isStunned ? "#91ffff" : p.glow;
-  const edge = isStunned ? "#c5ffff" : p.edge;
-  const accent = isStunned ? "#eaffff" : p.accent;
-  const extra = isStunned ? "#69cfd0" : p.extra;
+  const palette = palettes[enemy.faction] || palettes.verdant;
+  const glow = isStunned ? "#78eaff" : palette.glow;
+  const eyeColors = { hunter:"#ff1744", flanker:"#168bff", stalker:"#ff36d7", warden:"#ff8c00" };
+  const eye = eyeColors[enemy.role] || "#ff1744";
+  const body = isStunned ? "#235363" : palette.body;
+  const edge = isStunned ? "#a9f5ff" : palette.edge;
 
-  // Soft ground shadow, like the original floating glow-stick creatures.
   ctx.save();
-  ctx.globalAlpha = 0.35;
-  ctx.filter = "blur(3px)";
-  ctx.fillStyle = "#000000";
-  ctx.beginPath();
-  ctx.ellipse(enemy.x+2,enemy.y+15,role==="warden"?29:22,role==="warden"?7.5:5.8,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.filter = "none";
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.save(); ctx.shadowColor = "#000000"; ctx.shadowBlur = 14;
+  circle(2, 13, isWarden ? 29 : isFlanker ? 18 : 23, "#0008");
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = isWarden ? 29 : isFlanker ? 25 : 23;
+
+  if (isFlanker) {
+    // Flankers are low, wide, many-legged runners—not upright copies of Hunters.
+    polygon([
+      [-29, 0], [-22, -10], [-10, -9], [-2, -15], [11, -10],
+      [25, -4], [30, 2], [17, 9], [3, 11], [-13, 9], [-26, 6]
+    ], body, edge);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-13, 3); ctx.lineTo(-24, side * 12);
+      ctx.moveTo(0, 5); ctx.lineTo(-3, side * 15);
+      ctx.moveTo(13, 3); ctx.lineTo(25, side * 12);
+      ctx.stroke();
+    }
+    if (enemy.faction === "verdant") {
+      polygon([[-12,-8],[-18,-22],[-5,-13]], palette.detail, edge);
+      polygon([[0,-10],[-1,-26],[8,-12]], "#76994a", edge);
+      polygon([[10,-8],[20,-22],[19,-5]], "#76994a", edge);
+      polygon([[24,-2],[36,-10],[30,4]], palette.detail, edge);
+    } else if (enemy.faction === "veyra") {
+      polygon([[-13,-8],[-17,-27],[-4,-11]], palette.detail, edge);
+      polygon([[0,-11],[2,-31],[10,-10]], "#8659c5", edge);
+      polygon([[12,-8],[25,-25],[20,-4]], "#8659c5", edge);
+      circle(-20, 2, 3, palette.accent);
+      circle(22, 1, 3, palette.accent);
+    } else {
+      polygon([[-13,-8],[-19,-24],[-4,-12]], "#a94b32", edge);
+      polygon([[0,-11],[1,-30],[10,-10]], "#ed713c", edge);
+      polygon([[12,-8],[27,-21],[20,-4]], "#ed713c", edge);
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-20,-3); ctx.lineTo(-30,-13);
+      ctx.moveTo(21,-3); ctx.lineTo(32,-12); ctx.stroke();
+    }
+    ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 16;
+    circle(-7, -2, 3.2, eye);
+    circle(8, -2, 3.2, eye);
+    ctx.restore();
+    circle(25, 0, 2, glow);
+  } else {
+    if (isWarden) {
+      polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], body, edge);
+      polygon([[-18,-15],[-29,-32],[-9,-25]], palette.detail, edge);
+      polygon([[18,-15],[29,-32],[9,-25]], palette.detail, edge);
+    } else if (isStalker) {
+      polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], body, edge);
+      polygon([[-11,-18],[-18,-33],[-4,-25]], palette.detail, edge);
+      polygon([[11,-18],[18,-33],[4,-25]], palette.detail, edge);
+    } else {
+      polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], body, edge);
+      if (enemy.faction === "verdant") {
+        polygon([[-12,-15],[-19,-27],[-6,-21]], palette.detail, edge);
+        polygon([[11,-15],[18,-27],[6,-21]], palette.detail, edge);
+      } else if (enemy.faction === "veyra") {
+        polygon([[0,-24],[-5,-35],[5,-35]], palette.detail, edge);
+        circle(0,-18,2.5,palette.accent);
+      } else {
+        polygon([[-8,-17],[-12,-32],[0,-22]], palette.detail, edge);
+        polygon([[8,-17],[14,-32],[1,-22]], palette.detail, edge);
+      }
+    }
+    if (enemy.faction === "veyra") {
+      circle(-15,3,2.3,palette.accent); circle(15,3,2.3,palette.accent);
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.arc(0,-2,isWarden?19:12,Math.PI,Math.PI*2); ctx.stroke();
+    } else if (enemy.faction === "emberfall") {
+      polygon([[-18,2],[-25,-3],[-20,8]],palette.detail,edge);
+      polygon([[18,2],[25,-3],[20,8]],palette.detail,edge);
+      ctx.strokeStyle = palette.accent; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-8,12); ctx.lineTo(0,16); ctx.lineTo(8,12); ctx.stroke();
+    } else {
+      circle(-17,-2,2.4,palette.accent); circle(17,-2,2.4,palette.accent);
+    }
+    ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 16;
+    circle(-7,-5,isWarden?4.5:4,eye);
+    circle(7,-5,isWarden?4.5:4,eye);
+    ctx.restore();
+  }
   ctx.restore();
 
-  ctx.save();
-  ctx.translate(enemy.x,enemy.y-4-bob);
-  ctx.scale(size*(sideView?1.05:1),size*(sideView?0.96:1));
-
-  function shape(points,color=fill,outline=edge,width=2) {
-    ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
-    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
-    ctx.closePath();
-    ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=14;ctx.fillStyle=color;ctx.fill();ctx.restore();
-    ctx.strokeStyle=outline;ctx.lineWidth=width;ctx.lineJoin="round";ctx.stroke();
-  }
-  function oval(x,y,rx,ry,color=fill,outline=edge,width=2) {
-    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
-    ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=14;ctx.fillStyle=color;ctx.fill();ctx.restore();
-    if(outline){ctx.strokeStyle=outline;ctx.lineWidth=width;ctx.stroke();}
-  }
-  function tube(points,color=accent,width=4) {
-    ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
-    ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=11;ctx.lineWidth=width+3;
-    ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
-    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
-    ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=width;ctx.stroke();ctx.restore();
-  }
-  function eye(x,y,r=3.5) {
-    ctx.save();ctx.globalAlpha=0.6;ctx.shadowColor=eyeColor;ctx.shadowBlur=12;
-    ctx.fillStyle=eyeColor;ctx.beginPath();ctx.arc(x,y,r+1.6,0,Math.PI*2);ctx.fill();ctx.restore();
-    ctx.fillStyle=eyeColor;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-  }
-  function faceEyes(r=role==="warden"?4:3.5) {
-    if(facing==="down"){eye(-4.8,2.5,r);eye(4.8,2.5,r);}
-    else if(facing==="left")eye(-10.5,-1,r);
-    else if(facing==="right")eye(10.5,-1,r);
-    // Facing up shows the back; no eyes are visible.
-  }
-
-  // SOLID CORES: every creature keeps the glow-stick outline but has a filled body.
-  if(role==="hunter"){
-    // Rounded central body is filled, not a thin wireframe.
-    shape([[-17,10],[-21,-5],[-14,-18],[-3,-24],[9,-21],[19,-11],[22,2],[15,14],[5,19],[-5,17]],core,edge,2.3);
-    if(faction==="verdant"){
-      shape([[-9,-12],[-4,-18],[3,-15],[5,-8],[-2,-5]],p.extra,accent,1.3);
-      tube([[-15,8],[-19,13]],accent,3);tube([[13,8],[18,12]],accent,3);
-    } else if(faction==="veyra"){
-      shape([[-18,-7],[-25,-14],[-22,-2]],p.extra,edge,1.4);
-      shape([[18,-7],[25,-14],[22,-2]],p.extra,edge,1.4);
-      oval(0,13,4,3,p.extra,accent,1);
-    } else {
-      tube([[-12,-11],[-6,-4],[-10,3]],accent,3.2);
-      tube([[8,-16],[4,-8],[10,-2]],p.extra,3);
+  if (isStunned) {
+    ctx.strokeStyle = "#a7f4ff";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0,0,30+Math.sin(elapsed*18)*2,0,Math.PI*2); ctx.stroke();
+    for (let i=0;i<3;i++) {
+      const a=elapsed*8+i*Math.PI*2/3;
+      circle(Math.cos(a)*27,Math.sin(a)*22-5,2.3,"#eaffff");
     }
-    faceEyes(3.6);
-  } else if(role==="flanker"){
-    // Low, solid capsule body with short, thick glowing limbs.
-    oval(0,0,15,9,core,edge,2.3);
-    oval(0,-1,8,5,p.extra,accent,1.1);
-    for(const s of [-1,1]){
-      shape([[s*7,-4],[s*13,-9],[s*19,-8],[s*17,-3],[s*10,0]],core,edge,1.4);
-      shape([[s*8,2],[s*15,4],[s*20,9],[s*16,11],[s*9,7]],core,edge,1.4);
-      shape([[s*5,6],[s*10,11],[s*12,17],[s*8,18],[s*4,12]],p.extra,accent,1.3);
-    }
-    if(faction==="verdant"){
-      shape([[-7,-6],[-11,-18],[-2,-13],[2,-6]],p.extra,accent,1.3);
-      shape([[2,-7],[9,-18],[10,-5]],core,accent,1.2);
-    } else if(faction==="veyra"){
-      shape([[0,-10],[5,-19],[10,-9]],p.extra,edge,1.3);
-      oval(-1,1,4,3,accent,null);
-    } else {
-      tube([[-7,-3],[-2,1],[2,-3]],accent,2.7);
-    }
-    faceEyes(3.1);
-  } else if(role==="stalker"){
-    // Tapered, filled cloak body; tendrils are short and thick, not bare bones.
-    shape([[-12,13],[-16,-3],[-10,-19],[-3,-27],[5,-22],[13,-10],[15,4],[8,17],[0,21]],core,edge,2.2);
-    shape([[-9,-9],[-3,-20],[5,-16],[9,-7],[2,-2],[-6,-3]],p.extra,accent,1.2);
-    tube([[-8,12],[-13,19],[-16,22]],accent,3.5);
-    tube([[7,12],[12,19],[15,22]],p.extra,3.5);
-    if(faction==="verdant"){
-      shape([[-12,-9],[-20,-14],[-15,-3]],p.extra,accent,1.1);
-      shape([[11,-10],[19,-15],[15,-2]],core,accent,1.1);
-    } else if(faction==="veyra"){
-      shape([[0,-25],[5,-33],[8,-23]],p.extra,edge,1.2);
-      oval(0,10,4,3,accent,null);
-    } else {
-      tube([[-4,2],[0,7],[4,2]],accent,2.8);
-    }
-    faceEyes(3.2);
-  } else {
-    // Broad, filled Warden body with chunky shoulders and feet.
-    shape([[-17,-13],[-10,-21],[0,-23],[12,-19],[19,-9],[20,7],[13,17],[5,21],[-8,20],[-18,10]],core,edge,2.5);
-    oval(-14,-3,7,10,p.extra,accent,1.3);
-    oval(14,-3,7,10,p.extra,accent,1.3);
-    shape([[-13,11],[-19,17],[-21,23],[-14,22],[-8,17]],core,edge,1.6);
-    shape([[13,11],[19,17],[21,23],[14,22],[8,17]],core,edge,1.6);
-    if(faction==="verdant"){
-      shape([[-12,-15],[-17,-26],[-5,-20]],p.extra,accent,1.3);
-      shape([[3,-17],[14,-26],[12,-14]],p.extra,accent,1.3);
-    } else if(faction==="veyra"){
-      shape([[0,-22],[7,-31],[11,-19]],p.extra,edge,1.3);
-      shape([[-18,-5],[-25,-14],[-20,0]],p.extra,edge,1.2);
-      shape([[18,-5],[25,-14],[20,0]],p.extra,edge,1.2);
-    } else {
-      tube([[-13,-7],[-7,-1],[-10,7]],accent,3.2);
-      tube([[8,-12],[3,-5],[10,1]],p.extra,3);
-    }
-    faceEyes(4);
-  }
-
-  if(isStunned){
-    ctx.save();ctx.strokeStyle="#bfffff";ctx.globalAlpha=0.9;ctx.lineWidth=2;
-    ctx.shadowColor="#8ffaff";ctx.shadowBlur=12;
-    ctx.beginPath();ctx.arc(0,0,31+Math.sin(elapsed*16)*1.2,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
   ctx.restore();
 }
