@@ -1273,7 +1273,8 @@ function drawSandboxPads(){
       }
     }else{ctx.fillStyle=pad.color;ctx.beginPath();ctx.arc(0,0,pad.kind==="clear"?9:11,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2f0df";ctx.lineWidth=2;ctx.stroke();}
     ctx.fillStyle="#f0f0df";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.fillText(pad.label,0,34);
-    if(active){ctx.fillStyle="#f4e9bd";ctx.font="900 9px system-ui";ctx.fillText(pad.kind==="enemy"?"SET COUNT":"PRESS E",0,-29);}ctx.restore();
+    if(pad.kind==="enemy"){ctx.fillStyle="#fff1c7";ctx.font="1000 12px system-ui";ctx.fillText("× "+(sandboxCounts[pad.role]||0),0,-27);}
+    if(active){ctx.fillStyle="#f4e9bd";ctx.font="900 9px system-ui";ctx.fillText(pad.kind==="enemy"?"SET COUNT":"PRESS E",0,-41);}ctx.restore();
   }
 }
 
