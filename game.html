@@ -349,6 +349,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   margin-top: 5px;
 }
 .map-card-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.record-line { display:block; margin-top:8px; color:#e2d6a2; font-size:9px; font-weight:950; letter-spacing:.8px; }
 .map-tier {
   display:inline-block; border-radius:999px; padding:3px 6px;
   font-size:8px; font-weight:1000; letter-spacing:1px;
@@ -806,6 +807,8 @@ let sandboxWorld="verdant";
 let sandboxPads=[];
 let sandboxMatchActive=false;
 let sandboxHasCompletedMatch=false;
+let sandboxMatchStats=null;
+let lastSandboxMatchScore=0;
 const sandboxCounts={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
 const BEACON_POSITIONS = {
   training: [[900, 390], [1510, 1000], [1650, 700]],
@@ -832,6 +835,65 @@ let camera = { x: 0, y: 0 };
 let gameState = "menu";
 let elapsed = 0;
 let sprintStamina = 1;
+const RECORD_KEYS = { sandbox:"shadowIslandSandboxHighScoresV1", times:"shadowIslandBestTimesV1" };
+function readRecords(key) {
+  try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; }
+  catch (_) { return {}; }
+}
+function writeRecords(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+}
+function formatRecordTime(seconds) {
+  const whole=Math.max(0,Math.floor(seconds||0));
+  return String(Math.floor(whole/60)).padStart(2,"0")+":"+String(whole%60).padStart(2,"0");
+}
+function getSandboxHighScore(theme=sandboxWorld) {
+  const records=readRecords(RECORD_KEYS.sandbox);
+  return Number(records[theme]||0);
+}
+function getBestTime(mapKey) {
+  const records=readRecords(RECORD_KEYS.times);
+  return Number(records[mapKey]||0);
+}
+function saveBestTime(mapKey,seconds) {
+  const records=readRecords(RECORD_KEYS.times);
+  const previous=Number(records[mapKey]||0);
+  if(!previous||seconds<previous){records[mapKey]=seconds;writeRecords(RECORD_KEYS.times,records);return true;}
+  return false;
+}
+function saveSandboxMatchScore(outcome) {
+  if(!sandboxMatchStats||sandboxMatchStats.saved)return lastSandboxMatchScore;
+  const remaining={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
+  for(const enemy of enemies) if(remaining[enemy.role]!==undefined) remaining[enemy.role]++;
+  for(const enemy of pendingEnemies) if(remaining[enemy.role]!==undefined) remaining[enemy.role]++;
+  const weights={hunter:100,flanker:140,stalker:180,warden:240,watcher:260};
+  let defeatedPoints=0;
+  for(const role of Object.keys(weights)){
+    const defeated=Math.max(0,(sandboxMatchStats.enemies[role]||0)-remaining[role]);
+    defeatedPoints+=defeated*weights[role];
+  }
+  const duration=Math.max(0,elapsed-sandboxMatchStats.startedAt);
+  const timeBonus=Math.max(0,Math.round(300-duration*2));
+  const healthRatio=sandboxMatchStats.startingHealth>0
+    ? clamp(player.health/sandboxMatchStats.startingHealth,0,1):0;
+  const healthBonus=Math.round(healthRatio*200);
+  const completionBonus=outcome==="won"?250:0;
+  const score=defeatedPoints+timeBonus+healthBonus+completionBonus;
+  lastSandboxMatchScore=score;
+  sandboxMatchStats.saved=true;
+  const records=readRecords(RECORD_KEYS.sandbox);
+  const old=Number(records[sandboxMatchStats.world]||0);
+  if(score>old){records[sandboxMatchStats.world]=score;writeRecords(RECORD_KEYS.sandbox,records);}
+  return score;
+}
+function refreshMenuRecords() {
+  const sandboxLine=document.getElementById("sandboxRecord");
+  if(sandboxLine) sandboxLine.textContent="HIGH SCORE · "+getSandboxHighScore(sandboxWorld).toLocaleString()+" · "+MAPS[sandboxWorld].name.toUpperCase();
+  for(const key of ["training","verdant","veyra","emberfall"]){
+    const node=document.getElementById("record-"+key);
+    if(node){const best=getBestTime(key);node.textContent="BEST TIME · "+(best?formatRecordTime(best):"—");}
+  }
+}
 let sprintRegenDelay = 0;
 let sprintHeld = false;
 let sprintExhausted = false;
@@ -1248,6 +1310,7 @@ function createSandboxEnemy(role,spawn,index){
 }
 function confirmSandboxEnemies(){
   let spawned=0,failed=0;
+  const matchCounts={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
   for(const role of ["hunter","flanker","stalker","warden","watcher"]){
     for(let n=0;n<sandboxCounts[role];n++){
       let spawn=null;const radius=role==="warden"?27:20;
@@ -1259,11 +1322,11 @@ function confirmSandboxEnemies(){
         spawn={x,y};break;
       }
       if(!spawn){failed++;continue;}
-      const index=enemies.length+Math.floor(elapsed*10);enemies.push(createSandboxEnemy(role,spawn,index));spawned++;
+      const index=enemies.length+Math.floor(elapsed*10);enemies.push(createSandboxEnemy(role,spawn,index));spawned++;matchCounts[role]++;
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  if(spawned>0){sandboxMatchActive=true;statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
   else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
 }
@@ -2093,6 +2156,7 @@ function showTitleScreen() {
         <span class="map-name">00 · WAYFINDER GROVE</span>
         <span class="map-card-meta"><span class="map-tier tutorial-tier">TUTORIAL</span><span class="map-subtitle">THE SAFE FRONTIER</span></span>
         <span class="map-desc">Learn every control in a guided meadow. Meet the forest world's enemy species in a safe practice encounter.</span>
+        <span class="record-line" id="record-training">BEST TIME · —</span>
       </button>
 
       <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
@@ -2101,6 +2165,7 @@ function showTitleScreen() {
         <span class="map-name">01 · VERDANT RUINS</span>
         <span class="map-card-meta"><span class="map-tier easy-tier">EASY</span><span class="map-subtitle">THE OVERGROWN KINGDOM</span></span>
         <span class="map-desc">Fewer enemies give you room to learn, but the forest is still dangerous.</span>
+        <span class="record-line" id="record-verdant">BEST TIME · —</span>
       </button>
 
       <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}"
@@ -2109,6 +2174,7 @@ function showTitleScreen() {
         <span class="map-name">02 · VEYRA</span>
         <span class="map-card-meta"><span class="map-tier medium-tier">MEDIUM</span><span class="map-subtitle">THE VIOLET EXPANSE</span></span>
         <span class="map-desc">The standard expedition: a balanced enemy force and coordinated hunt surges.</span>
+        <span class="record-line" id="record-veyra">BEST TIME · —</span>
       </button>
 
       <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}"
@@ -2117,12 +2183,14 @@ function showTitleScreen() {
         <span class="map-name">03 · EMBERFALL</span>
         <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
         <span class="map-desc">More enemies, overlapping flanking attacks, and a pitchfork to find.</span>
+        <span class="record-line" id="record-emberfall">BEST TIME · —</span>
       </button>
       <button class="map-card ${selectedMap==="sandbox"?"selected":""}" data-map="sandbox">
         <div class="map-preview preview-sandbox"></div>
         <span class="map-name">04 · SANDBOX</span>
         <span class="map-card-meta"><span class="map-tier">FREE PLAY</span><span class="map-subtitle">THE TESTING GROUNDS</span></span>
         <span class="map-desc">Spawn every enemy, test your equipment, and switch between all three world environments.</span>
+        <span class="record-line" id="sandboxRecord">HIGH SCORE · 0</span>
       </button>
     </div>
 
@@ -2141,6 +2209,7 @@ function showTitleScreen() {
     </div>
   `;
 
+  refreshMenuRecords();
   overlayContent.querySelectorAll("[data-map]").forEach(button => {
     button.addEventListener("click", () => {
       selectedMap = button.dataset.map;
@@ -2162,6 +2231,7 @@ function showTitleScreenWithoutReset() {
   const playButton = overlayContent.querySelector("#playBtn");
   if (playButton) playButton.textContent = selected==="training"?"START TUTORIAL":selected==="sandbox"?"ENTER SANDBOX":"ENTER THE WORLD";
   mapHud.textContent = selected==="sandbox"?"SANDBOX":MAPS[selected].name.toUpperCase();
+  refreshMenuRecords();
 }
 
 function pauseGame() {
@@ -2215,7 +2285,13 @@ function showSandboxMatchVictory() {
 }
 
 function finishGame(won) {
-  if(selectedMap==="sandbox"&&sandboxMatchActive){sandboxMatchActive=false;sandboxHasCompletedMatch=true;}
+  let sandboxScore=null;
+  if(selectedMap==="sandbox"&&sandboxMatchActive){
+    sandboxScore=saveSandboxMatchScore(won?"won":"lost");
+    sandboxMatchActive=false;sandboxHasCompletedMatch=true;
+  }
+  let newBestTime=false;
+  if(won&&selectedMap!=="sandbox") newBestTime=saveBestTime(selectedMap,elapsed);
   playSfx(won ? "victory" : "defeat");
   stopGameMusic();
   gameState = won ? "won" : "lost";
@@ -2226,7 +2302,7 @@ function finishGame(won) {
     ? (selectedMap === "training" ? "TUTORIAL COMPLETE" : selectedMap === "emberfall" ? "EMBERFALL CLEARED" : "YOU ESCAPED")
     : "GAME OVER";
   const description = selectedMap==="sandbox"
-    ? (won ? "You defeated every enemy in the match. The portal is active again." : "The match ended when you were defeated. The portal is active again.")
+    ? (sandboxScore!==null ? (won ? "Match score: "+sandboxScore.toLocaleString()+". The portal is active again." : "Match score: "+sandboxScore.toLocaleString()+". The portal is active again.") : "The portal is active again.")
     : won
     ? (selectedMap === "training"
       ? `You completed the Wayfinder Grove tutorial and reached the portal. Final time: ${timeHud.textContent}.`
@@ -2234,7 +2310,7 @@ function finishGame(won) {
     : "The Shadow Hunters caught up with you. Try another route and see if you can escape.";
   const sequelHint = won && selectedMap === "emberfall"
     ? "The island is quiet now. But a signal is coming from somewhere beyond it."
-    : "";
+    : newBestTime ? "NEW BEST TIME!" : "";
 
   overlayContent.innerHTML = `
     <div class="eyebrow">${won ? (selectedMap === "emberfall" ? "THE END… FOR NOW" : "MISSION COMPLETE") : "THE ISLAND CLAIMS ANOTHER EXPLORER"}</div>
@@ -2913,11 +2989,14 @@ function update(dt) {
   ) < 68;
 
   if (selectedMap==="sandbox" && sandboxMatchActive && enemies.length===0 && pendingEnemies.length===0) {
+    const matchScore=saveSandboxMatchScore("won");
     sandboxMatchActive = false;
     sandboxHasCompletedMatch = true;
     playSfx("victory");
+    const notice=document.getElementById("matchNotice");
+    if(notice) notice.innerHTML='YOU WON<span>SCORE · '+matchScore.toLocaleString()+' · THE PORTAL IS NOW OPEN</span>';
     showSandboxMatchVictory();
-    statusText.textContent = "Match complete. The portal is now open.";
+    statusText.textContent = "Match complete. Score: "+matchScore.toLocaleString()+". The portal is now open.";
     updateHud();
   }
   if (((selectedMap==="sandbox" && sandboxHasCompletedMatch && !sandboxMatchActive) || (selectedMap!=="sandbox" && allCollected && allBeaconsActive)) && nearExit) {finishGame(true);return;}
