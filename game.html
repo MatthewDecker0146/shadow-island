@@ -3396,40 +3396,7 @@ function drawMinimap() {
     "player", colors.player, 3.5, playerAngle);
   ctx.restore();
 
-  // Legend is grouped by purpose; each marker has a distinct color and shape.
-  ctx.textAlign = "left";
-  ctx.font = "900 7px system-ui";
-  ctx.fillStyle = "#d9e7d0";
-  ctx.fillText("YOU & OBJECTIVES", x + 10, y + 106);
-  const objectiveLegend = [
-    ["YOU", "player"], ["CRYSTAL", "crystal"], ["BEACON", "beacon"], ["PORTAL", "portal"]
-  ];
-  objectiveLegend.forEach(([label, type], i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const lx = x + 12 + col * 88, ly = y + 119 + row * 12;
-    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
-    ctx.fillStyle = "#e2e9d9";
-    ctx.font = "700 7px system-ui";
-    ctx.fillText(label, lx + 10, ly);
-  });
-
-  ctx.fillStyle = "#d9e7d0";
-  ctx.font = "900 7px system-ui";
-  ctx.fillText("ENEMIES", x + 10, y + 146);
-  const enemyLegend = [
-    ["HUNTER", "hunter"], ["FLANKER", "flanker"],
-    ["STALKER", "stalker"], ["WARDEN", "warden"]
-  ];
-  enemyLegend.forEach(([label, type], i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const lx = x + 12 + col * 88, ly = y + 159 + row * 12;
-    drawMapMarker(lx + 3, ly - 2, type, colors[type], 2.7);
-    ctx.fillStyle = "#e2e9d9";
-    ctx.font = "700 7px system-ui";
-    ctx.fillText(label, lx + 10, ly);
-  });
 }
-
 /* ------------------------- Rendering ------------------------- */
 
 function render() {
