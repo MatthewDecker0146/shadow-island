@@ -3009,7 +3009,7 @@ function drawAlien(enemy, isStunned = false) {
 
   // Keep the original role-to-minimap eye colours.
   const eyeColors = { hunter:"#ff1744", flanker:"#168bff", stalker:"#ff36d7", warden:"#ff8c00" };
-  const eyeColor = isStunned ? "#eaffff" : eyeColors[role];
+  const eyeColor = eyeColors[role]; // Eye color never changes, even while stunned.
 
   // Original glow-stick palette language, with one bright colour family per world.
   const palettes = {
