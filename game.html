@@ -748,6 +748,8 @@ let mapData = null;
 let world = null;
 let player = null;
 let enemies = [];
+let pendingEnemies = [];
+let enemySpawnDelay = 0;
 let animals = [];
 let crystals = [];
 let beacons = [];
@@ -923,7 +925,7 @@ function generateWorld(mapKey) {
     facing: "down"
   };
 
-  enemies = (mapKey === "training" ? [] : mapData.enemyStarts).map(([x, y], index) => {
+  const createdEnemies = (mapKey === "training" ? [] : mapData.enemyStarts).map(([x, y], index) => {
     const role = mapData.enemyRoles[index] || "hunter";
     const faction = mapData.enemyFaction || mapKey;
     return {
@@ -948,6 +950,9 @@ function generateWorld(mapKey) {
       species: ENEMY_SPECIES[faction][role]
     };
   });
+  pendingEnemies = mapKey === "emberfall" ? createdEnemies : [];
+  enemySpawnDelay = mapKey === "emberfall" ? 5 : 0;
+  enemies = mapKey === "emberfall" ? [] : createdEnemies;
 
   animals = mapData.animals.map((kind, index) => {
     const positions = [
@@ -2080,6 +2085,14 @@ function update(dt) {
   if (gameState !== "playing") return;
 
   elapsed += dt;
+  if (enemySpawnDelay > 0) {
+    enemySpawnDelay = Math.max(0, enemySpawnDelay - dt);
+    if (enemySpawnDelay === 0 && pendingEnemies.length) {
+      enemies = pendingEnemies;
+      pendingEnemies = [];
+      statusText.textContent = "The Emberfall creatures have arrived!";
+    }
+  }
   if (selectedMap === "training") {
     surgeClock = 0;
     surgeRemaining = 0;
@@ -2398,17 +2411,27 @@ function drawPath() {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
+  const drawRoad = () => {
+    ctx.beginPath();
+    ctx.moveTo(145, 160);
+    ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
+    ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
+    if (selectedMap === "emberfall") {
+      // End the road at the outer edge of the spawn clearing.
+      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2290, 1750);
+    } else {
+      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
+    }
+  };
+
   ctx.strokeStyle = edgeColor;
   ctx.lineWidth = 112;
-  ctx.beginPath();
-  ctx.moveTo(145, 160);
-  ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
-  ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
-  ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
+  drawRoad();
   ctx.stroke();
 
   ctx.strokeStyle = pathColor;
   ctx.lineWidth = 91;
+  drawRoad();
   ctx.stroke();
 
   ctx.strokeStyle = mapData.liquid === "lava" ? "#d18a51" :
@@ -2416,6 +2439,7 @@ function drawPath() {
   ctx.globalAlpha = 0.24;
   ctx.lineWidth = 3;
   ctx.setLineDash([12, 22]);
+  drawRoad();
   ctx.stroke();
   ctx.setLineDash([]);
 
