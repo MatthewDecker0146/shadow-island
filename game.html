@@ -540,14 +540,14 @@ let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
   training: { x: 140, y: 135 },
-  sandbox: { x: 950, y: 750 },
+  sandbox: { x: 950, y: 1190 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
 };
 const EXIT_POINTS = {
   training: { x: 1760, y: 1340 },
-  sandbox: { x: 1780, y: 1370 },
+  sandbox: { x: 950, y: 750 },
   verdant: { x: 2420, y: 165 },
   veyra: { x: 180, y: 1885 },
   emberfall: { x: 180, y: 165 }
@@ -1205,11 +1205,22 @@ function processSandboxInteraction(){
   if(pad.kind==="world"){const forkEquipped=Boolean(pitchfork&&pitchfork.picked);sandboxWorld=pad.theme;generateWorld("sandbox");if(forkEquipped&&pitchfork)pitchfork.picked=true;statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+".";return;}
   if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";updateHud();return;}
   const faction=sandboxWorld,role=pad.role;
-  const offsets=[[0,78],[58,58],[-58,58],[0,125],[90,100],[-90,100]];let spawn=null;
-  for(const [ox,oy] of offsets){const x=pad.x+ox,y=pad.y+oy;
-    if(x<40||y<40||x>WORLD_W-40||y>WORLD_H-40||isBlocked(x,y,role==="warden"?27:20))continue;
-    if(enemies.some(e=>distance(x,y,e.x,e.y)<72))continue;spawn={x,y};break;}
-  if(!spawn){statusText.textContent="That spawn pad is crowded. Clear enemies or try again.";return;}
+  let spawn=null;
+  const startAngle=Math.atan2(pad.y-player.y,pad.x-player.x)+Math.PI;
+  for(let ring=0;ring<3&&!spawn;ring++){
+    const radius=510+ring*55;
+    for(let step=0;step<16;step++){
+      const angle=startAngle+step*(Math.PI*2/16);
+      const x=player.x+Math.cos(angle)*radius;
+      const y=player.y+Math.sin(angle)*radius;
+      if(x<55||y<55||x>WORLD_W-55||y>WORLD_H-55)continue;
+      if(isBlocked(x,y,role==="warden"?27:20))continue;
+      if(distance(x,y,player.x,player.y)<470)continue;
+      if(enemies.some(e=>distance(x,y,e.x,e.y)<85))continue;
+      spawn={x,y};break;
+    }
+  }
+  if(!spawn){statusText.textContent="No clear distant spawn point. Move into a more open area and try again.";return;}
   const index=enemies.length+Math.floor(elapsed*10);
   enemies.push({x:spawn.x,y:spawn.y,health:role==="watcher"||role==="warden"?3:role==="stalker"?2:1,
     awakened:role!=="watcher",watcherShotCooldown:1.2,smashCooldown:1.5,smashWindup:0,smashFlash:0,
@@ -2826,7 +2837,7 @@ function update(dt) {
     player.x, player.y, exitPoint.x, exitPoint.y
   ) < 68;
 
-  if (allCollected && allBeaconsActive && nearExit) {
+  if ((selectedMap==="sandbox" || (allCollected && allBeaconsActive)) && nearExit) {
     finishGame(true);
     return;
   }
@@ -3467,7 +3478,7 @@ function drawCrystal(crystal) {
 }
 
 function drawExit() {
-  const active = crystals.length>0 && crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active);
+  const active = selectedMap==="sandbox" || (crystals.length>0 && crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active));
   const pulse = Math.sin(elapsed * 2.5) * 4;
 
   ctx.save();
@@ -3941,20 +3952,20 @@ function drawPlayer() {
     }
   }
 
-  if (selectedMap === "emberfall" && pitchfork && pitchfork.picked) {
-    // Small carried pitchfork, kept simple so it reads clearly beside the farmer.
+  if ((selectedMap === "emberfall" || selectedMap === "sandbox") && pitchfork && pitchfork.picked) {
+    // The pitchfork is carried diagonally across the farmer's back.
     ctx.save();
-    ctx.translate(13, 1);
-    ctx.rotate(-0.42);
-    ctx.strokeStyle = "#8d7657";
-    ctx.lineWidth = 3;
+    ctx.translate(10, -3);
+    ctx.rotate(-0.48);
+    ctx.strokeStyle = "#654c35";
+    ctx.lineWidth = 4;
     ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(2, -18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(1, -23); ctx.stroke();
     ctx.strokeStyle = "#c7c8bd";
-    ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(2, -18); ctx.lineTo(-5, -25);
-    ctx.moveTo(2, -18); ctx.lineTo(2, -28);
-    ctx.moveTo(2, -18); ctx.lineTo(9, -25);
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(1, -23); ctx.lineTo(-7, -32);
+    ctx.moveTo(1, -23); ctx.lineTo(1, -37);
+    ctx.moveTo(1, -23); ctx.lineTo(9, -32);
     ctx.stroke();
     ctx.restore();
   }
@@ -4410,7 +4421,7 @@ function drawMinimap() {
     drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
       role, colors[role], role === "warden" ? 4 : role === "watcher" ? 4.2 : 3);
   }
-  if(selectedMap!=="sandbox") drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
+  drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
     "portal", colors.portal, 3.2);
   const playerAngle = facingArrowAngle(player.facing || "down");
   drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
@@ -4437,7 +4448,7 @@ function render() {
 
   drawBeacons();
   if (pitchfork && !pitchfork.picked) drawPitchforkPickup();
-  if(selectedMap!=="sandbox") drawExit();
+  drawExit();
 
   for (const animal of animals) drawAnimal(animal);
   for (const enemy of enemies) drawEnemy(enemy);
