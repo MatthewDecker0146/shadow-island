@@ -137,6 +137,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   box-shadow: 0 3px 10px #0004;
 }
 .hud-map { color: #d8d6ad; }
+#healthHud { color: #ff4b55; text-shadow: 0 0 8px #e32d3d66; }
 #gameCanvas {
   display: block;
   width: 100%;
@@ -530,17 +531,17 @@ const statusText = document.getElementById("statusText");
 
 const W = canvas.width;
 const H = canvas.height;
-const WORLD_W = 2600;
-const WORLD_H = 2050;
+let WORLD_W = 2600;
+let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
-  training: { x: 155, y: 165 },
+  training: { x: 140, y: 135 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
 };
 const EXIT_POINTS = {
-  training: { x: 2420, y: 1885 },
+  training: { x: 1760, y: 1340 },
   verdant: { x: 2420, y: 165 },
   veyra: { x: 180, y: 1885 },
   emberfall: { x: 180, y: 165 }
@@ -570,19 +571,19 @@ const MAPS = {
     surgeName: "CALM GROVE",
     pools: [],
     structures: [
-      { x: 790, y: 760, w: 130, h: 90, type: "shrine" },
-      { x: 1690, y: 820, w: 140, h: 100, type: "shrine" },
-      { x: 1980, y: 1510, w: 130, h: 90, type: "shrine" }
+      { x: 620, y: 520, w: 115, h: 80, type: "shrine" },
+      { x: 1260, y: 650, w: 125, h: 90, type: "shrine" },
+      { x: 1450, y: 1120, w: 115, h: 80, type: "shrine" }
     ],
     crystals: [
-      [430, 245], [760, 430], [1210, 760], [1760, 1180], [2200, 1680]
+      [350, 230], [690, 390], [1020, 690], [1390, 980], [1580, 1190]
     ],
-    enemyStarts: [[570, 210]],
+    enemyStarts: [[480, 210]],
     enemyRoles: ["hunter"],
     animals: [],
-    treeCount: 48,
-    rockCount: 25,
-    plantCount: 70,
+    treeCount: 32,
+    rockCount: 16,
+    plantCount: 48,
     seed: 7
   },
 
@@ -879,6 +880,8 @@ function nearAny(x, y, points, minimumDistance) {
 
 function generateWorld(mapKey) {
   selectedMap = mapKey;
+  WORLD_W = mapKey === "training" ? 1900 : 2600;
+  WORLD_H = mapKey === "training" ? 1500 : 2050;
   mapData = MAPS[mapKey];
   playerStart = PLAYER_STARTS[mapKey];
   exitPoint = EXIT_POINTS[mapKey];
@@ -911,7 +914,7 @@ function generateWorld(mapKey) {
     facing: "down"
   };
 
-  enemies = mapData.enemyStarts.map(([x, y], index) => {
+  enemies = (mapKey === "training" ? [] : mapData.enemyStarts).map(([x, y], index) => {
     const role = mapData.enemyRoles[index] || "hunter";
     const faction = mapData.enemyFaction || mapKey;
     return {
@@ -1744,7 +1747,16 @@ function activateSprint() {
     playSfx("dash");
     if (selectedMap === "training" && tutorialStep === 1) {
       tutorialStep = 2;
-      statusText.textContent = "Dash lesson complete. Press Q to stun the practice hunter.";
+      const practiceRole = "hunter";
+      const practiceFaction = "verdant";
+      enemies.push({
+        x: player.x + 260, y: player.y + 25,
+        radius: 20, speed: 38, phase: 0, facing: "left",
+        walkCycle: 0, walkBlend: 0, index: 0, side: 1,
+        role: practiceRole, faction: practiceFaction,
+        species: ENEMY_SPECIES[practiceFaction][practiceRole]
+      });
+      statusText.textContent = "Dash lesson complete. A practice hunter has appeared. Press Q to stun it.";
     }
   }
 }
@@ -3213,11 +3225,11 @@ function drawCanvasLabels() {
   const objectiveText = !allCollected ? "OBJECTIVE: FIND ALL 5 CRYSTALS" :
     !allBeaconsActive ? "OBJECTIVE: ACTIVATE 3 BEACONS" : "OBJECTIVE: REACH THE PORTAL";
 
-  // Keep the objective below the top HUD so hearts and counters never cover it.
-  roundedRect(14, 184, 315, 34, 7, "#101b14e8", "#ffffff35");
+  // Tuck the current objective directly beneath the stats row.
+  roundedRect(14, 54, 315, 32, 7, "#101b14e8", "#ffffff35");
   ctx.fillStyle = "#e4e7d0";
-  ctx.font = "800 12px system-ui";
-  ctx.fillText(objectiveText, 26, 206);
+  ctx.font = "800 11px system-ui";
+  ctx.fillText(objectiveText, 25, 74);
 
   if (allCollected && nearbyBeacon) {
     const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
@@ -3327,10 +3339,10 @@ function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
 }
 
 function drawMinimap() {
-  const x = W - 206;
-  const y = 62;
   const width = 190;
   const height = 180;
+  const x = W - width - 14;
+  const y = H - height - 14;
   const mapHeight = 88;
   const colors = {
     player: "#ffffff",
