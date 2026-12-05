@@ -3560,15 +3560,15 @@ function drawWaterEffects() {
   if (mapData.liquid !== "water" || !player) return;
   const inWater = inLiquid(player.x, player.y, -2);
   if (inWater) {
-    // A translucent surface wash across the lower half gives a subtle
-    // partially-submerged look without hiding the farmer.
+    // A visible waterline crosses the farmer where his lower body disappears.
+    // The fill matches the pool, with a brighter rim to read as the surface.
     ctx.save();
-    ctx.translate(player.x, player.y + 7);
-    ctx.fillStyle = "#72c7d766";
-    ctx.strokeStyle = "#b8edf055";
-    ctx.lineWidth = 1;
+    ctx.translate(player.x, player.y + 3);
+    ctx.fillStyle = "#397984e8";
+    ctx.strokeStyle = "#b8e8dfcc";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 19, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -3601,6 +3601,14 @@ function drawPlayer() {
 
   ctx.save();
   ctx.translate(x, y);
+
+  // When wading, draw only the portion of the farmer above the waterline.
+  // The water surface is rendered afterward to conceal the cut edge.
+  if (mapData.liquid === "water" && inLiquid(player.x, player.y, -2)) {
+    ctx.beginPath();
+    ctx.rect(-32, -38, 64, 42);
+    ctx.clip();
+  }
 
   const walkBlend = player.walkBlend || 0;
   const walkCycle = player.walkCycle || 0;
