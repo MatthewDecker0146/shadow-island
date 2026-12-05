@@ -214,7 +214,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .map-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
   text-align: left;
 }
@@ -284,6 +284,9 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   background: #8d8980; box-shadow: -65px 5px 0 #5d5b58;
   border-radius: 8px 8px 2px 2px;
 }
+ .preview-sandbox { background:linear-gradient(135deg,#315c3c,#292344 55%,#63372b); }
+.preview-sandbox::before { width:42px;height:42px;left:18px;top:-15px;background:#7fb66c;box-shadow:68px 16px 0 #a48be0,136px -6px 0 #e07a4a; }
+.preview-sandbox::after { width:74px;height:13px;left:45px;bottom:4px;background:#d2b57b;border-radius:10px; }
 .preview-training {
   background: linear-gradient(135deg, #a8c47a, #456b4a 58%, #d9c58d);
 }
@@ -537,12 +540,14 @@ let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
   training: { x: 140, y: 135 },
+  sandbox: { x: 950, y: 750 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
 };
 const EXIT_POINTS = {
   training: { x: 1760, y: 1340 },
+  sandbox: { x: 1780, y: 1370 },
   verdant: { x: 2420, y: 165 },
   veyra: { x: 180, y: 1885 },
   emberfall: { x: 180, y: 165 }
@@ -730,6 +735,25 @@ const MAPS = {
     rockCount: 115,
     plantCount: 65,
     seed: 123
+  },
+  sandbox: {
+    name:"Sandbox",subtitle:"THE TESTING GROUNDS",description:"A free-play arena for testing every existing enemy and environment.",
+    difficulty:"SANDBOX",enemyFaction:"verdant",surgeInterval:0,surgeDuration:0,surgeLeadBonus:0,
+    surgeFlankBonus:0,surgeSpeedBonus:0,flankerOffset:110,taserStun:2.45,wardenStun:1.65,
+    base:"#668754",baseDark:"#3f6047",detail:"#c0d28e",path:"#c5ad79",pathEdge:"#8a7956",
+    liquid:"water",surgeName:"SANDBOX",
+    pools:[
+      {x:340,y:1130,rx:155,ry:86,rot:-0.25},
+      {x:1510,y:360,rx:165,ry:92,rot:0.2},
+      {x:1640,y:1190,rx:120,ry:74,rot:-0.35}
+    ],
+    structures:[
+      {x:300,y:300,w:100,h:72,type:"shrine"},
+      {x:1600,y:300,w:100,h:72,type:"shrine"},
+      {x:300,y:1250,w:100,h:72,type:"shrine"}
+    ],
+    crystals:[],enemyStarts:[],enemyRoles:[],animals:[],
+    treeCount:30,rockCount:24,plantCount:48,seed:314
   }
 };
 
@@ -739,7 +763,9 @@ const ENEMY_SPECIES = {
   emberfall: { hunter: "Cinder Fiend", flanker: "Ash Talon", stalker: "Blazeshade", warden: "Basalt Juggernaut", watcher: "Cinder Lookout" }
 };
 
-const MAP_KEYS = ["training", "verdant", "veyra", "emberfall"];
+const MAP_KEYS = ["training", "verdant", "veyra", "emberfall", "sandbox"];
+let sandboxWorld="verdant";
+let sandboxPads=[];
 const BEACON_POSITIONS = {
   training: [[900, 390], [1510, 1000], [1650, 700]],
   verdant: [[620, 1450], [1350, 1510], [2350, 850]],
@@ -782,6 +808,7 @@ let surgeClock = 0;
 let surgeRemaining = 0;
 let lastFrame = 0;
 let interactHeld = false;
+let interactPressed = false;
 let tutorialStep = -1;
 let tutorialMoveOrigin = null;
 
@@ -871,6 +898,7 @@ function polygon(points, fill, stroke = null) {
 function clearKeys() {
   keys.up = keys.down = keys.left = keys.right = false;
   interactHeld = false;
+  interactPressed = false;
   sprintHeld = false;
 }
 
@@ -943,10 +971,14 @@ function nearAny(x, y, points, minimumDistance) {
 }
 
 function generateWorld(mapKey) {
-  selectedMap = mapKey;
-  WORLD_W = mapKey === "training" ? 1900 : 2600;
-  WORLD_H = mapKey === "training" ? 1500 : 2050;
-  mapData = MAPS[mapKey];
+  selectedMap=mapKey;
+  WORLD_W=(mapKey==="training"||mapKey==="sandbox")?1900:2600;
+  WORLD_H=(mapKey==="training"||mapKey==="sandbox")?1500:2050;
+  if(mapKey==="sandbox"){
+    const theme=MAPS[sandboxWorld];
+    mapData={...MAPS.sandbox,base:theme.base,baseDark:theme.baseDark,detail:theme.detail,
+      path:theme.path,pathEdge:theme.pathEdge,enemyFaction:theme.enemyFaction,liquid:theme.liquid};
+  } else mapData=MAPS[mapKey];
   playerStart = PLAYER_STARTS[mapKey];
   exitPoint = EXIT_POINTS[mapKey];
 
@@ -964,14 +996,14 @@ function generateWorld(mapKey) {
   crystals = mapData.crystals.map(([x, y]) => ({
     x, y, taken: false, phase: rng() * Math.PI * 2
   }));
-  pitchfork = mapKey === "emberfall"
-    ? { x: playerStart.x - 105, y: playerStart.y - 75, picked: false, phase: rng() * Math.PI * 2 }
+  pitchfork=(mapKey==="emberfall"||mapKey==="sandbox")
+    ? {x:mapKey==="sandbox"?1035:playerStart.x-105,y:mapKey==="sandbox"?750:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
     : null;
   pitchforkCooldown = 0;
   pitchforkEffect = null;
   emberfallKillCount = 0;
 
-  beacons = BEACON_POSITIONS[mapKey].map(([x, y], index) => ({
+  beacons = (BEACON_POSITIONS[mapKey] || []).map(([x, y], index) => ({
     x, y, index, active: false, progress: 0, phase: rng() * Math.PI * 2
   }));
 
@@ -984,7 +1016,7 @@ function generateWorld(mapKey) {
     facing: "down"
   };
 
-  const createdEnemies = (mapKey === "training" ? [] : mapData.enemyStarts).map(([x, y], index) => {
+  const createdEnemies = ((mapKey === "training" || mapKey === "sandbox") ? [] : mapData.enemyStarts).map(([x, y], index) => {
     const role = mapData.enemyRoles[index] || "hunter";
     const faction = mapData.enemyFaction || mapKey;
     return {
@@ -1091,14 +1123,18 @@ function generateWorld(mapKey) {
     addProp("tree", mapData.treeCount, 19, 34, true);
     addProp("rock", mapData.rockCount, 11, 24, true);
     addProp("fern", mapData.plantCount, 7, 14, false);
-  } else if (mapKey === "veyra") {
+  } else if (mapKey === "veyra" || (mapKey === "sandbox" && sandboxWorld === "veyra")) {
     addProp("spore", mapData.treeCount, 18, 32, true);
     addProp("crystal", mapData.rockCount, 12, 26, true);
     addProp("alienPlant", mapData.plantCount, 9, 19, false);
-  } else {
+  } else if (mapKey === "emberfall" || (mapKey === "sandbox" && sandboxWorld === "emberfall")) {
     addProp("basalt", mapData.treeCount, 18, 33, true);
     addProp("rock", mapData.rockCount, 12, 27, true);
     addProp("vent", mapData.plantCount, 9, 18, false);
+  } else {
+    addProp("tree",mapData.treeCount,16,29,true);
+    addProp("rock",mapData.rockCount,10,19,true);
+    addProp("fern",mapData.plantCount,7,14,false);
   }
 
   // Emberfall begins in a small, clear landing area. Keep props and debris
@@ -1129,8 +1165,19 @@ function generateWorld(mapKey) {
     });
   }
 
-  camera.x = 0;
-  camera.y = 0;
+  sandboxPads=mapKey==="sandbox"?[
+    {kind:"world",theme:"verdant",label:"1 · VERDANT",x:455,y:470,color:"#8ab56b"},
+    {kind:"world",theme:"veyra",label:"2 · VEYRA",x:455,y:650,color:"#a88ce8"},
+    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",x:455,y:830,color:"#e77b4c"},
+    {kind:"enemy",role:"hunter",label:"HUNTER",x:1190,y:480,color:"#ef4e56"},
+    {kind:"enemy",role:"flanker",label:"FLANKER",x:1390,y:480,color:"#3998f5"},
+    {kind:"enemy",role:"stalker",label:"STALKER",x:1190,y:660,color:"#d65de3"},
+    {kind:"enemy",role:"warden",label:"WARDEN",x:1390,y:660,color:"#e4a34b"},
+    {kind:"enemy",role:"watcher",label:"LOOKOUT",x:1190,y:840,color:"#a6d85b"},
+    {kind:"clear",label:"CLEAR ENEMIES",x:1390,y:840,color:"#d6d8ca"}
+  ]:[];
+  camera.x=0;
+  camera.y=0;
   elapsed = 0;
   sprintStamina = 1;
   sprintRegenDelay = 0;
@@ -1144,9 +1191,42 @@ function generateWorld(mapKey) {
   beaconWasCharging = false;
   clearKeys();
   updateHud();
-  mapHud.textContent = mapData.difficulty === "TUTORIAL"
-    ? "TUTORIAL · " + mapData.name.toUpperCase()
-    : mapData.difficulty + " · " + mapData.name.toUpperCase();
+  mapHud.textContent = mapKey==="sandbox" ? "SANDBOX · "+MAPS[sandboxWorld].name.toUpperCase() : mapData.difficulty==="TUTORIAL" ? "TUTORIAL · "+mapData.name.toUpperCase() : mapData.difficulty+" · "+mapData.name.toUpperCase();
+}
+
+function processSandboxInteraction(){
+  if(!interactPressed)return;interactPressed=false;
+  const pad=sandboxPads.find(item=>distance(player.x,player.y,item.x,item.y)<62);if(!pad)return;
+  if(pad.kind==="world"){sandboxWorld=pad.theme;generateWorld("sandbox");statusText.textContent="Environment changed to "+MAPS[sandboxWorld].name+".";return;}
+  if(pad.kind==="clear"){enemies=[];pendingEnemies=[];watcherLasers=[];enemySpawnDelay=0;statusText.textContent="All test enemies cleared.";return;}
+  const faction=sandboxWorld,role=pad.role;
+  const offsets=[[0,78],[58,58],[-58,58],[0,125],[90,100],[-90,100]];let spawn=null;
+  for(const [ox,oy] of offsets){const x=pad.x+ox,y=pad.y+oy;
+    if(x<40||y<40||x>WORLD_W-40||y>WORLD_H-40||isBlocked(x,y,role==="warden"?27:20))continue;
+    if(enemies.some(e=>distance(x,y,e.x,e.y)<72))continue;spawn={x,y};break;}
+  if(!spawn){statusText.textContent="That spawn pad is crowded. Clear enemies or try again.";return;}
+  const index=enemies.length+Math.floor(elapsed*10);
+  enemies.push({x:spawn.x,y:spawn.y,health:role==="watcher"||role==="warden"?3:role==="stalker"?2:1,
+    awakened:role!=="watcher",watcherShotCooldown:1.2,smashCooldown:1.5,smashWindup:0,smashFlash:0,
+    radius:role==="warden"?26:role==="stalker"?16:role==="flanker"?19:role==="watcher"?18:20,
+    speed:role==="stalker"?108:role==="warden"?66:role==="flanker"?95:role==="watcher"?82:88,
+    phase:Math.random()*Math.PI*2,facing:"down",walkCycle:Math.random()*Math.PI*2,walkBlend:0,index,
+    side:index%2===0?1:-1,role,faction,species:ENEMY_SPECIES[faction]?.[role]||(role==="watcher"?"Lookout":role)});
+  statusText.textContent=MAPS[faction].name+" "+pad.label.toLowerCase()+" spawned.";
+}
+function drawSandboxPads(){
+  for(const pad of sandboxPads){
+    const active=distance(player.x,player.y,pad.x,pad.y)<62;ctx.save();ctx.translate(pad.x,pad.y);
+    ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(0,13,57,25,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#4c5549";ctx.strokeStyle=active?"#f0e6b8":"#a9b49b";ctx.lineWidth=active?4:2;
+    ctx.beginPath();ctx.roundRect(-53,-19,106,38,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#20291f";ctx.beginPath();ctx.roundRect(-46,-13,92,26,5);ctx.fill();
+    if(pad.kind==="world"){ctx.fillStyle=pad.color;ctx.beginPath();ctx.ellipse(0,-2,22,9,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#f0f0df";ctx.font="900 12px system-ui";ctx.textAlign="center";ctx.fillText(pad.theme==="verdant"?"✿":pad.theme==="veyra"?"✦":"◆",0,2);
+    }else{ctx.fillStyle=pad.color;ctx.beginPath();ctx.arc(0,0,pad.kind==="clear"?9:11,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2f0df";ctx.lineWidth=2;ctx.stroke();}
+    ctx.fillStyle="#f0f0df";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.fillText(pad.label,0,34);
+    if(active){ctx.fillStyle="#f4e9bd";ctx.font="900 9px system-ui";ctx.fillText("PRESS E",0,-29);}ctx.restore();
+  }
 }
 
 /* ------------------------- Collision ------------------------- */
@@ -1782,7 +1862,7 @@ async function startGameMusic() {
       musicMode = null;
       return;
     }
-    const nextMode = selectedMap === "training" ? "tutorial" : selectedMap;
+    const nextMode = selectedMap==="training"?"tutorial":selectedMap==="sandbox"?sandboxWorld:selectedMap;
     if (musicTimer) clearInterval(musicTimer);
     musicMode = nextMode;
     musicStep = 0;
@@ -1854,6 +1934,7 @@ function startGame() {
   tutorialMoveOrigin = selectedMap === "training" ? { x: player.x, y: player.y } : null;
   statusText.textContent = selectedMap === "training"
     ? "Tutorial: move with WASD or the arrow keys."
+    : selectedMap === "sandbox" ? "Sandbox ready. Step onto a ground button and press E."
     : "Recover the crystals. Then charge all three beacons.";
   lastFrame = performance.now();
   startGameMusic();
@@ -1940,6 +2021,12 @@ function showTitleScreen() {
         <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
         <span class="map-desc">More enemies, overlapping flanking attacks, and a pitchfork to find.</span>
       </button>
+      <button class="map-card ${selectedMap==="sandbox"?"selected":""}" data-map="sandbox">
+        <div class="map-preview preview-sandbox"></div>
+        <span class="map-name">04 · SANDBOX</span>
+        <span class="map-card-meta"><span class="map-tier">FREE PLAY</span><span class="map-subtitle">THE TESTING GROUNDS</span></span>
+        <span class="map-desc">Spawn every enemy, test your equipment, and switch between all three world environments.</span>
+      </button>
     </div>
 
     <div class="menu-actions">
@@ -1975,8 +2062,8 @@ function showTitleScreenWithoutReset() {
     button.classList.toggle("selected", button.dataset.map === selected);
   });
   const playButton = overlayContent.querySelector("#playBtn");
-  if (playButton) playButton.textContent = selected === "training" ? "START TUTORIAL" : "ENTER THE WORLD";
-  mapHud.textContent = MAPS[selected].name.toUpperCase();
+  if (playButton) playButton.textContent = selected==="training"?"START TUTORIAL":selected==="sandbox"?"ENTER SANDBOX":"ENTER THE WORLD";
+  mapHud.textContent = selected==="sandbox"?"SANDBOX":MAPS[selected].name.toUpperCase();
 }
 
 function pauseGame() {
@@ -2268,8 +2355,8 @@ window.addEventListener("keydown", event => {
   if (direction) keys[direction] = true;
 
   if (event.key.toLowerCase() === "e" && gameState === "playing") {
-    event.preventDefault();
-    interactHeld = true;
+    event.preventDefault(); interactHeld=true;
+    if(!event.repeat) interactPressed=true;
   }
 
   if (gameState === "pitchforkTutorial" && (event.key === "Enter" || event.code === "Enter")) {
@@ -2372,7 +2459,7 @@ function update(dt) {
       statusText.textContent = "The Emberfall creatures have arrived!";
     }
   }
-  if (selectedMap === "training") {
+  if (selectedMap === "training" || selectedMap === "sandbox") {
     surgeClock = 0;
     surgeRemaining = 0;
   } else if (surgeRemaining > 0) {
@@ -2668,9 +2755,11 @@ function update(dt) {
     pitchfork.picked = true;
     playSfx("crystal");
     updateTaserHud();
-    showPitchforkTutorial();
-    return;
+    if(selectedMap==="sandbox") statusText.textContent="Pitchfork equipped. Press R to attack nearby enemies.";
+    else { showPitchforkTutorial(); return; }
   }
+
+  if(selectedMap==="sandbox") processSandboxInteraction();
 
   // Collect the five crystals.
   for (const crystal of crystals) {
@@ -3353,7 +3442,7 @@ function drawCrystal(crystal) {
 }
 
 function drawExit() {
-  const active = crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active);
+  const active = crystals.length>0 && crystals.every(crystal => crystal.taken) && beacons.every(beacon => beacon.active);
   const pulse = Math.sin(elapsed * 2.5) * 4;
 
   ctx.save();
@@ -4109,6 +4198,12 @@ function drawTaserEffect() {
 /* ------------------------- On-screen objective and minimap ------------------------- */
 
 function drawCanvasLabels() {
+  if(selectedMap==="sandbox"){
+    roundedRect(14,54,360,32,7,"#101b14e8","#ffffff35");
+    ctx.fillStyle="#e4e7d0";ctx.font="800 11px system-ui";
+    ctx.fillText("SANDBOX · STEP ON A FLOOR BUTTON AND PRESS E",25,74);
+    drawMinimap();return;
+  }
   const crystalCount = crystals.filter(crystal => crystal.taken).length;
   const beaconCount = beacons.filter(beacon => beacon.active).length;
   const allCollected = crystalCount === 5;
@@ -4309,6 +4404,7 @@ function render() {
   ctx.translate(-camera.x, -camera.y);
 
   drawGround();
+  if(selectedMap==="sandbox") drawSandboxPads();
   drawStructures();
   drawProps();
 
@@ -4316,7 +4412,7 @@ function render() {
 
   drawBeacons();
   if (pitchfork && !pitchfork.picked) drawPitchforkPickup();
-  drawExit();
+  if(selectedMap!=="sandbox") drawExit();
 
   for (const animal of animals) drawAnimal(animal);
   for (const enemy of enemies) drawEnemy(enemy);
