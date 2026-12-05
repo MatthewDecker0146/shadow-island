@@ -3022,7 +3022,15 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.save(); ctx.shadowColor = "#000000"; ctx.shadowBlur = 14;
-  circle(2, 13, isWarden ? 29 : isFlanker ? 18 : 23, "#0008");
+  if (isFlanker) {
+    // Shadow follows the Flanker's broad, low silhouette.
+    polygon([
+      [-29, 13], [-24, 3], [-10, 4], [-2, -2], [11, 3],
+      [25, 9], [30, 15], [17, 22], [3, 24], [-13, 22], [-26, 19]
+    ], "#0008");
+  } else {
+    circle(2, 13, isWarden ? 29 : 23, "#0008");
+  }
   ctx.restore();
   ctx.save();
   ctx.shadowColor = glow;
