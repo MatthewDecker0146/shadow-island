@@ -1143,32 +1143,117 @@ function isBlocked(x, y, radius) {
 function movePlayer(dx, dy, dt, speed) {
   const totalX = dx * speed * dt;
   const totalY = dy * speed * dt;
+  const totalDistance = Math.hypot(totalX, totalY);
+  if (totalDistance < 0.0001) return;
 
-  // Break movement into short steps so fast movement cannot skip through
-  // collision boundaries, and resolve each axis independently to slide along them.
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(totalX), Math.abs(totalY)) / 4));
+  // Small movement slices keep the contact normal fresh as the player travels
+  // around curved props, rather than treating a round obstacle like a square wall.
+  const steps = Math.max(1, Math.ceil(totalDistance / 2.5));
   const stepX = totalX / steps;
   const stepY = totalY / steps;
-  const xFirst = Math.abs(totalX) >= Math.abs(totalY);
 
   for (let i = 0; i < steps; i++) {
-    const tryX = () => {
-      const nextX = clamp(player.x + stepX, 20, WORLD_W - 20);
-      if (!isBlocked(nextX, player.y, player.radius)) player.x = nextX;
-    };
-    const tryY = () => {
-      const nextY = clamp(player.y + stepY, 20, WORLD_H - 20);
-      if (!isBlocked(player.x, nextY, player.radius)) player.y = nextY;
-    };
+    let remainingX = stepX;
+    let remainingY = stepY;
 
-    // Resolve the dominant direction first; if blocked, the other axis can
-    // still advance, letting the player glide around the obstacle's edge.
-    if (xFirst) {
-      tryX();
-      tryY();
-    } else {
-      tryY();
-      tryX();
+    // Resolve up to three contacts in this slice so corners and nearby props
+    // can be handled without throwing away all of the player's movement.
+    for (let slide = 0; slide < 3; slide++) {
+      if (Math.hypot(remainingX, remainingY) < 0.0001) break;
+
+      let firstHit = null;
+      let firstHitTime = 1;
+
+      for (const obstacle of world.blockers) {
+        const combinedRadius = player.radius + obstacle.r;
+        const offsetX = player.x - obstacle.x;
+        const offsetY = player.y - obstacle.y;
+        const distanceSquared = offsetX * offsetX + offsetY * offsetY;
+        const radiusSquared = combinedRadius * combinedRadius;
+
+        // Correct any tiny overlap first, using the true radial surface normal.
+        if (distanceSquared < radiusSquared - 0.0001) {
+          const currentDistance = Math.sqrt(distanceSquared);
+          let normalX;
+          let normalY;
+          if (currentDistance > 0.0001) {
+            normalX = offsetX / currentDistance;
+            normalY = offsetY / currentDistance;
+          } else {
+            const moveLength = Math.hypot(remainingX, remainingY) || 1;
+            normalX = -remainingX / moveLength;
+            normalY = -remainingY / moveLength;
+          }
+          player.x = obstacle.x + normalX * (combinedRadius + 0.025);
+          player.y = obstacle.y + normalY * (combinedRadius + 0.025);
+
+          const intoSurface = remainingX * normalX + remainingY * normalY;
+          if (intoSurface < 0) {
+            remainingX -= normalX * intoSurface;
+            remainingY -= normalY * intoSurface;
+          }
+          firstHit = { normalX, normalY, time: 0 };
+          firstHitTime = 0;
+          break;
+        }
+
+        const movementSquared = remainingX * remainingX + remainingY * remainingY;
+        if (movementSquared < 0.000001) continue;
+        const approach = offsetX * remainingX + offsetY * remainingY;
+        if (approach >= 0) continue;
+
+        const discriminant = approach * approach -
+          movementSquared * (distanceSquared - radiusSquared);
+        if (discriminant < 0) continue;
+
+        const hitTime = (-approach - Math.sqrt(discriminant)) / movementSquared;
+        if (hitTime < 0 || hitTime > firstHitTime) continue;
+
+        const contactX = player.x + remainingX * hitTime;
+        const contactY = player.y + remainingY * hitTime;
+        const normalXRaw = contactX - obstacle.x;
+        const normalYRaw = contactY - obstacle.y;
+        const normalLength = Math.hypot(normalXRaw, normalYRaw) || 1;
+        const normalX = normalXRaw / normalLength;
+        const normalY = normalYRaw / normalLength;
+
+        if (remainingX * normalX + remainingY * normalY >= 0) continue;
+        firstHitTime = hitTime;
+        firstHit = { normalX, normalY, time: hitTime };
+      }
+
+      if (firstHit) {
+        const hitTime = firstHit.time;
+        player.x += remainingX * hitTime + firstHit.normalX * 0.025;
+        player.y += remainingY * hitTime + firstHit.normalY * 0.025;
+
+        // Keep only the part of the remaining movement that runs along the
+        // circular surface. The next tiny slice recalculates its curved normal.
+        remainingX *= 1 - hitTime;
+        remainingY *= 1 - hitTime;
+        const intoSurface = remainingX * firstHit.normalX +
+          remainingY * firstHit.normalY;
+        if (intoSurface < 0) {
+          remainingX -= firstHit.normalX * intoSurface;
+          remainingY -= firstHit.normalY * intoSurface;
+        }
+        continue;
+      }
+
+      const nextX = player.x + remainingX;
+      const nextY = player.y + remainingY;
+      if (!isBlocked(nextX, nextY, player.radius)) {
+        player.x = nextX;
+        player.y = nextY;
+      } else {
+        // Preserve the existing liquid and world-edge behavior. These areas
+        // are not circular props, so use the free axis rather than snagging.
+        const xFree = !isBlocked(nextX, player.y, player.radius);
+        const yFree = !isBlocked(player.x, nextY, player.radius);
+        if (xFree) player.x = nextX;
+        if (yFree) player.y = nextY;
+      }
+      break;
     }
   }
 }
