@@ -3558,9 +3558,56 @@ function drawStaminaWheel() {
 
 function drawWaterEffects() {
   if (mapData.liquid !== "water" || !player) return;
+  const inWater = inLiquid(player.x, player.y, -2);
 
-  // The player's lower half is clipped in drawPlayer(), allowing the pool
-  // surface beneath him to show through. Only movement ripples are drawn here.
+  if (inWater) {
+    // Draw a soft, irregular water surface across the farmer's lower body.
+    // This is a foreground layer, not a mask: the curved edge and translucent
+    // body of water make him appear to be standing inside the pool.
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    const wave = Math.sin(elapsed * 3.1) * 1.1;
+    const surface = ctx.createLinearGradient(0, -1, 0, 25);
+    surface.addColorStop(0, "#72aeb0e8");
+    surface.addColorStop(0.28, "#397984ed");
+    surface.addColorStop(1, "#214e60f2");
+
+    ctx.beginPath();
+    ctx.moveTo(-23, 1 + wave * 0.35);
+    ctx.quadraticCurveTo(-17, -1 + wave, -10, 0.5 + wave * 0.55);
+    ctx.quadraticCurveTo(-2, 2.1 - wave * 0.45, 5, 0.4 + wave * 0.35);
+    ctx.quadraticCurveTo(14, -1.2 - wave * 0.35, 23, 1.1 + wave * 0.25);
+    ctx.lineTo(24, 25);
+    ctx.quadraticCurveTo(0, 29, -24, 25);
+    ctx.closePath();
+    ctx.fillStyle = surface;
+    ctx.fill();
+
+    // A fine, broken highlight gives the waterline a soft reflective edge.
+    ctx.beginPath();
+    ctx.moveTo(-22, 1 + wave * 0.35);
+    ctx.quadraticCurveTo(-16, -0.7 + wave, -10, 0.5 + wave * 0.55);
+    ctx.quadraticCurveTo(-2, 2.1 - wave * 0.45, 5, 0.4 + wave * 0.35);
+    ctx.quadraticCurveTo(14, -1.2 - wave * 0.35, 22, 1.1 + wave * 0.25);
+    ctx.strokeStyle = "#c0e5d5a0";
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
+
+    // Small surface glints break up the waterline without forming a ring.
+    ctx.globalAlpha = 0.42;
+    ctx.strokeStyle = "#d0eee0";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      const gx = -12 + i * 12 + Math.sin(elapsed * 2 + i) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(gx - 2.5, 5 + i * 2);
+      ctx.quadraticCurveTo(gx, 4 + i * 2, gx + 3, 5 + i * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Ripples remain separate from the body overlay and spread across the pool.
   for (const ripple of player.waterRipples || []) {
     const progress = 1 - ripple.life / ripple.maxLife;
     ctx.save();
@@ -3588,14 +3635,6 @@ function drawPlayer() {
 
   ctx.save();
   ctx.translate(x, y);
-
-  // When wading, draw only the portion of the farmer above the waterline.
-  // The water surface is rendered afterward to conceal the cut edge.
-  if (mapData.liquid === "water" && inLiquid(player.x, player.y, -2)) {
-    ctx.beginPath();
-    ctx.rect(-32, -38, 64, 42);
-    ctx.clip();
-  }
 
   const walkBlend = player.walkBlend || 0;
   const walkCycle = player.walkCycle || 0;
