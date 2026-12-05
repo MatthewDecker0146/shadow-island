@@ -892,6 +892,50 @@ function inLiquid(x, y, padding = 0) {
   return mapData.pools.some(pool => pointInEllipse(x, y, pool, padding));
 }
 
+function liquidContact(x, y, padding, moveX = 0, moveY = 0) {
+  for (const pool of mapData.pools) {
+    const dx = x - pool.x;
+    const dy = y - pool.y;
+    const cos = Math.cos(pool.rot);
+    const sin = Math.sin(pool.rot);
+    const localX = dx * cos + dy * sin;
+    const localY = -dx * sin + dy * cos;
+    const rx = pool.rx + padding;
+    const ry = pool.ry + padding;
+    const nxLocal = localX / (rx * rx);
+    const nyLocal = localY / (ry * ry);
+    const normalizedDistance = Math.sqrt(
+      (localX * localX) / (rx * rx) +
+      (localY * localY) / (ry * ry)
+    );
+    if (normalizedDistance >= 1) continue;
+
+    let normalLength = Math.hypot(nxLocal, nyLocal);
+    let normalX;
+    let normalY;
+    if (normalLength > 0.0001) {
+      nxLocal /= normalLength;
+      nyLocal /= normalLength;
+      normalX = nxLocal * cos - nyLocal * sin;
+      normalY = nxLocal * sin + nyLocal * cos;
+    } else {
+      const moveLength = Math.hypot(moveX, moveY) || 1;
+      normalX = -moveX / moveLength;
+      normalY = -moveY / moveLength;
+    }
+
+    const gradientLength = Math.hypot(
+      localX / (rx * rx),
+      localY / (ry * ry)
+    );
+    const penetration = gradientLength > 0.0001
+      ? (1 - normalizedDistance) / gradientLength
+      : Math.min(rx, ry);
+    return { normalX, normalY, penetration };
+  }
+  return null;
+}
+
 function nearAny(x, y, points, minimumDistance) {
   return points.some(point =>
     distance(x, y, point.x, point.y) < minimumDistance
@@ -1183,6 +1227,31 @@ function movePlayer(dx, dy, dt, speed) {
 
     for (let slide = 0; slide < 4; slide++) {
       if (Math.hypot(remainingX, remainingY) < 0.0001) break;
+
+      // Water and other liquid pools use their curved elliptical edge as a
+      // solid boundary. Project inward movement onto the tangent to slide around it.
+      const liquidHit = liquidContact(
+        player.x + remainingX,
+        player.y + remainingY,
+        player.radius * 0.6,
+        remainingX,
+        remainingY
+      );
+      if (liquidHit) {
+        const intoSurface = remainingX * liquidHit.normalX +
+          remainingY * liquidHit.normalY;
+        if (intoSurface < 0) {
+          remainingX -= liquidHit.normalX * intoSurface;
+          remainingY -= liquidHit.normalY * intoSurface;
+        } else if (liquidHit.penetration > 0) {
+          player.x += liquidHit.normalX * (liquidHit.penetration + 0.03);
+          player.y += liquidHit.normalY * (liquidHit.penetration + 0.03);
+        } else {
+          remainingX = 0;
+          remainingY = 0;
+        }
+        continue;
+      }
 
       // Buildings use a solid rectangular footprint with rounded player
       // contact at the corners. Project motion onto the face to slide along it.
