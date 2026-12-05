@@ -3125,22 +3125,59 @@ function drawAlien(enemy, isStunned = false) {
     if (role === "hunter") {
       // BRIAR HOUND — the agreed floating grey stone with fine moss freckles.
       const rock = new Path2D();
-      rock.moveTo(-17,-16);
-      rock.quadraticCurveTo(-13,-24,-5,-22);
-      rock.quadraticCurveTo(2,-27,9,-21);
-      rock.quadraticCurveTo(19,-22,22,-12);
-      rock.quadraticCurveTo(27,-4,23,4);
-      rock.quadraticCurveTo(26,13,16,19);
-      rock.quadraticCurveTo(8,25,0,22);
-      rock.quadraticCurveTo(-9,27,-16,18);
-      rock.quadraticCurveTo(-25,14,-22,4);
-      rock.quadraticCurveTo(-27,-5,-21,-11);
+      if (facing === "up") {
+        // Rear view: narrower crown and broader lower stone surface.
+        rock.moveTo(-15,-19);
+        rock.quadraticCurveTo(-9,-26,0,-23);
+        rock.quadraticCurveTo(10,-26,16,-17);
+        rock.quadraticCurveTo(24,-8,21,3);
+        rock.quadraticCurveTo(25,13,13,20);
+        rock.quadraticCurveTo(3,26,-7,22);
+        rock.quadraticCurveTo(-20,19,-22,7);
+        rock.quadraticCurveTo(-25,-5,-15,-19);
+      } else if (facing === "left") {
+        // Side view: a longer, lower profile with the visible eye on its leading edge.
+        rock.moveTo(-22,-10);
+        rock.quadraticCurveTo(-16,-20,-4,-19);
+        rock.quadraticCurveTo(9,-24,19,-14);
+        rock.quadraticCurveTo(28,-7,25,3);
+        rock.quadraticCurveTo(21,16,8,19);
+        rock.quadraticCurveTo(-8,23,-20,13);
+        rock.quadraticCurveTo(-27,4,-22,-10);
+      } else if (facing === "right") {
+        // Opposite side has its own contour; it is not a flipped left pose.
+        rock.moveTo(-20,-13);
+        rock.quadraticCurveTo(-10,-23,2,-18);
+        rock.quadraticCurveTo(17,-22,23,-9);
+        rock.quadraticCurveTo(28,2,20,13);
+        rock.quadraticCurveTo(10,23,-5,19);
+        rock.quadraticCurveTo(-18,20,-23,7);
+        rock.quadraticCurveTo(-26,-4,-20,-13);
+      } else {
+        // Front view.
+        rock.moveTo(-17,-16);
+        rock.quadraticCurveTo(-13,-24,-5,-22);
+        rock.quadraticCurveTo(2,-27,9,-21);
+        rock.quadraticCurveTo(19,-22,22,-12);
+        rock.quadraticCurveTo(27,-4,23,4);
+        rock.quadraticCurveTo(26,13,16,19);
+        rock.quadraticCurveTo(8,25,0,22);
+        rock.quadraticCurveTo(-9,27,-16,18);
+        rock.quadraticCurveTo(-25,14,-22,4);
+        rock.quadraticCurveTo(-27,-5,-21,-11);
+      }
       rock.closePath();
       ctx.fillStyle = "#858b86";
       ctx.fill(rock);
       ctx.save();
       ctx.clip(rock);
-      const stoneShade = ctx.createLinearGradient(-17,-18,18,20);
+      const lightAxes = {
+        down: [-3,-23,5,23],
+        up: [4,22,-4,-23],
+        left: [-25,0,24,3],
+        right: [25,0,-24,3]
+      };
+      const stoneShade = ctx.createLinearGradient(...lightAxes[facing]);
       stoneShade.addColorStop(0,"#a1a69d");
       stoneShade.addColorStop(0.52,"#858b86");
       stoneShade.addColorStop(1,"#58645d");
@@ -3155,8 +3192,13 @@ function drawAlien(enemy, isStunned = false) {
         [13,9],[17,14],[-10,17],[0,19]
       ];
       flecks.forEach(([fx,fy],i) => {
+        let tx = fx, ty = fy;
+        // The freckles shift across the visible surface as the rock turns.
+        if (facing === "up") { tx = fx; ty = -fy; }
+        else if (facing === "left") { tx = -fy; ty = fx; }
+        else if (facing === "right") { tx = fy; ty = -fx; }
         ctx.fillStyle = ["#4b6544","#60794b","#789151","#94a469"][i%4];
-        oval(fx,fy,0.55+(i%3)*0.17,0.42+(i%2)*0.15,ctx.fillStyle);
+        oval(tx,ty,0.55+(i%3)*0.17,0.42+(i%2)*0.15,ctx.fillStyle);
       });
       ctx.restore();
       // One quiet chipped ridge, not a dark outline.
