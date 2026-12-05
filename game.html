@@ -572,8 +572,8 @@ const MAPS = {
     surgeName: "CALM GROVE",
     pools: [],
     structures: [
-      { x: 620, y: 520, w: 115, h: 80, type: "shrine" },
-      { x: 1260, y: 650, w: 125, h: 90, type: "shrine" },
+      { x: 400, y: 740, w: 115, h: 80, type: "shrine" },
+      { x: 1330, y: 480, w: 125, h: 90, type: "shrine" },
       { x: 1450, y: 1120, w: 115, h: 80, type: "shrine" }
     ],
     crystals: [
@@ -614,7 +614,7 @@ const MAPS = {
       { x: 700, y: 1220, rx: 106, ry: 65, rot: 0.35 }
     ],
     structures: [
-      { x: 800, y: 730, w: 210, h: 145, type: "temple" },
+      { x: 680, y: 1000, w: 210, h: 145, type: "temple" },
       { x: 1570, y: 1330, w: 245, h: 160, type: "temple" },
       { x: 1150, y: 1080, w: 145, h: 110, type: "shrine" },
       { x: 2120, y: 1120, w: 145, h: 110, type: "shrine" }
@@ -660,7 +660,7 @@ const MAPS = {
       { x: 2110, y: 1430, rx: 115, ry: 68, rot: -0.3 }
     ],
     structures: [
-      { x: 790, y: 730, w: 190, h: 150, type: "alien" },
+      { x: 680, y: 1000, w: 190, h: 150, type: "alien" },
       { x: 1550, y: 1330, w: 225, h: 165, type: "alien" },
       { x: 1140, y: 1060, w: 150, h: 120, type: "alien" },
       { x: 2150, y: 1040, w: 150, h: 120, type: "alien" }
@@ -707,7 +707,7 @@ const MAPS = {
       { x: 2130, y: 1430, rx: 110, ry: 70, rot: -0.35 }
     ],
     structures: [
-      { x: 800, y: 730, w: 210, h: 155, type: "fortress" },
+      { x: 680, y: 1000, w: 210, h: 155, type: "fortress" },
       { x: 1570, y: 1330, w: 250, h: 175, type: "fortress" },
       { x: 1150, y: 1070, w: 155, h: 125, type: "fortress" },
       { x: 2150, y: 1060, w: 155, h: 125, type: "fortress" }
@@ -999,23 +999,6 @@ function generateWorld(mapKey) {
     ...(pitchfork ? [{ x: pitchfork.x, y: pitchfork.y }] : [])
   ];
 
-  // Ancient buildings and alien structures have solid stone supports.
-  for (const structure of world.structures) {
-    const px = structure.w * 0.43;
-    const py = structure.h * 0.37;
-    const supportPoints = [
-      [structure.x - px, structure.y - py],
-      [structure.x + px, structure.y - py],
-      [structure.x - px, structure.y + py],
-      [structure.x + px, structure.y + py],
-      [structure.x, structure.y - py],
-      [structure.x, structure.y + py]
-    ];
-    for (const [x, y] of supportPoints) {
-      world.blockers.push({ x, y, r: 17 });
-    }
-  }
-
   function validPlacement(x, y, radius = 25) {
     if (x < 50 || y < 50 || x > WORLD_W - 50 || y > WORLD_H - 50) {
       return false;
@@ -1124,6 +1107,47 @@ function generateWorld(mapKey) {
 
 /* ------------------------- Collision ------------------------- */
 
+function structureContact(x, y, radius, structure) {
+  // The visible footprint is rectangular; a small inset keeps the collider
+  // aligned with the building's planted base rather than its decorative roof.
+  const halfW = structure.w * 0.5 + 5;
+  const halfH = structure.h * 0.5 + 7;
+  const left = structure.x - halfW;
+  const right = structure.x + halfW;
+  const top = structure.y - halfH;
+  const bottom = structure.y + halfH;
+  const closestX = clamp(x, left, right);
+  const closestY = clamp(y, top, bottom);
+  let nx = x - closestX;
+  let ny = y - closestY;
+  const distanceToRect = Math.hypot(nx, ny);
+
+  if (distanceToRect > 0.0001) {
+    if (distanceToRect >= radius) return null;
+    return {
+      normalX: nx / distanceToRect,
+      normalY: ny / distanceToRect,
+      penetration: radius - distanceToRect
+    };
+  }
+
+  // If the player's center has entered the footprint, eject it through the
+  // nearest face so it can never remain trapped inside the structure.
+  const exits = [
+    { distance: x - left, normalX: -1, normalY: 0 },
+    { distance: right - x, normalX: 1, normalY: 0 },
+    { distance: y - top, normalX: 0, normalY: -1 },
+    { distance: bottom - y, normalX: 0, normalY: 1 }
+  ];
+  exits.sort((a, b) => a.distance - b.distance);
+  const exit = exits[0];
+  return {
+    normalX: exit.normalX,
+    normalY: exit.normalY,
+    penetration: radius + exit.distance
+  };
+}
+
 function isBlocked(x, y, radius) {
   if (x < radius + 15 || y < radius + 15 ||
       x > WORLD_W - radius - 15 || y > WORLD_H - radius - 15) {
@@ -1137,6 +1161,9 @@ function isBlocked(x, y, radius) {
       return true;
     }
   }
+  for (const structure of world.structures) {
+    if (structureContact(x, y, radius, structure)) return true;
+  }
   return false;
 }
 
@@ -1146,8 +1173,6 @@ function movePlayer(dx, dy, dt, speed) {
   const totalDistance = Math.hypot(totalX, totalY);
   if (totalDistance < 0.0001) return;
 
-  // Small movement slices keep the contact normal fresh as the player travels
-  // around curved props, rather than treating a round obstacle like a square wall.
   const steps = Math.max(1, Math.ceil(totalDistance / 2.5));
   const stepX = totalX / steps;
   const stepY = totalY / steps;
@@ -1156,67 +1181,75 @@ function movePlayer(dx, dy, dt, speed) {
     let remainingX = stepX;
     let remainingY = stepY;
 
-    // Resolve up to three contacts in this slice so corners and nearby props
-    // can be handled without throwing away all of the player's movement.
-    for (let slide = 0; slide < 3; slide++) {
+    for (let slide = 0; slide < 4; slide++) {
       if (Math.hypot(remainingX, remainingY) < 0.0001) break;
+
+      // Buildings use a solid rectangular footprint with rounded player
+      // contact at the corners. Project motion onto the face to slide along it.
+      let buildingHit = null;
+      const targetX = player.x + remainingX;
+      const targetY = player.y + remainingY;
+      for (const structure of world.structures) {
+        const contact = structureContact(targetX, targetY, player.radius, structure);
+        if (contact) {
+          buildingHit = contact;
+          break;
+        }
+      }
+
+      if (buildingHit) {
+        const intoSurface = remainingX * buildingHit.normalX +
+          remainingY * buildingHit.normalY;
+        if (intoSurface < 0) {
+          remainingX -= buildingHit.normalX * intoSurface;
+          remainingY -= buildingHit.normalY * intoSurface;
+        } else {
+          remainingX = 0;
+          remainingY = 0;
+        }
+        // If already overlapping, push clear before applying the tangent.
+        if (buildingHit.penetration > 0) {
+          player.x += buildingHit.normalX * (buildingHit.penetration + 0.03);
+          player.y += buildingHit.normalY * (buildingHit.penetration + 0.03);
+        }
+        continue;
+      }
 
       let firstHit = null;
       let firstHitTime = 1;
-
       for (const obstacle of world.blockers) {
         const combinedRadius = player.radius + obstacle.r;
         const offsetX = player.x - obstacle.x;
         const offsetY = player.y - obstacle.y;
         const distanceSquared = offsetX * offsetX + offsetY * offsetY;
         const radiusSquared = combinedRadius * combinedRadius;
+        const movementSquared = remainingX * remainingX + remainingY * remainingY;
 
-        // Correct any tiny overlap first, using the true radial surface normal.
         if (distanceSquared < radiusSquared - 0.0001) {
           const currentDistance = Math.sqrt(distanceSquared);
-          let normalX;
-          let normalY;
-          if (currentDistance > 0.0001) {
-            normalX = offsetX / currentDistance;
-            normalY = offsetY / currentDistance;
-          } else {
-            const moveLength = Math.hypot(remainingX, remainingY) || 1;
-            normalX = -remainingX / moveLength;
-            normalY = -remainingY / moveLength;
-          }
-          player.x = obstacle.x + normalX * (combinedRadius + 0.025);
-          player.y = obstacle.y + normalY * (combinedRadius + 0.025);
-
-          const intoSurface = remainingX * normalX + remainingY * normalY;
-          if (intoSurface < 0) {
-            remainingX -= normalX * intoSurface;
-            remainingY -= normalY * intoSurface;
-          }
+          const normalX = currentDistance > 0.0001 ? offsetX / currentDistance : -remainingX / (Math.sqrt(movementSquared) || 1);
+          const normalY = currentDistance > 0.0001 ? offsetY / currentDistance : -remainingY / (Math.sqrt(movementSquared) || 1);
+          player.x = obstacle.x + normalX * (combinedRadius + 0.03);
+          player.y = obstacle.y + normalY * (combinedRadius + 0.03);
           firstHit = { normalX, normalY, time: 0 };
           firstHitTime = 0;
           break;
         }
 
-        const movementSquared = remainingX * remainingX + remainingY * remainingY;
         if (movementSquared < 0.000001) continue;
         const approach = offsetX * remainingX + offsetY * remainingY;
         if (approach >= 0) continue;
-
         const discriminant = approach * approach -
           movementSquared * (distanceSquared - radiusSquared);
         if (discriminant < 0) continue;
-
         const hitTime = (-approach - Math.sqrt(discriminant)) / movementSquared;
         if (hitTime < 0 || hitTime > firstHitTime) continue;
 
         const contactX = player.x + remainingX * hitTime;
         const contactY = player.y + remainingY * hitTime;
-        const normalXRaw = contactX - obstacle.x;
-        const normalYRaw = contactY - obstacle.y;
-        const normalLength = Math.hypot(normalXRaw, normalYRaw) || 1;
-        const normalX = normalXRaw / normalLength;
-        const normalY = normalYRaw / normalLength;
-
+        const normalLength = Math.hypot(contactX - obstacle.x, contactY - obstacle.y) || 1;
+        const normalX = (contactX - obstacle.x) / normalLength;
+        const normalY = (contactY - obstacle.y) / normalLength;
         if (remainingX * normalX + remainingY * normalY >= 0) continue;
         firstHitTime = hitTime;
         firstHit = { normalX, normalY, time: hitTime };
@@ -1226,13 +1259,9 @@ function movePlayer(dx, dy, dt, speed) {
         const hitTime = firstHit.time;
         player.x += remainingX * hitTime + firstHit.normalX * 0.025;
         player.y += remainingY * hitTime + firstHit.normalY * 0.025;
-
-        // Keep only the part of the remaining movement that runs along the
-        // circular surface. The next tiny slice recalculates its curved normal.
         remainingX *= 1 - hitTime;
         remainingY *= 1 - hitTime;
-        const intoSurface = remainingX * firstHit.normalX +
-          remainingY * firstHit.normalY;
+        const intoSurface = remainingX * firstHit.normalX + remainingY * firstHit.normalY;
         if (intoSurface < 0) {
           remainingX -= firstHit.normalX * intoSurface;
           remainingY -= firstHit.normalY * intoSurface;
@@ -1246,8 +1275,6 @@ function movePlayer(dx, dy, dt, speed) {
         player.x = nextX;
         player.y = nextY;
       } else {
-        // Preserve the existing liquid and world-edge behavior. These areas
-        // are not circular props, so use the free axis rather than snagging.
         const xFree = !isBlocked(nextX, player.y, player.radius);
         const yFree = !isBlocked(player.x, nextY, player.radius);
         if (xFree) player.x = nextX;
