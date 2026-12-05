@@ -3558,22 +3558,9 @@ function drawStaminaWheel() {
 
 function drawWaterEffects() {
   if (mapData.liquid !== "water" || !player) return;
-  const inWater = inLiquid(player.x, player.y, -2);
-  if (inWater) {
-    // A visible waterline crosses the farmer where his lower body disappears.
-    // The fill matches the pool, with a brighter rim to read as the surface.
-    ctx.save();
-    ctx.translate(player.x, player.y + 3);
-    ctx.fillStyle = "#397984e8";
-    ctx.strokeStyle = "#b8e8dfcc";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 19, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
 
+  // The player's lower half is clipped in drawPlayer(), allowing the pool
+  // surface beneath him to show through. Only movement ripples are drawn here.
   for (const ripple of player.waterRipples || []) {
     const progress = 1 - ripple.life / ripple.maxLife;
     ctx.save();
