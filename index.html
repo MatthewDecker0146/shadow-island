@@ -1866,7 +1866,15 @@ function update(dt) {
   if (dx !== 0 || dy !== 0) player.facing = facingFromVector(dx, dy, player.facing || "down");
 
   const speed = sprintTime > 0 ? 335 : 190;
+  const beforeMoveX = player.x;
+  const beforeMoveY = player.y;
   movePlayer(dx, dy, dt, speed);
+
+  // Drive the farmer's walk cycle from real movement, not just held keys,
+  // so he settles naturally when blocked or when the player releases a key.
+  const actuallyMoving = Math.hypot(player.x - beforeMoveX, player.y - beforeMoveY) > 0.05;
+  player.walkBlend = clamp((player.walkBlend || 0) + (actuallyMoving ? 1 : -1) * dt * 12, 0, 1);
+  if (actuallyMoving) player.walkCycle = (player.walkCycle || 0) + dt * (sprintTime > 0 ? 13 : 10);
 
   if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
       distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
@@ -2777,6 +2785,10 @@ function drawPlayer() {
   ctx.save();
   ctx.translate(x, y);
 
+  const walkBlend = player.walkBlend || 0;
+  const walkCycle = player.walkCycle || 0;
+  const walkBob = Math.abs(Math.sin(walkCycle * 2)) * 1.05 * walkBlend;
+
   // Original Shadow Island explorer design: blue coat, tan face, simple
   // dark eyes, and brown brimmed hat. Each direction is drawn separately.
   const outline = "#293d53";
@@ -2802,9 +2814,9 @@ function drawPlayer() {
     }
   }
 
-  function oval(cx, cy, rx, ry, fill, stroke = null, lineWidth = 1) {
+  function oval(cx, cy, rx, ry, fill, stroke = null, lineWidth = 1, rotation = 0) {
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, rx, ry, rotation, 0, Math.PI * 2);
     ctx.fillStyle = fill;
     ctx.fill();
     if (stroke) {
@@ -2840,8 +2852,37 @@ function drawPlayer() {
     ctx.fill();
   }
 
-  // The shadow and ground contact point stay fixed in all eight poses.
+  // Keep the shadow anchored while the farmer's body bobs very slightly.
   oval(2, 13, 17, 6.5, "#0006");
+  ctx.save();
+  ctx.translate(0, -walkBob);
+
+  // Tiny boots peek out from beneath the coat during the walk cycle.
+  // Their placement follows the eight-way facing vector; neither the
+  // character nor the full sprite is ever rotated or mirrored.
+  const facingVectors = {
+    up: [0, -1], upRight: [Math.SQRT1_2, -Math.SQRT1_2],
+    right: [1, 0], downRight: [Math.SQRT1_2, Math.SQRT1_2],
+    down: [0, 1], downLeft: [-Math.SQRT1_2, Math.SQRT1_2],
+    left: [-1, 0], upLeft: [-Math.SQRT1_2, -Math.SQRT1_2]
+  };
+  const [forwardX, forwardY] = facingVectors[facing] || facingVectors.down;
+  const sideX = -forwardY;
+  const sideY = forwardX;
+  const stepSwing = Math.sin(walkCycle) * 2.5 * walkBlend;
+  const bootAngle = Math.atan2(forwardY, forwardX);
+  function drawBoot(cx, cy) {
+    oval(cx, cy, 3.5, 2.15, "#45372b", "#302920", 0.85, bootAngle);
+    oval(cx + forwardX * 0.5, cy + forwardY * 0.5, 2.1, 0.65, "#8c6947", null, 0, bootAngle);
+  }
+  if (walkBlend > 0.015) {
+    for (const side of [-1, 1]) {
+      const stride = stepSwing * side;
+      const footX = sideX * side * 3.5 + forwardX * stride;
+      const footY = 12 + sideY * side * 3.5 + forwardY * stride;
+      drawBoot(footX, footY);
+    }
+  }
 
   switch (facing) {
     case "down": {
@@ -2935,6 +2976,7 @@ function drawPlayer() {
     }
   }
 
+  ctx.restore();
   ctx.restore();
 }
 function drawEnemy(enemy) {
