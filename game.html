@@ -3732,6 +3732,13 @@ function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath(); ctx.fill(); break;
+    case "watcher": // distinctive four-point sight mark with a hollow center
+      ctx.moveTo(0, -size - 2); ctx.lineTo(size * 0.58, -size * 0.58);
+      ctx.lineTo(size + 2, 0); ctx.lineTo(size * 0.58, size * 0.58);
+      ctx.lineTo(0, size + 2); ctx.lineTo(-size * 0.58, size * 0.58);
+      ctx.lineTo(-size - 2, 0); ctx.lineTo(-size * 0.58, -size * 0.58);
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 1.1, 0, Math.PI * 2); ctx.fill(); break;
   }
   ctx.restore();
 }
@@ -3750,7 +3757,8 @@ function drawMinimap() {
     hunter: "#ff1744",
     flanker: "#168bff",
     stalker: "#ff36d7",
-    warden: "#ff8c00"
+    warden: "#ff8c00",
+    watcher: "#b8ff45"
   };
 
   roundedRect(x, y, width, height, 8, "#0d1712df", "#9cae8b88");
@@ -3782,10 +3790,10 @@ function drawMinimap() {
       "beacon", beacon.active ? "#59645d" : colors.beacon, beacon.active ? 3.4 : 3);
   }
   for (const enemy of enemies) {
-    const role = ["hunter", "flanker", "stalker", "warden"].includes(enemy.role)
+    const role = ["hunter", "flanker", "stalker", "warden", "watcher"].includes(enemy.role)
       ? enemy.role : "hunter";
     drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
-      role, colors[role], role === "warden" ? 4 : 3);
+      role, colors[role], role === "warden" ? 4 : role === "watcher" ? 4.2 : 3);
   }
   drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
     "portal", colors.portal, 3.2);
