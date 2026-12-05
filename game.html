@@ -3427,6 +3427,26 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
 }
 
 function drawEnemy(enemy) {
+  if (enemy.role === "warden" && enemy.smashWindup > 0) {
+    const pulse = 0.5 + Math.sin(elapsed * 18) * 0.12;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = "#ffb84d18";
+    ctx.strokeStyle = "#ffd36b";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 148, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if (enemy.role === "warden" && enemy.smashFlash > 0) {
+    ctx.save();
+    ctx.globalAlpha = enemy.smashFlash / 0.32;
+    ctx.strokeStyle = "#ffe1a0"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 148 * (1.1 - enemy.smashFlash), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   drawAlien(enemy, (enemy.stunTimer || 0) > 0);
   const maxHits = enemy.role === "warden" ? 3 : enemy.role === "stalker" ? 2 : 1;
   const remaining = Math.max(0, Math.min(maxHits, enemy.health ?? maxHits));
