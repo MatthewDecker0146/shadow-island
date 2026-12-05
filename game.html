@@ -1141,11 +1141,36 @@ function isBlocked(x, y, radius) {
 }
 
 function movePlayer(dx, dy, dt, speed) {
-  let nextX = clamp(player.x + dx * speed * dt, 20, WORLD_W - 20);
-  if (!isBlocked(nextX, player.y, player.radius)) player.x = nextX;
+  const totalX = dx * speed * dt;
+  const totalY = dy * speed * dt;
 
-  let nextY = clamp(player.y + dy * speed * dt, 20, WORLD_H - 20);
-  if (!isBlocked(player.x, nextY, player.radius)) player.y = nextY;
+  // Break movement into short steps so fast movement cannot skip through
+  // collision boundaries, and resolve each axis independently to slide along them.
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(totalX), Math.abs(totalY)) / 4));
+  const stepX = totalX / steps;
+  const stepY = totalY / steps;
+  const xFirst = Math.abs(totalX) >= Math.abs(totalY);
+
+  for (let i = 0; i < steps; i++) {
+    const tryX = () => {
+      const nextX = clamp(player.x + stepX, 20, WORLD_W - 20);
+      if (!isBlocked(nextX, player.y, player.radius)) player.x = nextX;
+    };
+    const tryY = () => {
+      const nextY = clamp(player.y + stepY, 20, WORLD_H - 20);
+      if (!isBlocked(player.x, nextY, player.radius)) player.y = nextY;
+    };
+
+    // Resolve the dominant direction first; if blocked, the other axis can
+    // still advance, letting the player glide around the obstacle's edge.
+    if (xFirst) {
+      tryX();
+      tryY();
+    } else {
+      tryY();
+      tryX();
+    }
+  }
 }
 
 function moveEnemy(enemy, targetX, targetY, dt, speed) {
