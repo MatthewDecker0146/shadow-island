@@ -867,7 +867,7 @@ function saveSandboxMatchScore(outcome) {
   const remaining={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
   for(const enemy of enemies) if(remaining[enemy.role]!==undefined) remaining[enemy.role]++;
   for(const enemy of pendingEnemies) if(remaining[enemy.role]!==undefined) remaining[enemy.role]++;
-  const weights={hunter:30,flanker:40,stalker:180,warden:240,watcher:260};
+  const weights={hunter:50,flanker:30,stalker:180,warden:240,watcher:260};
   let defeatedPoints=0;
   for(const role of Object.keys(weights)){
     const defeated=Math.max(0,(sandboxMatchStats.enemies[role]||0)-remaining[role]);
