@@ -937,7 +937,7 @@ function generateWorld(mapKey) {
     const faction = mapData.enemyFaction || mapKey;
     return {
       x, y,
-      health: role === "stalker" || role === "watcher" ? 2 : role === "warden" ? 3 : 1,
+      health: role === "watcher" ? 4 : role === "stalker" ? 2 : role === "warden" ? 3 : 1,
       awakened: role !== "watcher",
       watcherShotCooldown: 0.8 + index * 0.23,
       smashCooldown: 1.5 + index * 0.35,
@@ -3590,7 +3590,7 @@ function drawEnemy(enemy) {
     ctx.restore();
   }
   drawAlien(enemy, (enemy.stunTimer || 0) > 0);
-  const maxHits = enemy.role === "warden" ? 3 : enemy.role === "stalker" || enemy.role === "watcher" ? 2 : 1;
+  const maxHits = enemy.role === "watcher" ? 4 : enemy.role === "warden" ? 3 : enemy.role === "stalker" ? 2 : 1;
   const remaining = Math.max(0, Math.min(maxHits, enemy.health ?? maxHits));
   if (remaining < maxHits) {
     const pipColor = enemy.role === "warden" ? "#ffd36b" : enemy.role === "stalker" ? "#e58aff" : enemy.role === "watcher" ? "#39ff75" : enemy.role === "flanker" ? "#69baff" : "#ff6575";
