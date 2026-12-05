@@ -976,6 +976,7 @@ function generateWorld(mapKey) {
     ...crystals,
     ...beacons,
     ...enemies.map(enemy => ({ x: enemy.x, y: enemy.y })),
+    ...pendingEnemies.map(enemy => ({ x: enemy.x, y: enemy.y })),
     ...animals.map(animal => ({ x: animal.x, y: animal.y })),
     ...(pitchfork ? [{ x: pitchfork.x, y: pitchfork.y }] : [])
   ];
