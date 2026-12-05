@@ -1920,10 +1920,47 @@ function spawnEmberfallStalker() {
   return true;
 }
 
+function spawnEmberfallEnemy(role) {
+  if (selectedMap !== "emberfall" || !player) return false;
+  let spawn = null;
+  for (let attempt = 0; attempt < 160; attempt++) {
+    const x = 80 + Math.random() * (WORLD_W - 160);
+    const y = 80 + Math.random() * (WORLD_H - 160);
+    if (distance(x, y, player.x, player.y) < 900) continue;
+    if (isBlocked(x, y, role === "hunter" ? 20 : 16)) continue;
+    if (enemies.some(enemy => distance(x, y, enemy.x, enemy.y) < 145)) continue;
+    spawn = { x, y };
+    break;
+  }
+  if (!spawn) return false;
+  const index = enemies.length + emberfallKillCount + Math.floor(Math.random() * 1000);
+  const isStalker = role === "stalker";
+  enemies.push({
+    x: spawn.x, y: spawn.y, health: isStalker ? 2 : 1, awakened: true,
+    watcherShotCooldown: 1, smashCooldown: 0, smashWindup: 0, smashFlash: 0,
+    radius: isStalker ? 16 : 20 + (index % 2) * 2,
+    speed: isStalker ? 108 : 88 + (index % 3) * 7,
+    phase: Math.random() * Math.PI * 2,
+    facing: "down", walkCycle: Math.random() * Math.PI * 2, walkBlend: 0,
+    index, side: index % 2 === 0 ? 1 : -1, role,
+    faction: "emberfall", species: ENEMY_SPECIES.emberfall[role]
+  });
+  return true;
+}
+
 function registerEmberfallKill() {
   if (selectedMap !== "emberfall") return;
   emberfallKillCount++;
-  if (emberfallKillCount % 6 === 0) spawnEmberfallStalker();
+  if (emberfallKillCount % 6 === 0) {
+    if (spawnEmberfallEnemy("stalker")) statusText.textContent = "A Blazeshade has emerged in the distance.";
+  }
+  if (emberfallKillCount % 10 === 0) {
+    let spawned = 0;
+    for (let i = 0; i < 3; i++) {
+      if (spawnEmberfallEnemy("hunter")) spawned++;
+    }
+    if (spawned) statusText.textContent = "Three Cinder Fiends have entered the island from afar.";
+  }
 }
 
 function activatePitchfork() {
@@ -2276,14 +2313,39 @@ function update(dt) {
     // The original gradual pressure ramp returns: up to 30% over a long expedition.
     const progressionScale = selectedMap === "training" ? 1 : 1 + Math.min(0.3, elapsed * 0.0015);
     const surgeSpeedScale = inCoordinatedHunt ? 1 + mapData.surgeSpeedBonus : 1;
-    const roleLead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
-    const lead = roleLead + (inCoordinatedHunt ? mapData.surgeLeadBonus : 0);
-    let targetX = player.x + dx * speed * lead;
-    let targetY = player.y + dy * speed * lead;
+    let roleLead = enemy.role === "flanker" ? 0.78 : enemy.role === "stalker" ? 0.3 : 0.12;
+    let targetX = player.x + dx * speed * roleLead;
+    let targetY = player.y + dy * speed * roleLead;
     if (enemy.role === "flanker") {
-      const flankOffset = mapData.flankerOffset + (inCoordinatedHunt ? mapData.surgeFlankBonus : 0);
-      targetX += -dy * flankOffset * enemy.side;
-      targetY += dx * flankOffset * enemy.side;
+      const facingVectors = {
+        up: [0, -1], upRight: [Math.SQRT1_2, -Math.SQRT1_2],
+        right: [1, 0], downRight: [Math.SQRT1_2, Math.SQRT1_2],
+        down: [0, 1], downLeft: [-Math.SQRT1_2, Math.SQRT1_2],
+        left: [-1, 0], upLeft: [-Math.SQRT1_2, -Math.SQRT1_2]
+      };
+      const [viewX, viewY] = facingVectors[player.facing] || facingVectors.down;
+      const towardEnemyX = (enemy.x - player.x) / Math.max(1, distanceToPlayer);
+      const towardEnemyY = (enemy.y - player.y) / Math.max(1, distanceToPlayer);
+      const playerCanSeeFlanker = distanceToPlayer < 620 &&
+        towardEnemyX * viewX + towardEnemyY * viewY > 0.35;
+      if (playerCanSeeFlanker) {
+        // Once spotted, the blue Flanker abandons its wide circling approach
+        // and commits directly toward the player, like the red Hunters.
+        roleLead = 0.12;
+        targetX = player.x + dx * speed * roleLead;
+        targetY = player.y + dy * speed * roleLead;
+      } else {
+        const lead = roleLead + (inCoordinatedHunt ? mapData.surgeLeadBonus : 0);
+        targetX = player.x + dx * speed * lead;
+        targetY = player.y + dy * speed * lead;
+        const flankOffset = mapData.flankerOffset + (inCoordinatedHunt ? mapData.surgeFlankBonus : 0);
+        targetX += -dy * flankOffset * enemy.side;
+        targetY += dx * flankOffset * enemy.side;
+      }
+    } else {
+      const lead = roleLead + (inCoordinatedHunt ? mapData.surgeLeadBonus : 0);
+      targetX = player.x + dx * speed * lead;
+      targetY = player.y + dy * speed * lead;
     }
 
     moveEnemy(enemy, targetX, targetY, dt,
