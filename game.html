@@ -498,7 +498,7 @@ kbd {
       &nbsp; · &nbsp; Space: Dash
       &nbsp; · &nbsp; E: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
-      &nbsp; · &nbsp; E: Pitchfork (Emberfall only)
+      &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
       &nbsp; · &nbsp; F: Exit Fullscreen
       &nbsp; · &nbsp; P: Pause
       <br>
@@ -1883,7 +1883,7 @@ function showPitchforkTutorial() {
     <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
   `;
   overlayContent.querySelector("#pitchforkContinue").addEventListener("click", closePitchforkTutorial);
-  statusText.textContent = "Pitchfork collected. Press E to swing it.";
+  statusText.textContent = "Pitchfork collected. Press R to swing it.";
 }
 
 function closePitchforkTutorial() {
@@ -1892,7 +1892,7 @@ function closePitchforkTutorial() {
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
-  statusText.textContent = "Pitchfork equipped. Press E to attack nearby enemies.";
+  statusText.textContent = "Pitchfork equipped. Press R to attack nearby enemies.";
   updateTaserHud();
 }
 
@@ -2365,7 +2365,7 @@ function update(dt) {
     }
   }
 
-  // Once the crystals are recovered, charge each beacon by holding R nearby.
+  // Once the crystals are recovered, charge each beacon by holding E nearby.
   const allCollected = crystals.every(crystal => crystal.taken);
   const nearbyBeacon = beacons.find(beacon =>
     !beacon.active && distance(player.x, player.y, beacon.x, beacon.y) < 66
@@ -2417,7 +2417,7 @@ function update(dt) {
   } else if (sprintCooldown > 0) {
     statusText.textContent = "Sprint recharging...";
   } else if (allCollected && !allBeaconsActive && nearbyBeacon) {
-    statusText.textContent = interactHeld ? "Charging beacon..." : "Hold R near the beacon to activate it.";
+    statusText.textContent = interactHeld ? "Charging beacon..." : "Hold E near the beacon to activate it.";
   } else if (allCollected && !allBeaconsActive) {
     statusText.textContent = "Find and activate the three ancient beacons.";
   } else if (allBeaconsActive) {
@@ -2984,7 +2984,7 @@ function drawBeacons() {
     if (!beacon.active && crystals.every(crystal => crystal.taken) &&
         distance(player.x, player.y, beacon.x, beacon.y) < 66) {
       ctx.fillStyle = "#f3e8c4"; ctx.font = "900 12px system-ui";
-      ctx.textAlign = "center"; ctx.fillText("HOLD R", 0, -39);
+      ctx.textAlign = "center"; ctx.fillText("HOLD E", 0, -39);
     }
     if (beacon.progress > 0 && !beacon.active) {
       ctx.strokeStyle = p.core; ctx.lineWidth = 4;
@@ -3709,7 +3709,7 @@ function drawCanvasLabels() {
   ctx.fillText(objectiveText, 25, 74);
 
   if (allCollected && nearbyBeacon) {
-    const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD R TO CHARGE BEACON";
+    const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
     roundedRect(14, 224, 230, 30, 6, "#101b14df", "#d9ca8a88");
     ctx.fillStyle = "#f2e4ad";
     ctx.font = "800 11px system-ui";
@@ -3754,7 +3754,7 @@ function drawTutorialGuide() {
     } else if (beaconCount < 3) {
       lesson = "LESSON 4 · CHARGE THE BEACONS";
       line1 = "Five crystals unlock the three gold beacons.";
-      line2 = "Stand close; hold R for 2.8s until each ring fills.";
+      line2 = "Stand close; hold E for 2.8s until each ring fills.";
     } else {
       lesson = "FINAL STEP · THE PORTAL";
       line1 = "All three beacons are charged. The portal is active!";
