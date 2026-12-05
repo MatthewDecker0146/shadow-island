@@ -716,9 +716,14 @@ const MAPS = {
     ],
     enemyStarts: [
       [860, 340], [1590, 1060], [450, 1810], [2230, 300], [1110, 1810],
-      [1310, 190], [2450, 800], [720, 1030], [1450, 500]
+      [1310, 190], [2450, 800], [720, 1030], [1450, 500],
+      [380, 620], [2050, 430], [2030, 1480], [920, 1330],
+      [330, 1240], [1740, 280], [1250, 900]
     ],
-    enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden", "flanker", "stalker"],
+    enemyRoles: [
+      "hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden", "flanker", "stalker",
+      "warden", "warden", "warden", "warden", "watcher", "watcher", "watcher"
+    ],
     animals: ["lizard", "moth", "lizard", "moth", "lizard"],
     treeCount: 105,
     rockCount: 115,
@@ -730,7 +735,7 @@ const MAPS = {
 const ENEMY_SPECIES = {
   verdant: { hunter: "Briar Hound", flanker: "Thornrunner", stalker: "Moss Wraith", warden: "Rootguard" },
   veyra: { hunter: "Voidling", flanker: "Prism Skitter", stalker: "Phase Wisp", warden: "Shard Titan" },
-  emberfall: { hunter: "Cinder Fiend", flanker: "Ash Talon", stalker: "Blazeshade", warden: "Basalt Juggernaut" }
+  emberfall: { hunter: "Cinder Fiend", flanker: "Ash Talon", stalker: "Blazeshade", warden: "Basalt Juggernaut", watcher: "Cinder Lookout" }
 };
 
 const MAP_KEYS = ["training", "verdant", "veyra", "emberfall"];
@@ -931,14 +936,15 @@ function generateWorld(mapKey) {
     return {
       x, y,
       health: role === "stalker" ? 2 : role === "warden" ? 3 : 1,
+      awakened: role !== "watcher",
       smashCooldown: 1.5 + index * 0.35,
       smashWindup: 0,
       smashFlash: 0,
-      radius: role === "warden" ? 26 : role === "stalker" ? 16 : role === "flanker" ? 19 : 20 + (index % 2) * 2,
+      radius: role === "warden" ? 26 : role === "stalker" ? 16 : role === "flanker" ? 19 : role === "watcher" ? 18 : 20 + (index % 2) * 2,
       // Role speeds stay consistent across all three difficulties.
       speed: mapKey === "training" ? 38 :
         role === "stalker" ? 108 : role === "warden" ? 66 :
-        role === "flanker" ? 95 : 88 + (index % 3) * 7,
+        role === "flanker" ? 95 : role === "watcher" ? 82 : 88 + (index % 3) * 7,
       phase: rng() * Math.PI * 2,
       facing: "down",
       walkCycle: rng() * Math.PI * 2,
@@ -2188,6 +2194,23 @@ function update(dt) {
     }
     if (enemy.stunTimer > 0) continue;
 
+    // Cinder Lookouts remain motionless until the player looks directly toward them.
+    if (enemy.role === "watcher" && !enemy.awakened) {
+      const facingVectors = {
+        up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+        "up-left": [-Math.SQRT1_2, -Math.SQRT1_2],
+        "up-right": [Math.SQRT1_2, -Math.SQRT1_2],
+        "down-left": [-Math.SQRT1_2, Math.SQRT1_2],
+        "down-right": [Math.SQRT1_2, Math.SQRT1_2]
+      };
+      const [viewX, viewY] = facingVectors[player.facing] || facingVectors.down;
+      const lookDot = ((enemy.x - player.x) * viewX + (enemy.y - player.y) * viewY) /
+        Math.max(1, distanceToPlayer);
+      if (distanceToPlayer > 680 || lookDot < 0.72) continue;
+      enemy.awakened = true;
+      statusText.textContent = "A Cinder Lookout spotted you!";
+    }
+
     const urgency = distanceToPlayer < 320 ? 1.2 : 1;
     const inCoordinatedHunt = surgeRemaining > 0;
     // The original gradual pressure ramp returns: up to 30% over a long expedition.
@@ -3360,7 +3383,8 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
   const isFlanker = enemy.role === "flanker";
   const isStalker = enemy.role === "stalker";
   const isWarden = enemy.role === "warden";
-  const scale = isWarden ? 1.5 : isStalker ? 0.78 : isFlanker ? 0.92 : 1;
+  const isWatcher = enemy.role === "watcher";
+  const scale = isWarden ? 1.5 : isStalker ? 0.78 : isFlanker ? 0.92 : isWatcher ? 0.9 : 1;
   const palettes = {
     verdant: { body:"#1b3020", edge:"#78ff79", accent:"#c4ff8e", glow:"#60ff68", eye:"#ffffff", detail:"#4ba34b" },
     veyra: { body:"#25163b", edge:"#d18cff", accent:"#edc5ff", glow:"#bd62ff", eye:"#ffffff", detail:"#8d55d1" },
@@ -3368,7 +3392,7 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
   };
   const palette = palettes[enemy.faction] || palettes.verdant;
   const glow = isStunned ? "#78eaff" : palette.glow;
-  const eyeColors = { hunter:"#ff1744", flanker:"#168bff", stalker:"#ff36d7", warden:"#ff8c00" };
+  const eyeColors = { hunter:"#ff1744", flanker:"#168bff", stalker:"#ff36d7", warden:"#ff8c00", watcher:"#39ff75" };
   const eye = eyeColors[enemy.role] || "#ff1744";
   const body = isStunned ? "#235363" : palette.body;
   const edge = isStunned ? "#a9f5ff" : palette.edge;
@@ -3390,6 +3414,8 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
     polygon([[-25,12],[-28,-8],[-17,-24],[-4,-29],[15,-25],[28,-8],[25,13],[13,19],[0,24],[-15,17]], "#0008");
   } else if (isStalker) {
     polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], "#0008");
+  } else if (isWatcher) {
+    polygon([[-17,13],[-20,-8],[-12,-23],[0,-28],[12,-23],[20,-8],[17,13],[0,19]], "#0008");
   } else {
     polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], "#0008");
   }
@@ -3442,6 +3468,13 @@ function drawAlien(enemy, isStunned = (enemy.stunTimer || 0) > 0) {
       polygon([[-14,12],[-18,-9],[-9,-25],[0,-31],[9,-25],[18,-9],[14,12],[0,20]], body, edge);
       polygon([[-11,-18],[-18,-33],[-4,-25]], palette.detail, edge);
       polygon([[11,-18],[18,-33],[4,-25]], palette.detail, edge);
+    } else if (isWatcher) {
+      polygon([[-17,13],[-20,-8],[-12,-23],[0,-28],[12,-23],[20,-8],[17,13],[0,19]], body, edge);
+      polygon([[-10,-17],[-14,-31],[-2,-23]], palette.accent, edge);
+      polygon([[10,-17],[14,-31],[2,-23]], palette.accent, edge);
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13,7); ctx.lineTo(13,7); ctx.stroke();
     } else {
       polygon([[-18,10],[-21,-7],[-12,-20],[0,-25],[14,-17],[20,0],[13,13],[6,8],[0,19],[-7,9]], body, edge);
       if (enemy.faction === "verdant") {
