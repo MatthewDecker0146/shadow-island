@@ -1635,8 +1635,28 @@ function movePlayer(dx, dy, dt, speed) {
       // The Sandbox sign's narrow bottom post is solid from every side.
       // Its collider is active only while configuring the next match.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
-        buildingHit = structureContact(targetX, targetY, player.radius,
-          { x:700, y:727.28, w:6.56, h:52.24 });
+        // Test the post against the farmer's feet rather than his center.
+        // Horizontal reach stays generous (matching the existing side feel),
+        // while north/south contact happens exactly when the feet meet an end.
+        const post = { left:691.72, right:708.28, top:694.16, bottom:760.4 };
+        const footY = targetY + 15;
+        const left = post.left - player.radius;
+        const right = post.right + player.radius;
+        const top = post.top;
+        const bottom = post.bottom;
+        if (targetX >= left && targetX <= right && footY >= top && footY <= bottom) {
+          const exits = [
+            { distance: targetX-left, normalX:-1, normalY:0 },
+            { distance: right-targetX, normalX:1, normalY:0 },
+            { distance: footY-top, normalX:0, normalY:-1 },
+            { distance: bottom-footY, normalX:0, normalY:1 }
+          ].sort((a,b)=>a.distance-b.distance);
+          const exit=exits[0];
+          buildingHit={normalX:exit.normalX,normalY:exit.normalY,penetration:exit.distance};
+        } else if (targetX >= left && targetX <= right &&
+                   footY > top && footY < bottom) {
+          buildingHit={normalX:targetX<700?-1:1,normalY:0,penetration:0};
+        }
       }
 
       if (buildingHit) {
@@ -4318,7 +4338,7 @@ function drawPlayer(grey = false) {
   ctx.save();
   if (grey) {
     ctx.filter = "grayscale(1)";
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.32;
   }
   ctx.translate(x, y);
 
@@ -5110,15 +5130,19 @@ function render() {
   drawPitchforkEffect();
 
   if (selectedMap === "sandbox" && !sandboxMatchActive) {
-    const overlapsSign = player.x > 700-174*0.92-30 &&
+    const overlapsBoard = player.x > 700-174*0.92-30 &&
       player.x < 700+174*0.92+30 &&
       player.y > 650-128*0.92-30 &&
-      player.y < 650+120*0.92+30;
+      player.y < 650+128*0.92+30;
+    const overlapsPost = Math.abs(player.x-700) < 700*0.01+24 &&
+      player.y > 650+48*0.92-25 &&
+      player.y < 650+120*0.92+25;
     if (player.y < 700) {
-      // While behind the sign, render the character in muted greyscale;
-      // the sign is then drawn over him to preserve the depth effect.
-      drawPlayer(overlapsSign);
+      // Draw the real character behind the sign, then a faint greyscale
+      // silhouette over the sign so the player remains visible through it.
+      drawPlayer();
       drawSandboxSign();
+      if (overlapsBoard || overlapsPost) drawPlayer(true);
     } else {
       drawSandboxSign();
       drawPlayer();
