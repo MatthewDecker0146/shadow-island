@@ -1656,27 +1656,38 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
-      // Original simple Sandbox sign collision: only the bottom tip of
-      // the post blocks movement. The player can pass beside it and walk
-      // underneath the board; contact is based on the farmer's feet.
+      // The sign base is a square for north/east/west approaches. The
+      // south face uses the farmer's feet, with a tiny clearance.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
         const postLeft = 691.72;
         const postRight = 708.28;
         const postBottom = 760.4;
+        const squareSize = postRight - postLeft;
+        const squareTop = postBottom;
+        const squareBottom = postBottom + squareSize;
         const footY = targetY + 15;
         const currentFootY = player.y + 15;
-        const overlapsPostWidth = targetX + player.radius >= postLeft &&
+        const southContactY = squareBottom + 2;
+        const overlapsSquareX = targetX + player.radius >= postLeft &&
           targetX - player.radius <= postRight;
-        const crossesBottomTip =
-          (currentFootY <= postBottom && footY > postBottom) ||
-          (currentFootY >= postBottom && footY < postBottom);
-        if (overlapsPostWidth && crossesBottomTip) {
-          const normalY = footY > postBottom ? -1 : 1;
-          buildingHit = {
-            normalX: 0,
-            normalY,
-            penetration: Math.abs(footY - postBottom)
-          };
+        const overlapsSquareY = footY >= squareTop - player.radius &&
+          footY <= squareBottom + player.radius;
+        const fromNorth = remainingY > 0 && currentFootY <= squareTop &&
+          footY > squareTop && overlapsSquareX;
+        const fromSouth = remainingY < 0 && currentFootY >= southContactY &&
+          footY < southContactY && overlapsSquareX;
+        const fromWest = remainingX > 0 && player.x + player.radius <= postLeft &&
+          targetX + player.radius > postLeft && overlapsSquareY;
+        const fromEast = remainingX < 0 && player.x - player.radius >= postRight &&
+          targetX - player.radius < postRight && overlapsSquareY;
+        if (fromNorth) {
+          buildingHit = { normalX: 0, normalY: -1, penetration: footY - squareTop };
+        } else if (fromSouth) {
+          buildingHit = { normalX: 0, normalY: 1, penetration: southContactY - footY };
+        } else if (fromWest) {
+          buildingHit = { normalX: -1, normalY: 0, penetration: targetX + player.radius - postLeft };
+        } else if (fromEast) {
+          buildingHit = { normalX: 1, normalY: 0, penetration: postRight - (targetX - player.radius) };
         }
       }
 
