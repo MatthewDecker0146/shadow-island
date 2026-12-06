@@ -3091,9 +3091,7 @@ function update(dt) {
   }
 
   // The hunters pursue the player and try to steer around obstacles.
-  const wardenDefeatedEnemies = new Set();
   for (const enemy of enemies) {
-    if (wardenDefeatedEnemies.has(enemy)) continue;
     enemy.phase += dt * 3;
 
     const distanceToPlayer = distance(
@@ -3111,18 +3109,13 @@ function update(dt) {
           enemy.smashFlash = 0.32;
           enemy.smashCooldown = 4.8;
 
-          // A Warden's ground shockwave also damages nearby enemy units.
-          // Each hit removes one health point, using the same role-based
-          // health values in Verdant Ruins, Veyra, Emberfall, and Sandbox.
+          // A Warden's ground shockwave stuns nearby enemy units,
+          // but does not damage them.
           for (const ally of enemies) {
-            if (ally === enemy || wardenDefeatedEnemies.has(ally)) continue;
+            if (ally === enemy) continue;
             if (distance(enemy.x, enemy.y, ally.x, ally.y) > 148) continue;
-            const allyMaxHealth = ally.role === "watcher" || ally.role === "warden" ? 3 :
-              ally.role === "stalker" ? 2 : 1;
-            ally.health = Math.max(0, (ally.health ?? allyMaxHealth) - 1);
-            ally.stunTimer = Math.max(ally.stunTimer || 0, 0.55);
+            ally.stunTimer = Math.max(ally.stunTimer || 0, 1.1);
             if (ally.role === "warden") ally.smashWindup = 0;
-            if (ally.health <= 0) wardenDefeatedEnemies.add(ally);
           }
 
           if (distance(enemy.x, enemy.y, player.x, player.y) <= 148 && player.invulnerable <= 0) {
@@ -3245,13 +3238,7 @@ function update(dt) {
     }
   }
 
-  if (wardenDefeatedEnemies.size) {
-    enemies = enemies.filter(enemy => !wardenDefeatedEnemies.has(enemy));
-    for (let i = 0; i < wardenDefeatedEnemies.size; i++) registerEmberfallKill();
-    if (selectedMap !== "emberfall") {
-      statusText.textContent = "A Warden's ground smash damaged nearby enemies!";
-    }
-  }
+
 
   // Cinder Lookout laser bolts travel toward the player's position when fired.
   for (let i = watcherLasers.length - 1; i >= 0; i--) {
