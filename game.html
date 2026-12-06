@@ -4325,21 +4325,50 @@ function drawPlayer() {
   }
 
   if ((selectedMap === "emberfall" || selectedMap === "sandbox") && pitchfork && pitchfork.picked) {
-    // The pitchfork is carried diagonally across the farmer's back.
-    ctx.save();
-    ctx.translate(10, -3);
-    ctx.rotate(-0.48);
-    ctx.strokeStyle = "#654c35";
-    ctx.lineWidth = 4;
-    ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(1, -23); ctx.stroke();
-    ctx.strokeStyle = "#c7c8bd";
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(1, -23); ctx.lineTo(-7, -32);
-    ctx.moveTo(1, -23); ctx.lineTo(1, -37);
-    ctx.moveTo(1, -23); ctx.lineTo(9, -32);
-    ctx.stroke();
-    ctx.restore();
+    if (pitchforkEffect) {
+      // During an attack, bring the pitchfork off the farmer's back and swing
+      // it through the same forward arc shown by the glowing attack lines.
+      const progress = clamp(1 - pitchforkEffect.remaining / pitchforkEffect.duration, 0, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      const sweep = -0.92 + eased * 1.84;
+      const swingAlpha = Math.max(0.35, pitchforkEffect.remaining / pitchforkEffect.duration);
+      ctx.save();
+      ctx.globalAlpha = swingAlpha;
+      ctx.translate(forwardX * 5, -walkBob + forwardY * 5);
+      ctx.rotate(pitchforkEffect.angle + Math.PI / 2 + sweep);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#654c35";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.lineTo(0, -34);
+      ctx.stroke();
+      ctx.strokeStyle = "#c7c8bd";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -34); ctx.lineTo(-9, -43);
+      ctx.moveTo(0, -34); ctx.lineTo(0, -47);
+      ctx.moveTo(0, -34); ctx.lineTo(9, -43);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // When idle, the pitchfork rests diagonally across the farmer's back.
+      ctx.save();
+      ctx.translate(10, -3);
+      ctx.rotate(-0.48);
+      ctx.strokeStyle = "#654c35";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(1, -23); ctx.stroke();
+      ctx.strokeStyle = "#c7c8bd";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(1, -23); ctx.lineTo(-7, -32);
+      ctx.moveTo(1, -23); ctx.lineTo(1, -37);
+      ctx.moveTo(1, -23); ctx.lineTo(9, -32);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.restore();
   ctx.restore();
