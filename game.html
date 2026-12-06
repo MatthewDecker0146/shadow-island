@@ -688,20 +688,20 @@ const MAPS = {
     liquid: "water",
     surgeName: "ROOTBOUND HUNT",
     pools: [
-      { x: 1740, y: 430, rx: 225, ry: 127, rot: -0.17 },
-      { x: 700, y: 1220, rx: 106, ry: 65, rot: 0.35 }
+      { x: 520, y: 470, rx: 225, ry: 127, rot: -0.17 },
+      { x: 2040, y: 1510, rx: 106, ry: 65, rot: 0.35 }
     ],
     structures: [
-      { x: 680, y: 1000, w: 210, h: 145, type: "temple" },
-      { x: 1570, y: 1330, w: 245, h: 160, type: "temple" },
-      { x: 1150, y: 1080, w: 145, h: 110, type: "shrine" },
-      { x: 2120, y: 1120, w: 145, h: 110, type: "shrine" }
+      { x: 470, y: 520, w: 210, h: 145, type: "temple" },
+      { x: 930, y: 1740, w: 245, h: 160, type: "temple" },
+      { x: 1730, y: 1580, w: 145, h: 110, type: "shrine" },
+      { x: 2220, y: 1120, w: 145, h: 110, type: "shrine" }
     ],
     crystals: [
-      [420, 1600], [920, 1450], [1370, 850], [2050, 650], [2250, 300]
+      [350, 1480], [760, 930], [1280, 1690], [1840, 1080], [2240, 430]
     ],
     enemyStarts: [
-      [860, 330], [1590, 1050], [500, 900], [1120, 1810], [1310, 190], [2380, 1430]
+      [650, 540], [1120, 1680], [1740, 1320], [2110, 900], [1350, 300], [350, 1160]
     ],
     enemyRoles: ["hunter", "flanker", "hunter", "hunter", "stalker", "warden"],
     animals: ["deer", "rabbit", "fox", "rabbit", "deer"],
@@ -733,22 +733,22 @@ const MAPS = {
     liquid: "toxic",
     surgeName: "VIOLET STORM",
     pools: [
-      { x: 1730, y: 430, rx: 220, ry: 126, rot: -0.17 },
-      { x: 910, y: 1240, rx: 145, ry: 85, rot: 0.25 },
-      { x: 2110, y: 1430, rx: 115, ry: 68, rot: -0.3 }
+      { x: 520, y: 1540, rx: 220, ry: 126, rot: -0.17 },
+      { x: 2030, y: 440, rx: 145, ry: 85, rot: 0.25 },
+      { x: 1110, y: 1780, rx: 115, ry: 68, rot: -0.3 }
     ],
     structures: [
-      { x: 680, y: 1000, w: 190, h: 150, type: "alien" },
-      { x: 1550, y: 1330, w: 225, h: 165, type: "alien" },
-      { x: 1140, y: 1060, w: 150, h: 120, type: "alien" },
-      { x: 2150, y: 1040, w: 150, h: 120, type: "alien" }
+      { x: 480, y: 1380, w: 190, h: 150, type: "alien" },
+      { x: 950, y: 420, w: 225, h: 165, type: "alien" },
+      { x: 1720, y: 1570, w: 150, h: 120, type: "alien" },
+      { x: 2200, y: 1030, w: 150, h: 120, type: "alien" }
     ],
     crystals: [
-      [2200, 350], [1840, 760], [1330, 720], [730, 1510], [320, 1760]
+      [350, 1690], [780, 1030], [1300, 420], [1790, 1260], [2250, 560]
     ],
     enemyStarts: [
-      [850, 340], [1600, 1060], [450, 1810], [2120, 700], [1110, 1820], [1310, 190], [2380, 1430],
-      [350, 650], [2250, 1750]
+      [620, 1610], [1120, 520], [1770, 1320], [2190, 760], [1420, 1830], [720, 500], [2310, 1330],
+      [340, 1020], [1610, 300]
     ],
     enemyRoles: ["hunter", "flanker", "hunter", "hunter", "hunter", "stalker", "warden", "watcher", "watcher"],
     animals: ["mote", "crawler", "mote", "crawler", "mote"],
@@ -848,8 +848,8 @@ let lastSandboxMatchNewHighScore=false;
 const sandboxCounts={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
 const BEACON_POSITIONS = {
   training: [[900, 390], [1510, 1000], [1650, 700]],
-  verdant: [[620, 1450], [1350, 1510], [2350, 850]],
-  veyra: [[1970, 600], [1160, 1500], [450, 1100]],
+  verdant: [[430, 1080], [1320, 520], [2160, 1570]],
+  veyra: [[420, 850], [1320, 1580], [2160, 570]],
   emberfall: [[1950, 1500], [1180, 1320], [480, 620]]
 };
 
@@ -1143,11 +1143,29 @@ function generateWorld(mapKey) {
   // Sample the exact same Bezier road used by drawPath(), so scenery placement
   // and cleanup follow its curves rather than a rough straight-line estimate.
   const roadPoints=[];
-  const roadCurves=[
+  const ROAD_LAYOUTS = {
+    verdant: [
+      [[2420,165],[2140,190],[2190,620],[1810,760]],
+      [[1810,760],[1450,900],[1510,1230],[1120,1320]],
+      [[1120,1320],[760,1420],[620,1830],[155,1885]]
+    ],
+    veyra: [
+      [[180,1885],[480,1810],[420,1400],[820,1270]],
+      [[820,1270],[1210,1120],[1050,800],[1480,700]],
+      [[1480,700],[1900,600],[2020,260],[2420,165]]
+    ],
+    emberfall: [
+      [[145,160],[430,260],[470,680],[850,755]],
+      [[850,755],[1240,830],[1380,490],[1770,940]],
+      [[1770,940],[2050,1260],[1940,1530],[2290,1750]]
+    ]
+  };
+  const originalRoad = [
     [[145,160],[430,260],[470,680],[850,755]],
     [[850,755],[1240,830],[1380,490],[1770,940]],
-    [[1770,940],[2050,1260],[1940,1530],mapKey==="emberfall"?[2290,1750]:[2430,1880]]
+    [[1770,940],[2050,1260],[1940,1530],[2430,1880]]
   ];
+  const roadCurves = ROAD_LAYOUTS[mapKey] || originalRoad;
   for(const curve of roadCurves){
     for(let step=0;step<=48;step++){
       const t=step/48, u=1-t;
@@ -1233,7 +1251,12 @@ function generateWorld(mapKey) {
   watcherLasers = [];
 
   animals = mapData.animals.map((kind, index) => {
-    const positions = [
+    const animalPositions = {
+      verdant: [[650, 540], [1120, 1690], [1860, 1320], [350, 1160], [2020, 680]],
+      veyra: [[620, 1610], [1120, 520], [1840, 1320], [350, 1020], [2180, 760]],
+      emberfall: [[650, 540], [1040, 810], [1900, 1120], [350, 1080], [1970, 1710]]
+    };
+    const positions = animalPositions[mapKey] || [
       [650, 540], [1040, 810], [1900, 1120],
       [350, 1080], [1970, 1710]
     ];
@@ -3611,15 +3634,34 @@ function drawPath() {
   ctx.lineJoin = "round";
 
   const drawRoad = () => {
+    const mapRoads = {
+      verdant: [
+        [[2420,165],[2140,190],[2190,620],[1810,760]],
+        [[1810,760],[1450,900],[1510,1230],[1120,1320]],
+        [[1120,1320],[760,1420],[620,1830],[155,1885]]
+      ],
+      veyra: [
+        [[180,1885],[480,1810],[420,1400],[820,1270]],
+        [[820,1270],[1210,1120],[1050,800],[1480,700]],
+        [[1480,700],[1900,600],[2020,260],[2420,165]]
+      ],
+      emberfall: [
+        [[145,160],[430,260],[470,680],[850,755]],
+        [[850,755],[1240,830],[1380,490],[1770,940]],
+        [[1770,940],[2050,1260],[1940,1530],[2290,1750]]
+      ]
+    };
+    const fallback = [
+      [[145,160],[430,260],[470,680],[850,755]],
+      [[850,755],[1240,830],[1380,490],[1770,940]],
+      [[1770,940],[2050,1260],[1940,1530],[2430,1880]]
+    ];
+    const activeCurves = mapRoads[selectedMap] || fallback;
     ctx.beginPath();
-    ctx.moveTo(145, 160);
-    ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
-    ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
-    if (selectedMap === "emberfall") {
-      // End the road at the outer edge of the spawn clearing.
-      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2290, 1750);
-    } else {
-      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
+    ctx.moveTo(activeCurves[0][0][0], activeCurves[0][0][1]);
+    for (const curve of activeCurves) {
+      ctx.bezierCurveTo(curve[1][0], curve[1][1],
+        curve[2][0], curve[2][1], curve[3][0], curve[3][1]);
     }
   };
 
