@@ -2005,18 +2005,18 @@ function sfxTribalDrum(delay, duration, volume, startFrequency) {
   if (!audioContext || !sfxMaster) return;
   const when = audioContext.currentTime + delay;
 
-  // Deep, rounded membrane-like body with a quick downward pitch bend.
+  // One deep bass-drum impact: a rounded low tone with a quick downward pitch bend.
   const body = audioContext.createOscillator();
   const bodyFilter = audioContext.createBiquadFilter();
   const bodyEnvelope = audioContext.createGain();
   body.type = "sine";
   body.frequency.setValueAtTime(startFrequency, when);
-  body.frequency.exponentialRampToValueAtTime(34, when + Math.min(0.38, duration * 0.62));
+  body.frequency.exponentialRampToValueAtTime(32, when + 0.34);
   bodyFilter.type = "lowpass";
-  bodyFilter.frequency.setValueAtTime(205, when);
+  bodyFilter.frequency.setValueAtTime(155, when);
   bodyEnvelope.gain.setValueAtTime(0.0001, when);
-  bodyEnvelope.gain.exponentialRampToValueAtTime(volume, when + 0.012);
-  bodyEnvelope.gain.exponentialRampToValueAtTime(volume * 0.24, when + duration * 0.38);
+  bodyEnvelope.gain.exponentialRampToValueAtTime(volume, when + 0.014);
+  bodyEnvelope.gain.exponentialRampToValueAtTime(volume * 0.18, when + 0.28);
   bodyEnvelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
   body.connect(bodyFilter);
   bodyFilter.connect(bodyEnvelope);
@@ -2024,43 +2024,36 @@ function sfxTribalDrum(delay, duration, volume, startFrequency) {
   if (sfxEchoInput) bodyEnvelope.connect(sfxEchoInput);
   body.start(when);
   body.stop(when + duration + 0.03);
+}
 
-  // A short, lower tom-like knock gives each hit a physical, tribal-drum attack.
-  const tom = audioContext.createOscillator();
-  const tomFilter = audioContext.createBiquadFilter();
-  const tomEnvelope = audioContext.createGain();
-  tom.type = "triangle";
-  tom.frequency.setValueAtTime(startFrequency * 1.48, when);
-  tom.frequency.exponentialRampToValueAtTime(58, when + 0.17);
-  tomFilter.type = "lowpass";
-  tomFilter.frequency.setValueAtTime(430, when);
-  tomEnvelope.gain.setValueAtTime(0.0001, when);
-  tomEnvelope.gain.exponentialRampToValueAtTime(volume * 0.23, when + 0.006);
-  tomEnvelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.2);
-  tom.connect(tomFilter);
-  tomFilter.connect(tomEnvelope);
-  tomEnvelope.connect(sfxMaster);
-  if (sfxEchoInput) tomEnvelope.connect(sfxEchoInput);
-  tom.start(when);
-  tom.stop(when + 0.23);
+function sfxCymbalCrash(delay = 0, volume = 0.14, duration = 2.6) {
+  if (!audioContext || !sfxMaster || !musicNoiseBuffer) return;
+  const when = audioContext.currentTime + delay;
 
-  // A muted low-frequency skin strike supplies the initial impact without a bright click.
-  if (musicNoiseBuffer) {
-    const noise = audioContext.createBufferSource();
-    const noiseFilter = audioContext.createBiquadFilter();
-    const noiseEnvelope = audioContext.createGain();
-    noise.buffer = musicNoiseBuffer;
-    noiseFilter.type = "lowpass";
-    noiseFilter.frequency.setValueAtTime(260, when);
-    noiseEnvelope.gain.setValueAtTime(volume * 0.24, when);
-    noiseEnvelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
-    noise.connect(noiseFilter);
-    noiseFilter.connect(noiseEnvelope);
-    noiseEnvelope.connect(sfxMaster);
-    if (sfxEchoInput) noiseEnvelope.connect(sfxEchoInput);
-    noise.start(when);
-    noise.stop(when + 0.065);
-  }
+  // Broad, bright noise gives the impact a cymbal-like wash rather than another drum hit.
+  const noise = audioContext.createBufferSource();
+  const highPass = audioContext.createBiquadFilter();
+  const shimmer = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  noise.buffer = musicNoiseBuffer;
+  noise.loop = true;
+  highPass.type = "highpass";
+  highPass.frequency.setValueAtTime(2800, when);
+  highPass.Q.value = 0.55;
+  shimmer.type = "peaking";
+  shimmer.frequency.setValueAtTime(7200, when);
+  shimmer.Q.value = 0.8;
+  shimmer.gain.value = 3;
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(volume, when + 0.018);
+  envelope.gain.exponentialRampToValueAtTime(volume * 0.34, when + 0.42);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  noise.connect(highPass);
+  highPass.connect(shimmer);
+  shimmer.connect(envelope);
+  envelope.connect(sfxMaster);
+  noise.start(when);
+  noise.stop(when + duration + 0.04);
 }
 
 function playSfx(name) {
@@ -2084,11 +2077,9 @@ function playSfx(name) {
       sfxTone(58,0,0.105,{volume:0.032,endNote:48,type:"sine",filter:760,attack:0.004});
       break;
     case "sandboxStart":
-      // Epic round-start cue: a dotted-quarter low tribal drum, then three quarter-note hits.
-      sfxTribalDrum(0,0.72,0.27,82);
-      sfxTribalDrum(0.75,0.54,0.225,76);
-      sfxTribalDrum(1.25,0.54,0.225,76);
-      sfxTribalDrum(1.75,0.62,0.255,88);
+      // One cinematic impact: a deep bass drum and broad cymbal crash together.
+      sfxTribalDrum(0,1.15,0.31,62);
+      sfxCymbalCrash(0,0.13,2.7);
       break;
     case "clearEnemies":
       // A compact descending sweep and soft confirmation knock.
