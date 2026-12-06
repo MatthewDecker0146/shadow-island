@@ -1394,7 +1394,7 @@ function confirmSandboxEnemies(){
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic();statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
   else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
 }
@@ -1418,6 +1418,7 @@ function processSandboxInteraction(){
       ?"All test enemies cleared. The match was canceled; win or die in a new match to reopen the portal."
       :"All test enemies cleared.";
     playSfx("clearEnemies");
+    startGameMusic();
     updateHud();
     return;
   }
@@ -1829,6 +1830,27 @@ const MUSIC_PATTERNS = {
   },
 
   // Emberfall: E-minor finale with a driving low line and a more forceful melodic statement.
+  sandbox: {
+    style: "sandbox", stepsPerBar: 16, baseBpm: 88,
+    melodyA: [
+      76,-1,-1,-1,73,-1,69,-1,71,-1,-1,-1,73,-1,76,-1,
+      78,-1,-1,-1,76,-1,73,-1,71,-1,-1,-1,69,-1,73,-1,
+      76,-1,-1,-1,78,-1,81,-1,78,-1,-1,-1,76,-1,73,-1,
+      71,-1,-1,-1,73,-1,76,-1,73,-1,-1,-1,69,-1,71,-1
+    ],
+    melodyB: [
+      81,-1,-1,-1,78,-1,76,-1,73,-1,-1,-1,76,-1,78,-1,
+      80,-1,-1,-1,78,-1,76,-1,73,-1,-1,-1,71,-1,73,-1,
+      78,-1,-1,-1,76,-1,73,-1,71,-1,-1,-1,73,-1,76,-1,
+      73,-1,-1,-1,71,-1,69,-1,66,-1,-1,-1,69,-1,73,-1
+    ],
+    roots: [57,53,50,55,52,57,53,48],
+    chords: [
+      [57,60,64,69],[53,57,60,65],[50,53,57,62],[55,59,62,67],
+      [52,55,59,64],[57,60,64,69],[53,57,60,65],[48,52,55,60]
+    ]
+  },
+
   emberfall: {
     style: "emberfall", stepsPerBar: 16, baseBpm: 126,
     melodyA: [
@@ -2010,10 +2032,10 @@ function playSfx(name) {
       break;
     case "sandboxStart":
       // Round-start cue: one half-note-length low drum, then three quarter-note hits.
-      sfxDrumHit(0,1.08,0.19,88);
-      sfxDrumHit(1.25,0.43,0.135,112);
-      sfxDrumHit(1.875,0.43,0.135,112);
-      sfxDrumHit(2.5,0.43,0.155,126);
+      sfxDrumHit(0,0.68,0.19,88);
+      sfxDrumHit(0.75,0.42,0.135,112);
+      sfxDrumHit(1.25,0.42,0.135,112);
+      sfxDrumHit(1.75,0.42,0.155,126);
       break;
     case "clearEnemies":
       // A compact descending sweep and soft confirmation knock.
@@ -2053,6 +2075,10 @@ function updateMusicIntensity(dt, allBeaconsActive) {
     musicIntensity = 0.08;
     return;
   }
+  if (musicMode === "sandbox" && !sandboxMatchActive) {
+    musicIntensity = 0.12;
+    return;
+  }
 
   const crystalProgress = crystals.length
     ? crystals.filter(crystal => crystal.taken).length / crystals.length : 0;
@@ -2084,6 +2110,32 @@ function scheduleMusicStep(step, when) {
   const longCycle = Math.floor(absoluteBar / pattern.roots.length);
   const chord = pattern.chords[bar];
   const root = pattern.roots[bar];
+
+  if (style === "sandbox") {
+    const phrase = (Math.floor(absoluteBar / 4) % 2 === 0) ? pattern.melodyA : pattern.melodyB;
+    const melodyNote = phrase[(bar % 4) * pattern.stepsPerBar + inBar];
+    if (inBar === 0) {
+      scheduleMusicTone(root - 12, when, stepDuration * 15.5, {
+        type: "sine", volume: 0.038, filter: 430, attack: 0.16
+      });
+      chord.slice(0, 3).forEach((note, index) => {
+        scheduleMusicTone(note + 12, when + index * 0.035, stepDuration * 15, {
+          type: "triangle", volume: 0.012, filter: 1450, attack: 0.32
+        });
+      });
+    }
+    if (melodyNote >= 0) {
+      scheduleMusicTone(melodyNote, when, stepDuration * 2.7, {
+        type: "sine", volume: 0.028, filter: 2500, attack: 0.045
+      });
+    }
+    if (inBar === 4 || inBar === 12) {
+      scheduleMusicTone(chord[(inBar / 4) % chord.length] + 24, when, stepDuration * 2.2, {
+        type: "triangle", volume: 0.012, filter: 3200, attack: 0.035
+      });
+    }
+    return;
+  }
 
   if (style === "tutorial") {
     const melodyNote = pattern.melody[step % pattern.melody.length];
@@ -2227,7 +2279,7 @@ async function startGameMusic() {
       musicMode = null;
       return;
     }
-    const nextMode = selectedMap==="training"?"tutorial":selectedMap==="sandbox"?sandboxWorld:selectedMap;
+    const nextMode = selectedMap==="training"?"tutorial":selectedMap==="sandbox"?(sandboxMatchActive?sandboxWorld:"sandbox"):selectedMap;
     if (musicTimer) clearInterval(musicTimer);
     musicMode = nextMode;
     musicStep = 0;
@@ -3238,6 +3290,7 @@ function update(dt) {
     const matchScore=saveSandboxMatchScore("won");
     sandboxMatchActive = false;
     sandboxHasCompletedMatch = true;
+    startGameMusic();
     playSfx("victory");
     showSandboxMatchVictory(matchScore,lastSandboxMatchNewHighScore);
     statusText.textContent = "Match complete. Score: "+matchScore.toLocaleString()+". The portal is now open.";
