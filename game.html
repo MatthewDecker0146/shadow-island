@@ -2558,6 +2558,12 @@ function toggleSfx() {
 
 function startGame() {
   sandboxMatchActive=false;
+  if(selectedMap==="sandbox"){
+    sandboxHasCompletedMatch=false;
+    sandboxMatchStats=null;
+    lastSandboxMatchScore=0;
+    lastSandboxMatchNewHighScore=false;
+  }
   generateWorld(selectedMap);
   gameState = "playing";
   overlay.style.display = "none";
