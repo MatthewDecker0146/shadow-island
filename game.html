@@ -400,24 +400,19 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .arcade-btn:hover { border-color: #d7c889; }
 .arcade-discovery {
-  max-width: 490px;
-  margin: 20px auto 0;
-  padding: 13px 16px;
-  border: 1px solid #8b895c;
-  border-radius: 11px;
-  background: linear-gradient(110deg, #293b2b, #1a2a20);
+  max-width: 530px;
+  margin: 22px auto 0;
+  padding: 18px 20px;
+  border: 1px solid #c5b875;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #3b482c, #253629 72%, #3a3924);
+  box-shadow: 0 0 0 2px #b7a96830, 0 9px 28px #0005;
 }
-.arcade-discovery strong {
-  display: block;
-  color: #e8e4c5;
-  font-size: 11px;
-  letter-spacing: 1.6px;
-}
-.arcade-discovery p {
-  margin: 5px 0 10px;
-  color: #b9c5b1;
-  font-size: 12px;
-}
+.arcade-discovery-feature { padding: 21px 22px; }
+.arcade-discovery-kicker { margin-bottom: 7px; color: #e1d59b; font-size: 10px; font-weight: 950; letter-spacing: 3px; }
+.arcade-discovery strong { display: block; color: #fff3c9; font-size: clamp(14px, 2.4vw, 18px); font-weight: 1000; letter-spacing: 1.3px; }
+.arcade-discovery p { margin: 8px 0 14px; color: #d0d9c5; font-size: 13px; }
+.arcade-discovery-feature .arcade-btn { min-width: min(100%, 270px); padding: 15px 25px; font-size: 12px; letter-spacing: 2px; border-color: #e4d38b; background: linear-gradient(180deg, #d7cb91, #a99a61); box-shadow: 0 4px 0 #665d3c, 0 8px 20px #0005; }
 .menu-actions { margin-top: 17px; }
 .how-to {
   display: flex;
@@ -2505,16 +2500,19 @@ function finishGame(won) {
       <button class="primary-btn" id="againBtn">${won ? "PLAY AGAIN" : "TRY AGAIN"}</button>
       <button class="secondary-btn" id="chooseMapBtn">CHOOSE WORLD</button>
     </div>
-    <div class="arcade-discovery">
-      <strong>THERE'S MORE TO PLAY</strong>
-      <p>Adventure complete? Check out the separate arcade games, including Sandbox.</p>
-      <button class="arcade-btn primary-btn" id="discoverArcadeBtn">EXPLORE ARCADE GAMES →</button>
+    ${won && selectedMap === "emberfall" ? `
+    <div class="arcade-discovery arcade-discovery-feature">
+      <div class="arcade-discovery-kicker">ONE MORE THING…</div>
+      <strong>THE ADVENTURE ISN'T THE ONLY GAME.</strong>
+      <p>Explore the Arcade for more ways to play, including Sandbox.</p>
+      <button class="arcade-btn primary-btn" id="discoverArcadeBtn">GO TO THE ARCADE <span aria-hidden="true">→</span></button>
     </div>
+    ` : ""}
   `;
 
   overlayContent.querySelector("#againBtn").addEventListener("click", startGame);
   overlayContent.querySelector("#chooseMapBtn").addEventListener("click", showTitleScreen);
-  overlayContent.querySelector("#discoverArcadeBtn").addEventListener("click", () => showTitleScreen("arcade"));
+  overlayContent.querySelector("#discoverArcadeBtn")?.addEventListener("click", () => showTitleScreen("arcade"));
   statusText.textContent = won ? "You escaped!" : "Adventure over.";
 }
 
