@@ -4581,11 +4581,12 @@ function drawCanvasLabels() {
   drawMinimap();
 }
 
-function drawTutorialDirectionArrow() {
-  if (gameState !== "playing" || selectedMap !== "training" || tutorialWelcomeTimer > 0 || tutorialStep < 4) return;
+function drawPortalDirectionArrow() {
+  if (gameState !== "playing" || selectedMap === "sandbox") return;
+  if (selectedMap === "training" && (tutorialWelcomeTimer > 0 || tutorialStep < 4)) return;
   const crystalCount = crystals.filter(item => item.taken).length;
   const beaconCount = beacons.filter(item => item.active).length;
-  // Keep directional guidance for the final destination only.
+  // Point toward the portal only after every objective is complete.
   if (crystalCount < 5 || beaconCount < 3) return;
   const target = exitPoint;
   const angle = Math.atan2(target.y-player.y,target.x-player.x);
@@ -4828,7 +4829,7 @@ function render() {
   drawPitchforkEffect();
 
   drawPlayer();
-  if (selectedMap === "training") drawTutorialDirectionArrow();
+  drawPortalDirectionArrow();
   drawWaterEffects();
   drawStaminaWheel();
 
