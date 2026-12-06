@@ -1632,22 +1632,50 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
-      // Treat the sign's base as a small square structure. Using the same
-      // rounded-corner contact calculation as buildings gives the player a
-      // smooth radial slide around its corners, like rocks and bushes.
+      // The sign's base is a true square: continue its two bottom
+      // corners straight down by exactly the post's width. The player gets
+      // the same rounded contact and sliding response used for rocks/bushes.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
         const postLeft = 691.72;
         const postRight = 708.28;
         const postBottom = 760.4;
-        const squareTop = postBottom - player.radius;
-        const squareBottom = postBottom + player.radius;
+        const squareSize = postRight - postLeft;
+        const squareTop = postBottom;
+        const squareBottom = postBottom + squareSize;
         const signBase = {
           x: (postLeft + postRight) * 0.5,
           y: (squareTop + squareBottom) * 0.5 - 15,
-          w: postRight - postLeft - 10,
-          h: squareBottom - squareTop - 14
+          w: squareSize - 10,
+          h: squareSize - 14
         };
         buildingHit = structureContact(targetX, targetY, player.radius, signBase);
+        if (buildingHit) {
+          const footY = targetY + 15;
+          // If the center enters the square, choose the nearest face; on
+          // an exact tie, choose the face opposing current movement so the
+          // collision always resolves in the direction the player approached.
+          if (targetX >= postLeft && targetX <= postRight &&
+              footY >= squareTop && footY <= squareBottom) {
+            const faces = [
+              { distance: targetX - postLeft, normalX: -1, normalY: 0 },
+              { distance: postRight - targetX, normalX: 1, normalY: 0 },
+              { distance: footY - squareTop, normalX: 0, normalY: -1 },
+              { distance: squareBottom - footY, normalX: 0, normalY: 1 }
+            ];
+            faces.sort((a, b) => {
+              if (Math.abs(a.distance - b.distance) > 0.0001) return a.distance - b.distance;
+              const aApproach = remainingX * a.normalX + remainingY * a.normalY;
+              const bApproach = remainingX * b.normalX + remainingY * b.normalY;
+              return aApproach - bApproach;
+            });
+            const face = faces[0];
+            buildingHit = {
+              normalX: face.normalX,
+              normalY: face.normalY,
+              penetration: player.radius + face.distance
+            };
+          }
+        }
       }
 
       if (buildingHit) {
