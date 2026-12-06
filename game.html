@@ -1663,15 +1663,20 @@ function movePlayer(dx, dy, dt, speed) {
         if (!buildingHit) {
           const overlapsPostWidth = targetX + player.radius >= postLeft &&
             targetX - player.radius <= postRight;
+          // Keep a microscopic clearance on both approaches: slightly
+          // more room on the north side than the south side.
+          const northContact = postBottom - 0.35;
+          const southContact = postBottom + 0.15;
           const crossesBottomTip =
-            (currentFootY <= postBottom && footY > postBottom) ||
-            (currentFootY >= postBottom && footY < postBottom);
+            (currentFootY <= northContact && footY > northContact) ||
+            (currentFootY >= southContact && footY < southContact);
           if (overlapsPostWidth && crossesBottomTip) {
-            const normalY = footY > postBottom ? -1 : 1;
+            const contactY = footY > currentFootY ? northContact : southContact;
+            const normalY = footY > contactY ? -1 : 1;
             buildingHit = {
               normalX: 0,
               normalY,
-              penetration: Math.abs(footY - postBottom)
+              penetration: Math.abs(footY - contactY)
             };
           }
         }
