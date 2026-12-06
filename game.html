@@ -392,6 +392,32 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   border: 1px solid #647b61;
   background: #263b2c;
 }
+.arcade-btn {
+  color: #f0e6bf;
+  border: 1px solid #a99a62;
+  background: linear-gradient(180deg, #354331, #243328);
+  box-shadow: inset 0 1px #ffffff12, 0 4px 14px #0003;
+}
+.arcade-btn:hover { border-color: #d7c889; }
+.arcade-discovery {
+  max-width: 490px;
+  margin: 20px auto 0;
+  padding: 13px 16px;
+  border: 1px solid #8b895c;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #293b2b, #1a2a20);
+}
+.arcade-discovery strong {
+  display: block;
+  color: #e8e4c5;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+}
+.arcade-discovery p {
+  margin: 5px 0 10px;
+  color: #b9c5b1;
+  font-size: 12px;
+}
 .menu-actions { margin-top: 17px; }
 .how-to {
   display: flex;
@@ -2337,7 +2363,7 @@ function showTitleScreen(menuPage = "adventure") {
       </div>
       <div class="menu-actions">
         <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : "ENTER THE WORLD"}</button>
-        <button class="secondary-btn" id="openArcade">ARCADE GAMES →</button>
+        <button class="arcade-btn primary-btn" id="openArcade">EXPLORE ARCADE GAMES →</button>
       </div>
       <div class="how-to">
         <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
@@ -2479,10 +2505,16 @@ function finishGame(won) {
       <button class="primary-btn" id="againBtn">${won ? "PLAY AGAIN" : "TRY AGAIN"}</button>
       <button class="secondary-btn" id="chooseMapBtn">CHOOSE WORLD</button>
     </div>
+    <div class="arcade-discovery">
+      <strong>THERE'S MORE TO PLAY</strong>
+      <p>Adventure complete? Check out the separate arcade games, including Sandbox.</p>
+      <button class="arcade-btn primary-btn" id="discoverArcadeBtn">EXPLORE ARCADE GAMES →</button>
+    </div>
   `;
 
   overlayContent.querySelector("#againBtn").addEventListener("click", startGame);
   overlayContent.querySelector("#chooseMapBtn").addEventListener("click", showTitleScreen);
+  overlayContent.querySelector("#discoverArcadeBtn").addEventListener("click", () => showTitleScreen("arcade"));
   statusText.textContent = won ? "You escaped!" : "Adventure over.";
 }
 
