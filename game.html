@@ -1632,30 +1632,27 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
-      // The Sandbox sign's narrow bottom post is solid from every side.
-      // Its collider is active only while configuring the next match.
+      // The Sandbox sign post only blocks at its bottom tip. The farmer
+      // can pass beside it from the west/east and walk underneath the sign
+      // from the north; only crossing the post's bottom edge is solid.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
-        // Test the post against the farmer's feet rather than his center.
-        // Horizontal reach stays generous (matching the existing side feel),
-        // while north/south contact happens exactly when the feet meet an end.
-        const post = { left:691.72, right:708.28, top:694.16, bottom:760.4 };
+        const postLeft = 691.72;
+        const postRight = 708.28;
+        const postBottom = 760.4;
         const footY = targetY + 15;
-        const left = post.left - player.radius;
-        const right = post.right + player.radius;
-        const top = post.top;
-        const bottom = post.bottom;
-        if (targetX >= left && targetX <= right && footY >= top && footY <= bottom) {
-          const exits = [
-            { distance: targetX-left, normalX:-1, normalY:0 },
-            { distance: right-targetX, normalX:1, normalY:0 },
-            { distance: footY-top, normalX:0, normalY:-1 },
-            { distance: bottom-footY, normalX:0, normalY:1 }
-          ].sort((a,b)=>a.distance-b.distance);
-          const exit=exits[0];
-          buildingHit={normalX:exit.normalX,normalY:exit.normalY,penetration:exit.distance};
-        } else if (targetX >= left && targetX <= right &&
-                   footY > top && footY < bottom) {
-          buildingHit={normalX:targetX<700?-1:1,normalY:0,penetration:0};
+        const currentFootY = player.y + 15;
+        const overlapsPostWidth = targetX + player.radius >= postLeft &&
+          targetX - player.radius <= postRight;
+        const crossesBottomTip =
+          (currentFootY <= postBottom && footY > postBottom) ||
+          (currentFootY >= postBottom && footY < postBottom);
+        if (overlapsPostWidth && crossesBottomTip) {
+          const normalY = footY > postBottom ? -1 : 1;
+          buildingHit = {
+            normalX: 0,
+            normalY,
+            penetration: Math.abs(footY - postBottom)
+          };
         }
       }
 
