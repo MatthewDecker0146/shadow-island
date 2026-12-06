@@ -928,6 +928,7 @@ let interactPressed = false;
 let tutorialStep = -1;
 let tutorialMoveOrigin = null;
 let tutorialWelcomeTimer = 0;
+let tutorialMapFlashTimer = 0;
 let tutorialGuideAnim = 1;
 let tutorialGuideLastStep = -1;
 let tutorialGuideLastLesson = "";
@@ -2557,7 +2558,7 @@ function activateSprint() {
       role: practiceRole, faction: practiceFaction,
       species: ENEMY_SPECIES[practiceFaction][practiceRole]
     });
-    statusText.textContent = "Sprint lesson complete. Follow the arrow to the practice hunter, then press Q.";
+    statusText.textContent = "Sprint lesson complete. Find the nearby practice hunter and press Q.";
   }
 }
 
@@ -2808,6 +2809,7 @@ function update(dt) {
   }
   if (selectedMap === "training") {
     tutorialWelcomeTimer = Math.max(0, tutorialWelcomeTimer - dt);
+    tutorialMapFlashTimer = Math.max(0, tutorialMapFlashTimer - dt);
     tutorialGuideAnim = Math.min(1, tutorialGuideAnim + dt / 0.62);
   }
 
@@ -4543,14 +4545,14 @@ function drawTutorialGuide() {
 
   let lesson = "LESSON 1 · MOVEMENT";
   let line1 = "Use WASD or the arrow keys to move.";
-  let line2 = "Follow the arrow toward the glowing crystal.";
+  let line2 = "Collect the glowing crystals to unlock the beacons.";
   if (tutorialStep === 1) {
     lesson = "LESSON 2 · SPRINT & STAMINA";
     line1 = "Hold SPACE or SHIFT while moving to sprint.";
     line2 = "Watch the green stamina wheel. Release to refill it.";
   } else if (tutorialStep === 2) {
     lesson = "LESSON 3 · ARC TASER";
-    line1 = "Follow the arrow to the practice hunter, then press Q.";
+    line1 = "The practice hunter is nearby. Press Q to stun it.";
     line2 = "The Arc Taser auto-targets an enemy in range and stuns it.";
   } else if (tutorialStep === 3) {
     lesson = "LESSON 4 · PAUSE & FULLSCREEN";
@@ -4561,8 +4563,8 @@ function drawTutorialGuide() {
     const beaconCount = beacons.filter(beacon => beacon.active).length;
     if (crystalCount < 5) {
       lesson = "YOUR MAP IS ESSENTIAL";
-      line1 = "Look at the minimap in the bottom-right corner.";
-      line2 = "Blue diamonds mark the crystals you still need to find.";
+      line1 = "Use the minimap to locate the crystals.";
+      line2 = "Collect all five blue crystal markers to unlock the beacons.";
     } else if (beaconCount < 3) {
       lesson = "NEXT · CHARGE THE BEACONS";
       line1 = "Use the minimap to locate the three gold beacon markers.";
@@ -4577,6 +4579,9 @@ function drawTutorialGuide() {
   if (tutorialGuideLastLesson !== lesson) {
     tutorialGuideLastLesson = lesson;
     tutorialGuideAnim = 0;
+    if (lesson === "YOUR MAP IS ESSENTIAL" || lesson === "NEXT · CHARGE THE BEACONS") {
+      tutorialMapFlashTimer = 2.2;
+    }
   }
   const progress = Math.max(0, Math.min(1, tutorialGuideAnim));
   const ease = 1 - Math.pow(1 - progress, 3);
@@ -4665,16 +4670,14 @@ function drawMinimap() {
   };
 
   roundedRect(x, y, width, height, 8, "#0d1712df", "#9cae8b88");
-  const tutorialNeedsMap = selectedMap === "training" && tutorialStep >= 4 &&
-    (crystals.some(crystal => !crystal.taken) || beacons.some(beacon => !beacon.active));
-  if (tutorialNeedsMap) {
-    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 5.5);
+  if (selectedMap === "training" && tutorialMapFlashTimer > 0) {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 13);
     ctx.save();
-    ctx.shadowColor = "#d8e88a";
-    ctx.shadowBlur = 7 + pulse * 9;
-    ctx.lineWidth = 2 + pulse * 1.2;
-    ctx.strokeStyle = `rgba(230, 239, 160, ${0.45 + pulse * 0.5})`;
-    roundedRect(x - 2, y - 2, width + 4, height + 4, 9, null, ctx.strokeStyle);
+    ctx.shadowColor = "#f0ff8a";
+    ctx.shadowBlur = 15 + pulse * 22;
+    ctx.lineWidth = 3 + pulse * 2;
+    ctx.strokeStyle = `rgba(245, 255, 145, ${0.72 + pulse * 0.28})`;
+    roundedRect(x - 3, y - 3, width + 6, height + 6, 10, null, ctx.strokeStyle);
     ctx.restore();
   }
   const scaleX = (width - 14) / WORLD_W;
