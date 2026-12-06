@@ -539,7 +539,7 @@ kbd {
     <div class="controls-info">
       <strong style="color:#d6dec9">CONTROLS</strong>
       &nbsp; WASD or Arrow Keys: Move
-      &nbsp; · &nbsp; Hold Space: Sprint
+      &nbsp; · &nbsp; Hold Space or Shift: Sprint
       &nbsp; · &nbsp; E: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
       &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
@@ -918,6 +918,15 @@ let interactHeld = false;
 let interactPressed = false;
 let tutorialStep = -1;
 let tutorialMoveOrigin = null;
+let tutorialWelcomeTimer = 0;
+let tutorialGuideAnim = 1;
+let tutorialGuideLastStep = -1;
+
+function setTutorialStep(step) {
+  if (tutorialStep !== step) tutorialGuideAnim = 0;
+  tutorialStep = step;
+}
+
 
 const keys = {
   up: false,
@@ -2104,8 +2113,11 @@ function startGame() {
   overlay.style.display = "none";
   tutorialStep = selectedMap === "training" ? 0 : -1;
   tutorialMoveOrigin = selectedMap === "training" ? { x: player.x, y: player.y } : null;
+  tutorialWelcomeTimer = selectedMap === "training" ? 2.4 : 0;
+  tutorialGuideAnim = 0;
+  tutorialGuideLastStep = -1;
   statusText.textContent = selectedMap === "training"
-    ? "Tutorial: move with WASD or the arrow keys."
+    ? "Welcome to the tutorial. Get ready to learn the controls."
     : selectedMap === "sandbox" ? "Sandbox ready. Step onto a ground button and press E."
     : "Recover the crystals. Then charge all three beacons.";
   lastFrame = performance.now();
@@ -2258,7 +2270,7 @@ function showTitleScreenWithoutReset() {
 function pauseGame() {
   if (gameState !== "playing") return;
   const completingPauseLesson = selectedMap === "training" && tutorialStep === 3;
-  if (completingPauseLesson) tutorialStep = 4;
+  if (completingPauseLesson) setTutorialStep(4);
   gameState = "paused";
   clearKeys();
   overlay.style.display = "flex";
@@ -2502,17 +2514,17 @@ function activateSprint() {
   if (gameState !== "playing") return;
   sprintHeld = true;
   if (sprintStamina > 0.02 && selectedMap === "training" && tutorialStep === 1) {
-    tutorialStep = 2;
+    setTutorialStep(2);
     const practiceRole = "hunter";
     const practiceFaction = "verdant";
     enemies.push({
-      x: player.x + 260, y: player.y + 25,
+      x: player.x + 390, y: player.y + 35,
       radius: 20, speed: 38, phase: 0, facing: "left",
       walkCycle: 0, walkBlend: 0, index: 0, side: 1,
       role: practiceRole, faction: practiceFaction,
       species: ENEMY_SPECIES[practiceFaction][practiceRole]
     });
-    statusText.textContent = "Sprint lesson complete. A practice hunter has appeared. Press Q to stun it.";
+    statusText.textContent = "Sprint lesson complete. Follow the arrow to the practice hunter, then press Q.";
   }
 }
 
@@ -2551,7 +2563,7 @@ function activateTaser() {
   taserCooldown = 8;
   playSfx("taser");
   updateTaserHud();
-  if (selectedMap === "training" && tutorialStep === 2) tutorialStep = 3;
+  if (selectedMap === "training" && tutorialStep === 2) setTutorialStep(3);
   statusText.textContent = target.species + " stunned!";
 }
 
@@ -2588,7 +2600,8 @@ window.addEventListener("keydown", event => {
     exitGameView();
   }
 
-  if (event.code === "Space" && !event.repeat) {
+  if ((event.code === "Space" || event.key === "Shift") && !event.repeat) {
+    event.preventDefault();
     activateSprint();
   }
 
@@ -2602,7 +2615,7 @@ window.addEventListener("keyup", event => {
   const direction = keyToDirection(event.key);
   if (direction) keys[direction] = false;
   if (event.key.toLowerCase() === "e") interactHeld = false;
-  if (event.code === "Space") sprintHeld = false;
+  if (event.code === "Space" || event.key === "Shift") sprintHeld = false;
 });
 
 window.addEventListener("blur", clearKeys);
@@ -2755,10 +2768,14 @@ function update(dt) {
     player.waterRippleTimer = isSprinting ? 0.16 : 0.28;
   }
 
-  if (selectedMap === "training" && tutorialStep === 0 && tutorialMoveOrigin &&
+  if (selectedMap === "training" && tutorialStep === 0 && tutorialWelcomeTimer <= 0 && tutorialMoveOrigin &&
       distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
-    tutorialStep = 1;
-    statusText.textContent = "Movement lesson complete. Hold SPACE to sprint.";
+    setTutorialStep(1);
+    statusText.textContent = "Movement lesson complete. Hold SPACE or SHIFT while moving to sprint.";
+  }
+  if (selectedMap === "training") {
+    tutorialWelcomeTimer = Math.max(0, tutorialWelcomeTimer - dt);
+    tutorialGuideAnim = Math.min(1, tutorialGuideAnim + dt / 0.62);
   }
 
   // The hunters pursue the player and try to steer around obstacles.
@@ -4450,55 +4467,110 @@ function drawCanvasLabels() {
   drawMinimap();
 }
 
+function drawTutorialDirectionArrow() {
+  if (gameState !== "playing" || tutorialWelcomeTimer > 0 || tutorialStep === 3) return;
+  let target = null;
+  if (tutorialStep === 2) {
+    target = enemies[0] || null;
+  } else if (tutorialStep >= 4) {
+    const crystal = crystals.filter(item => !item.taken).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
+    if (crystal) target = crystal;
+    else {
+      const beacon = beacons.filter(item => !item.active).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
+      target = beacon || exitPoint;
+    }
+  } else {
+    target = crystals.filter(item => !item.taken).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0] || null;
+  }
+  if (!target) return;
+  const angle = Math.atan2(target.y-player.y,target.x-player.x);
+  const pulse = 1 + Math.sin(elapsed*5)*0.08;
+  const ax = player.x + Math.cos(angle)*72;
+  const ay = player.y + Math.sin(angle)*72;
+  ctx.save();
+  ctx.translate(ax,ay);
+  ctx.rotate(angle);
+  ctx.scale(pulse,pulse);
+  ctx.fillStyle = "#ffe68a";
+  ctx.strokeStyle = "#493b1e";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(15,0);ctx.lineTo(-9,-9);ctx.lineTo(-5,0);ctx.lineTo(-9,9);ctx.closePath();
+  ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+
 function drawTutorialGuide() {
   if (selectedMap !== "training" || gameState !== "playing") return;
 
+  if (tutorialWelcomeTimer > 0) {
+    const fade = Math.min(1, tutorialWelcomeTimer / 0.45);
+    const x = W / 2 - 205, y = H / 2 - 42;
+    roundedRect(x, y, 410, 84, 10, "#122018f2", "#d6dca5");
+    ctx.fillStyle = "#f0dfa3";
+    ctx.font = "950 12px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("WELCOME TO THE TUTORIAL", W / 2, y + 31);
+    ctx.fillStyle = "#edf1df";
+    ctx.font = "700 12px system-ui";
+    ctx.fillText("We'll walk through the controls one step at a time.", W / 2, y + 55);
+    ctx.textAlign = "left";
+    return;
+  }
+
   let lesson = "LESSON 1 · MOVEMENT";
   let line1 = "Use WASD or the arrow keys to move.";
-  let line2 = "Walk toward the glowing crystal nearby.";
-
+  let line2 = "Follow the arrow toward the glowing crystal.";
   if (tutorialStep === 1) {
     lesson = "LESSON 2 · SPRINT & STAMINA";
-    line1 = "Hold SPACE while moving to sprint; release whenever you like.";
-    line2 = "Watch the green wheel. It refills after you stop.";
+    line1 = "Hold SPACE or SHIFT while moving to sprint.";
+    line2 = "Watch the green stamina wheel. Release to refill it.";
   } else if (tutorialStep === 2) {
     lesson = "LESSON 3 · ARC TASER";
-    line1 = "Press Q to zap the nearby practice hunter.";
-    line2 = "It auto-targets an enemy in range and stuns it.";
+    line1 = "Follow the arrow to the practice hunter, then press Q.";
+    line2 = "The Arc Taser auto-targets an enemy in range and stuns it.";
   } else if (tutorialStep === 3) {
     lesson = "LESSON 4 · PAUSE & FULLSCREEN";
     line1 = "Press P to pause or resume the game.";
-    line2 = "Press F to exit fullscreen. Escape is not a game control.";
+    line2 = "Press F to exit fullscreen.";
   } else if (tutorialStep >= 4) {
     const crystalCount = crystals.filter(crystal => crystal.taken).length;
     const beaconCount = beacons.filter(beacon => beacon.active).length;
     if (crystalCount < 5) {
-      lesson = "OBJECTIVE 1 · CRYSTALS";
-      line1 = "Collect all five crystals. Use their markers on the minimap.";
-      line2 = "Colors and shapes help you identify each type of marker."
+      lesson = "YOUR MAP IS ESSENTIAL";
+      line1 = "Check the minimap in the bottom-right corner often.";
+      line2 = "Find every crystal marker. The arrow points to your next one.";
     } else if (beaconCount < 3) {
-      lesson = "LESSON 4 · CHARGE THE BEACONS";
-      line1 = "Five crystals unlock the three gold beacons.";
-      line2 = "Stand close; hold E for 2.8s until each ring fills.";
+      lesson = "NEXT · CHARGE THE BEACONS";
+      line1 = "Use the map to find the three gold beacon markers.";
+      line2 = "Stand close and hold E until each beacon is fully charged.";
     } else {
       lesson = "FINAL STEP · THE PORTAL";
       line1 = "All three beacons are charged. The portal is active!";
-      line2 = "Follow the green portal marker on the minimap."
+      line2 = "Follow the green portal marker on your minimap.";
     }
   }
 
-  roundedRect(14, 98, 420, 74, 8, "#122018ed", "#d6dca5aa");
+  const progress = Math.max(0, Math.min(1, tutorialGuideAnim));
+  const ease = 1 - Math.pow(1 - progress, 3);
+  const fromX = W / 2 - 210, fromY = H / 2 - 40;
+  const x = fromX + (14 - fromX) * ease;
+  const y = fromY + (98 - fromY) * ease;
+  const alpha = Math.min(1, progress * 2.4);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  roundedRect(x, y, 420, 74, 8, "#122018ed", "#d6dca5aa");
   ctx.fillStyle = "#f0dfa3";
   ctx.font = "900 10px system-ui";
-  ctx.fillText(lesson, 27, 117);
+  ctx.fillText(lesson, x + 13, y + 19);
   ctx.fillStyle = "#edf1df";
   ctx.font = "700 12px system-ui";
-  ctx.fillText(line1, 27, 139);
+  ctx.fillText(line1, x + 13, y + 41);
   ctx.fillStyle = "#b9c9ac";
   ctx.font = "600 11px system-ui";
-  ctx.fillText(line2, 27, 158);
+  ctx.fillText(line2, x + 13, y + 60);
+  ctx.restore();
 }
-
 function drawMapMarker(x, y, type, color, size = 3, angle = 0) {
   ctx.save();
   ctx.translate(x, y);
@@ -4635,6 +4707,7 @@ function render() {
   drawPitchforkEffect();
 
   drawPlayer();
+  if (selectedMap === "training") drawTutorialDirectionArrow();
   drawWaterEffects();
   drawStaminaWheel();
 
