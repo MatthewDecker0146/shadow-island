@@ -1333,8 +1333,11 @@ function generateWorld(mapKey) {
     {kind:"replenish",label:"HEALTH REPLENISH",x:950,y:1035,color:"#79d9a1"}
   ]:[];
   if(mapKey==="sandbox"){
-    world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145));
-    world.blockers=world.blockers.filter(b=>!sandboxPads.some(pad=>distance(b.x,b.y,pad.x,pad.y)<145));
+    world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145)
+      &&distance(p.x,p.y,700,650)>225);
+    world.blockers=world.blockers.filter(b=>!sandboxPads.some(pad=>distance(b.x,b.y,pad.x,pad.y)<145)
+      &&distance(b.x,b.y,700,650)>225);
+    world.details=world.details.filter(d=>distance(d.x,d.y,700,650)>225);
   }
 
   // Re-check authored enemy positions after scenery has been generated.
@@ -1431,10 +1434,10 @@ function processSandboxInteraction(){
   if(pad.kind==="enemy"){sandboxCounts[pad.role]=Math.min(10,(sandboxCounts[pad.role]||0)+1);statusText.textContent=pad.label+" count: "+sandboxCounts[pad.role]+". Press E again to add another.";return;}
   if(pad.kind==="confirm"){const total=Object.values(sandboxCounts).reduce((a,b)=>a+b,0);if(!total){statusText.textContent="Choose at least one enemy first.";return;}confirmSandboxEnemies();return;}
 }
-function drawSandboxPads(){
-  // Physical information sign beside the world selectors.
+function drawSandboxSign(){
   ctx.save();
-  ctx.translate(760,650);
+  ctx.translate(700,650);
+  ctx.scale(0.92,0.92);
   ctx.fillStyle="#0007";ctx.beginPath();ctx.ellipse(0,115,155,24,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#765033";ctx.strokeStyle="#3e2c20";ctx.lineWidth=7;
   ctx.fillRect(-9,48,18,72);ctx.strokeRect(-9,48,18,72);
@@ -1452,6 +1455,8 @@ function drawSandboxPads(){
   ctx.fillText("• Your match score is adjusted slightly",0,7);
   ctx.fillText("Harder worlds give a small score bonus.",0,27);
   ctx.restore();
+}
+function drawSandboxPads(){
   for(const pad of sandboxPads){
     if(sandboxMatchActive&&pad.kind==="replenish")continue;
     const active=distance(player.x,player.y,pad.x,pad.y)<62;
@@ -5095,6 +5100,15 @@ function render() {
   drawPitchforkEffect();
 
   drawPlayer();
+  if(selectedMap==="sandbox"&&player.y<700){
+    drawSandboxSign();
+    if(player.x>700-174*0.92-30&&player.x<700+174*0.92+30&&player.y>650-128*0.92-30&&player.y<650+52*0.92+30){
+      ctx.save();ctx.globalAlpha=0.28;ctx.filter="grayscale(1)";
+      drawPlayer();ctx.restore();
+    }
+  }else if(selectedMap==="sandbox"){
+    drawSandboxSign();
+  }
   drawPortalDirectionArrow();
   drawWaterEffects();
   drawStaminaWheel();
