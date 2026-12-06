@@ -4501,21 +4501,12 @@ function drawCanvasLabels() {
 }
 
 function drawTutorialDirectionArrow() {
-  if (gameState !== "playing" || tutorialWelcomeTimer > 0 || tutorialStep === 3) return;
-  let target = null;
-  if (tutorialStep === 2) {
-    target = enemies[0] || null;
-  } else if (tutorialStep >= 4) {
-    const crystal = crystals.filter(item => !item.taken).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
-    if (crystal) target = crystal;
-    else {
-      const beacon = beacons.filter(item => !item.active).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
-      target = beacon || exitPoint;
-    }
-  } else {
-    target = crystals.filter(item => !item.taken).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0] || null;
-  }
-  if (!target) return;
+  if (gameState !== "playing" || selectedMap !== "training" || tutorialWelcomeTimer > 0 || tutorialStep < 4) return;
+  const crystalCount = crystals.filter(item => item.taken).length;
+  const beaconCount = beacons.filter(item => item.active).length;
+  // Keep directional guidance for the final destination only.
+  if (crystalCount < 5 || beaconCount < 3) return;
+  const target = exitPoint;
   const angle = Math.atan2(target.y-player.y,target.x-player.x);
   const pulse = 1 + Math.sin(elapsed*5)*0.08;
   const ax = player.x + Math.cos(angle)*72;
@@ -4570,12 +4561,12 @@ function drawTutorialGuide() {
     const beaconCount = beacons.filter(beacon => beacon.active).length;
     if (crystalCount < 5) {
       lesson = "YOUR MAP IS ESSENTIAL";
-      line1 = "Check the minimap in the bottom-right corner often.";
-      line2 = "Find every crystal marker. The arrow points to your next one.";
+      line1 = "Look at the minimap in the bottom-right corner.";
+      line2 = "Blue diamonds mark the crystals you still need to find.";
     } else if (beaconCount < 3) {
       lesson = "NEXT · CHARGE THE BEACONS";
-      line1 = "Use the map to find the three gold beacon markers.";
-      line2 = "Stand close and hold E until each beacon is fully charged.";
+      line1 = "Use the minimap to locate the three gold beacon markers.";
+      line2 = "Stand close to each beacon and hold E until it is charged.";
     } else {
       lesson = "FINAL STEP · THE PORTAL";
       line1 = "All three beacons are charged. The portal is active!";
@@ -4674,6 +4665,18 @@ function drawMinimap() {
   };
 
   roundedRect(x, y, width, height, 8, "#0d1712df", "#9cae8b88");
+  const tutorialNeedsMap = selectedMap === "training" && tutorialStep >= 4 &&
+    (crystals.some(crystal => !crystal.taken) || beacons.some(beacon => !beacon.active));
+  if (tutorialNeedsMap) {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 5.5);
+    ctx.save();
+    ctx.shadowColor = "#d8e88a";
+    ctx.shadowBlur = 7 + pulse * 9;
+    ctx.lineWidth = 2 + pulse * 1.2;
+    ctx.strokeStyle = `rgba(230, 239, 160, ${0.45 + pulse * 0.5})`;
+    roundedRect(x - 2, y - 2, width + 4, height + 4, 9, null, ctx.strokeStyle);
+    ctx.restore();
+  }
   const scaleX = (width - 14) / WORLD_W;
   const scaleY = mapHeight / WORLD_H;
 
