@@ -1394,7 +1394,7 @@ function confirmSandboxEnemies(){
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
   else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
 }
@@ -1417,6 +1417,7 @@ function processSandboxInteraction(){
     statusText.textContent=canceledMatch
       ?"All test enemies cleared. The match was canceled; win or die in a new match to reopen the portal."
       :"All test enemies cleared.";
+    playSfx("clearEnemies");
     updateHud();
     return;
   }
@@ -1956,13 +1957,35 @@ function sfxSoftAirWhoosh() {
   filter.frequency.setValueAtTime(1750, when);
   filter.Q.setValueAtTime(0.55, when);
   envelope.gain.setValueAtTime(0.0001, when);
-  envelope.gain.exponentialRampToValueAtTime(0.012, when + 0.045);
+  envelope.gain.exponentialRampToValueAtTime(0.042, when + 0.045);
   envelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.155);
   source.connect(filter);
   filter.connect(envelope);
   envelope.connect(sfxMaster);
   source.start(when);
   source.stop(when + 0.17);
+}
+
+function sfxDrumHit(delay, duration, volume, startFrequency) {
+  if (!audioContext || !sfxMaster) return;
+  const when = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(startFrequency, when);
+  oscillator.frequency.exponentialRampToValueAtTime(43, when + duration);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(310, when);
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(volume, when + 0.009);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(sfxMaster);
+  oscillator.start(when);
+  oscillator.stop(when + duration + 0.025);
+  sfxNoise(delay, 0.045, volume * 0.34, 150);
 }
 
 function playSfx(name) {
@@ -1984,6 +2007,19 @@ function playSfx(name) {
       sfxNoise(0,0.085,0.052,300);
       sfxNoise(0.022,0.055,0.018,1750);
       sfxTone(58,0,0.105,{volume:0.032,endNote:48,type:"sine",filter:760,attack:0.004});
+      break;
+    case "sandboxStart":
+      // Round-start cue: one half-note-length low drum, then three quarter-note hits.
+      sfxDrumHit(0,1.08,0.19,88);
+      sfxDrumHit(1.25,0.43,0.135,112);
+      sfxDrumHit(1.875,0.43,0.135,112);
+      sfxDrumHit(2.5,0.43,0.155,126);
+      break;
+    case "clearEnemies":
+      // A compact descending sweep and soft confirmation knock.
+      sfxTone(76,0,0.16,{volume:0.045,endNote:53,type:"triangle",filter:1250,attack:0.004});
+      sfxNoise(0.035,0.075,0.026,1250);
+      sfxTone(48,0.055,0.14,{volume:0.035,endNote:38,type:"sine",filter:500,attack:0.003});
       break;
     case "damage":
       sfxNoise(0,0.2,0.09,700); sfxTone(48,0,0.28,{volume:0.085,endNote:29,type:"sawtooth",filter:620}); break;
