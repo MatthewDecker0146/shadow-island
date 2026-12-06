@@ -1672,9 +1672,22 @@ function movePlayer(dx, dy, dt, speed) {
           w: squareSize - 10,
           h: squareSize - 14
         };
-        buildingHit = structureContact(targetX, targetY, player.radius, signBase);
-        if (buildingHit) {
-          const footY = targetY + 15;
+        const footY = targetY + 15;
+        const approachingFromSouth = remainingY < 0 &&
+          targetX >= postLeft && targetX <= postRight;
+        if (approachingFromSouth) {
+          // Use the farmer's feet for the south face so they can step right
+          // up to the base instead of stopping a full body-radius away.
+          const southContactY = squareBottom + 2;
+          buildingHit = footY < southContactY ? {
+            normalX: 0,
+            normalY: 1,
+            penetration: southContactY - footY
+          } : null;
+        } else {
+          buildingHit = structureContact(targetX, targetY, player.radius, signBase);
+        }
+        if (buildingHit && !approachingFromSouth) {
           // If the center enters the square, choose the nearest face; on
           // an exact tie, choose the face opposing current movement so the
           // collision always resolves in the direction the player approached.
