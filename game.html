@@ -1677,7 +1677,7 @@ function movePlayer(dx, dy, dt, speed) {
         // actually crossing the base from its south side. Without the
         // current-position check, pressing up from the north side can eject
         // the player across the pole.
-        const southContactY = squareBottom + 2;
+        const southContactY = squareBottom - 4;
         const currentFootY = player.y + 15;
         const approachingFromSouth = remainingY < 0 &&
           currentFootY >= southContactY &&
