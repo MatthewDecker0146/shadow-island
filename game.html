@@ -639,6 +639,7 @@ const MAPS = {
     flankerOffset: 110,
     taserStun: 2.45,
     wardenStun: 1.65,
+    scoreMultiplier: 1.00,
     base: "#668754",
     baseDark: "#3f6047",
     detail: "#c0d28e",
@@ -678,6 +679,7 @@ const MAPS = {
     flankerOffset: 110,
     taserStun: 2.8,
     wardenStun: 2.0,
+    scoreMultiplier: 0.98,
     base: "#294b35",
     baseDark: "#1e3929",
     detail: "#719064",
@@ -770,6 +772,7 @@ const MAPS = {
     flankerOffset: 185,
     taserStun: 1.7,
     wardenStun: 1.1,
+    scoreMultiplier: 1.02,
     base: "#34302c",
     baseDark: "#22201f",
     detail: "#9a7660",
@@ -911,7 +914,8 @@ function saveSandboxMatchScore(outcome) {
     ? clamp(player.health/sandboxMatchStats.startingHealth,0,1):0;
   const healthBonus=Math.round(healthRatio*200);
   const completionBonus=outcome==="won"?250:0;
-  const score=defeatedPoints+timeBonus+healthBonus+completionBonus;
+  const baseScore=defeatedPoints+timeBonus+healthBonus+completionBonus;
+  const score=Math.round(baseScore*(sandboxMatchStats.scoreMultiplier||1));
   lastSandboxMatchScore=score;
   sandboxMatchStats.saved=true;
   const records=readRecords(RECORD_KEYS.sandbox);
@@ -1126,7 +1130,7 @@ function generateWorld(mapKey) {
     const theme=MAPS[sandboxWorld];
     mapData={...MAPS.sandbox,base:theme.base,baseDark:theme.baseDark,detail:theme.detail,
       path:theme.path,pathEdge:theme.pathEdge,enemyFaction:theme.enemyFaction,liquid:theme.liquid,
-      taserStun:theme.taserStun,wardenStun:theme.wardenStun,
+      taserStun:theme.taserStun,wardenStun:theme.wardenStun,scoreMultiplier:theme.scoreMultiplier,
       structures:MAPS.sandbox.structures.map(st=>({...st,type:sandboxWorld==="veyra"?"alien":sandboxWorld==="emberfall"?"fortress":"shrine"}))};
   } else mapData=MAPS[mapKey];
   playerStart = PLAYER_STARTS[mapKey];
@@ -1395,7 +1399,7 @@ function confirmSandboxEnemies(){
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic({fadeIn:true});statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,scoreMultiplier:MAPS[sandboxWorld].scoreMultiplier||1,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic({fadeIn:true});statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
   else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
 }
@@ -1439,23 +1443,14 @@ function drawSandboxPads(){
   ctx.fillStyle="#2f7544";ctx.strokeStyle="#a98250";ctx.lineWidth=5;
   ctx.beginPath();ctx.roundRect(-165,-119,330,166,5);ctx.fill();ctx.stroke();
   ctx.textAlign="center";ctx.fillStyle="#f4edc9";
-  ctx.font="1000 17px system-ui";ctx.fillText("ARC TASER · STUN TIME",0,-91);
-  ctx.font="800 10px system-ui";ctx.fillStyle="#d8e8c8";
-  ctx.textAlign="left";ctx.fillText("MAP", -145,-65);
-  ctx.textAlign="center";ctx.fillText("ENEMIES",52,-65);ctx.fillText("WARDENS",119,-65);
-  const stunRows=[
-    ["VERDANT · EASY","2.8 sec","2.0 sec"],
-    ["VEYRA · MEDIUM","2.45 sec","1.65 sec"],
-    ["EMBERFALL · HARD","1.7 sec","1.1 sec"]
-  ];
-  stunRows.forEach((row,i)=>{
-    const y=-39+i*32;
-    ctx.strokeStyle="#ffffff35";ctx.lineWidth=1;
-    if(i>0){ctx.beginPath();ctx.moveTo(-145,y-13);ctx.lineTo(145,y-13);ctx.stroke();}
-    ctx.textAlign="left";ctx.fillStyle="#fff4d5";ctx.font="900 11px system-ui";ctx.fillText(row[0],-145,y+5);
-    ctx.textAlign="center";ctx.fillStyle="#e4f2d9";ctx.font="800 11px system-ui";ctx.fillText(row[1],52,y+5);
-    ctx.fillStyle="#fff0b8";ctx.fillText(row[2],119,y+5);
-  });
+  ctx.font="1000 17px system-ui";ctx.fillText("WORLD DIFFERENCES",0,-91);
+  ctx.font="800 12px system-ui";ctx.fillStyle="#e5efd9";
+  ctx.fillText("Your choice changes the enemy experience:",0,-61);
+  ctx.font="700 11px system-ui";ctx.fillStyle="#f5edcf";
+  ctx.fillText("• Enemy types, behavior, and difficulty",0,-35);
+  ctx.fillText("• Enemy strength and stun resistance",0,-14);
+  ctx.fillText("• Your match score is adjusted slightly",0,7);
+  ctx.fillText("Harder worlds give a small score bonus.",0,27);
   ctx.restore();
   for(const pad of sandboxPads){
     if(sandboxMatchActive&&pad.kind==="replenish")continue;
