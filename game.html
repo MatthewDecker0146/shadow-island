@@ -270,6 +270,15 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   transition: transform .16s, border-color .16s, background .16s, box-shadow .16s;
 }
 .map-card:hover { transform: translateY(-2px); border-color: #acb98a; }
+.menu-slide-in { animation: menuSlideIn .28s ease-out both; }
+@keyframes menuSlideIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.arcade-coming-soon { cursor: default; opacity: .68; }
+.arcade-coming-soon:hover { transform: none; border-color: #53684e; }
+.menu-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
+
 .map-card.selected {
   border-color: #d0d69b;
   background: linear-gradient(145deg, #344b36, #1a2a20);
@@ -2169,78 +2178,86 @@ function showWelcomeScreen() {
   statusText.textContent = "Welcome to the Shadow Island demo.";
 }
 
-function showTitleScreen() {
+function showTitleScreen(menuPage = "adventure") {
   stopGameMusic();
   gameState = "menu";
   generateWorld(selectedMap);
   overlay.style.display = "flex";
 
+  const arcadePage = menuPage === "arcade";
   overlayContent.innerHTML = `
     <div class="game-title">SHADOW<br>ISLAND</div>
     <div class="title-rule"></div>
     <div class="creator">Made By Matthew Decker</div>
 
-    <div class="section-label">Choose a Game Mode</div>
-    <div class="section-label">Adventure</div>
-    <div class="map-grid adventure-grid">
-      <button class="map-card ${selectedMap === "training" ? "selected" : ""}"
-              data-map="training">
-        <div class="map-preview preview-training"></div>
-        <span class="map-name">00 · WAYFINDER GROVE</span>
-        <span class="map-card-meta"><span class="map-tier tutorial-tier">TUTORIAL</span><span class="map-subtitle">THE SAFE FRONTIER</span></span>
-        <span class="map-desc">Learn every control in a guided meadow. Meet the forest world's enemy species in a safe practice encounter.</span>
-        <span class="record-line" id="record-training">BEST TIME · —</span>
-      </button>
-
-      <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}" data-map="verdant">
-        <div class="map-preview preview-forest"></div>
-        <span class="map-name">01 · VERDANT RUINS</span>
-        <span class="map-card-meta"><span class="map-tier easy-tier">EASY</span><span class="map-subtitle">THE OVERGROWN KINGDOM</span></span>
-        <span class="map-desc">Fewer enemies give you room to learn, but the forest is still dangerous.</span>
-        <span class="record-line" id="record-verdant">BEST TIME · —</span>
-      </button>
-
-      <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}" data-map="veyra">
-        <div class="map-preview preview-alien"></div>
-        <span class="map-name">02 · VEYRA</span>
-        <span class="map-card-meta"><span class="map-tier medium-tier">MEDIUM</span><span class="map-subtitle">THE VIOLET EXPANSE</span></span>
-        <span class="map-desc">The standard expedition: a balanced enemy force and coordinated hunt surges.</span>
-        <span class="record-line" id="record-veyra">BEST TIME · —</span>
-      </button>
-
-      <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}" data-map="emberfall">
-        <div class="map-preview preview-ember"></div>
-        <span class="map-name">03 · EMBERFALL</span>
-        <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
-        <span class="map-desc">More enemies, overlapping flanking attacks, and a pitchfork to find.</span>
-        <span class="record-line" id="record-emberfall">BEST TIME · —</span>
-      </button>
-    </div>
-
-    <div class="section-label">Arcade</div>
-    <div class="map-grid arcade-grid">
-      <button class="map-card ${selectedMap==="sandbox"?"selected":""}" data-map="sandbox">
-        <div class="map-preview preview-sandbox"></div>
-        <span class="map-name">SANDBOX</span>
-        <span class="map-card-meta"><span class="map-tier">FREE PLAY</span><span class="map-subtitle">THE TESTING GROUNDS</span></span>
-        <span class="map-desc">Spawn enemies, test your equipment, and switch between all three world environments. More mini-games coming soon.</span>
-        <span class="record-line" id="sandboxRecord">HIGH SCORE · 0</span>
-      </button>
-    </div>
-
-    <div class="menu-actions">
-      <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : selectedMap === "sandbox" ? "ENTER SANDBOX" : "ENTER THE WORLD"}</button>
-    </div>
-
-    <div class="how-to">
-      <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
-      <span class="key-hint"><kbd>SPACE</kbd> DASH</span>
-      <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
-      <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL / SANDBOX</span>
-      <span class="key-hint"><kbd>E</kbd> CHARGE</span>
-      <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
-      <span class="key-hint"><kbd>P</kbd> PAUSE</span>
-    </div>
+    ${arcadePage ? `
+      <div class="section-label">Arcade Games</div>
+      <p class="menu-description">Quick experiences, experiments, and free-play modes.</p>
+      <div class="map-grid arcade-grid menu-slide-in">
+        <button class="map-card ${selectedMap==="sandbox"?"selected":""}" data-map="sandbox">
+          <div class="map-preview preview-sandbox"></div>
+          <span class="map-name">SANDBOX</span>
+          <span class="map-card-meta"><span class="map-tier">FREE PLAY</span><span class="map-subtitle">THE TESTING GROUNDS</span></span>
+          <span class="map-desc">Spawn enemies, test your equipment, and switch between all three world environments.</span>
+          <span class="record-line" id="sandboxRecord">HIGH SCORE · 0</span>
+        </button>
+        <div class="map-card arcade-coming-soon" aria-label="More arcade games coming soon">
+          <div class="map-preview preview-training"></div>
+          <span class="map-name">MORE GAMES</span>
+          <span class="map-card-meta"><span class="map-tier">COMING SOON</span></span>
+          <span class="map-desc">New arcade experiences will appear here as they are developed.</span>
+        </div>
+      </div>
+      <div class="menu-actions">
+        <button class="secondary-btn" id="backToAdventure">← BACK TO ADVENTURE</button>
+        <button class="primary-btn" id="playBtn">${selectedMap === "sandbox" ? "ENTER SANDBOX" : "SELECT A GAME"}</button>
+      </div>
+    ` : `
+      <div class="section-label">Choose an Adventure</div>
+      <div class="map-grid adventure-grid menu-slide-in">
+        <button class="map-card ${selectedMap === "training" ? "selected" : ""}" data-map="training">
+          <div class="map-preview preview-training"></div>
+          <span class="map-name">00 · WAYFINDER GROVE</span>
+          <span class="map-card-meta"><span class="map-tier tutorial-tier">TUTORIAL</span><span class="map-subtitle">THE SAFE FRONTIER</span></span>
+          <span class="map-desc">Learn every control in a guided meadow. Meet the forest world's enemy species in a safe practice encounter.</span>
+          <span class="record-line" id="record-training">BEST TIME · —</span>
+        </button>
+        <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}" data-map="verdant">
+          <div class="map-preview preview-forest"></div>
+          <span class="map-name">01 · VERDANT RUINS</span>
+          <span class="map-card-meta"><span class="map-tier easy-tier">EASY</span><span class="map-subtitle">THE OVERGROWN KINGDOM</span></span>
+          <span class="map-desc">Fewer enemies give you room to learn, but the forest is still dangerous.</span>
+          <span class="record-line" id="record-verdant">BEST TIME · —</span>
+        </button>
+        <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}" data-map="veyra">
+          <div class="map-preview preview-alien"></div>
+          <span class="map-name">02 · VEYRA</span>
+          <span class="map-card-meta"><span class="map-tier medium-tier">MEDIUM</span><span class="map-subtitle">THE VIOLET EXPANSE</span></span>
+          <span class="map-desc">The standard expedition: a balanced enemy force and coordinated hunt surges.</span>
+          <span class="record-line" id="record-veyra">BEST TIME · —</span>
+        </button>
+        <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}" data-map="emberfall">
+          <div class="map-preview preview-ember"></div>
+          <span class="map-name">03 · EMBERFALL</span>
+          <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
+          <span class="map-desc">More enemies, overlapping flanking attacks, and a pitchfork to find.</span>
+          <span class="record-line" id="record-emberfall">BEST TIME · —</span>
+        </button>
+      </div>
+      <div class="menu-actions">
+        <button class="primary-btn" id="playBtn">${selectedMap === "training" ? "START TUTORIAL" : "ENTER THE WORLD"}</button>
+        <button class="secondary-btn" id="openArcade">ARCADE GAMES →</button>
+      </div>
+      <div class="how-to">
+        <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
+        <span class="key-hint"><kbd>SPACE</kbd> / <kbd>SHIFT</kbd> SPRINT</span>
+        <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
+        <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL</span>
+        <span class="key-hint"><kbd>E</kbd> CHARGE</span>
+        <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
+        <span class="key-hint"><kbd>P</kbd> PAUSE</span>
+      </div>
+    `}
   `;
 
   refreshMenuRecords();
@@ -2252,9 +2269,20 @@ function showTitleScreen() {
     });
   });
 
-  overlayContent.querySelector("#playBtn").textContent = selectedMap==="training"?"START TUTORIAL":selectedMap==="sandbox"?"ENTER SANDBOX":"ENTER THE WORLD";
-  overlayContent.querySelector("#playBtn").addEventListener("click", startGame);
-  statusText.textContent = "Choose a world to begin your adventure.";
+  const playButton = overlayContent.querySelector("#playBtn");
+  if (playButton) {
+    playButton.disabled = arcadePage && selectedMap !== "sandbox";
+    playButton.addEventListener("click", () => {
+      if (!arcadePage || selectedMap === "sandbox") startGame();
+    });
+  }
+  overlayContent.querySelector("#openArcade")?.addEventListener("click", () => showTitleScreen("arcade"));
+  overlayContent.querySelector("#backToAdventure")?.addEventListener("click", () => {
+    if (selectedMap === "sandbox") selectedMap = "training";
+    generateWorld(selectedMap);
+    showTitleScreen("adventure");
+  });
+  statusText.textContent = arcadePage ? "Choose an arcade game." : "Choose a world to begin your adventure.";
 }
 
 function showTitleScreenWithoutReset() {
