@@ -1439,7 +1439,7 @@ function drawSandboxSign(){
   ctx.translate(700,650);
   ctx.scale(0.92,0.92);
 
-  // Simple wooden sign with a short overview of the whole Sandbox mode.
+  // Keep the existing sign and collision geometry; restore its green inset.
   ctx.fillStyle="#0006";
   ctx.beginPath();
   ctx.ellipse(0,115,112,18,0,0,Math.PI*2);
@@ -1456,6 +1456,14 @@ function drawSandboxSign(){
   ctx.lineWidth=5;
   ctx.beginPath();
   ctx.roundRect(-142,-105,284,145,7);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle="#2f7544";
+  ctx.strokeStyle="#a98250";
+  ctx.lineWidth=5;
+  ctx.beginPath();
+  ctx.roundRect(-133,-96,266,127,5);
   ctx.fill();
   ctx.stroke();
 
