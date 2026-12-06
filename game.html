@@ -2291,7 +2291,11 @@ function showTitleScreenWithoutReset() {
     button.classList.toggle("selected", button.dataset.map === selected);
   });
   const playButton = overlayContent.querySelector("#playBtn");
-  if (playButton) playButton.textContent = selected==="training"?"START TUTORIAL":selected==="sandbox"?"ENTER SANDBOX":"ENTER THE WORLD";
+  if (playButton) {
+    playButton.textContent = selected==="training"?"START TUTORIAL":selected==="sandbox"?"ENTER SANDBOX":"ENTER THE WORLD";
+    const arcadePage = !!overlayContent.querySelector("#backToAdventure");
+    playButton.disabled = arcadePage && selected !== "sandbox";
+  }
   mapHud.textContent = selected==="sandbox"?"SANDBOX":MAPS[selected].name.toUpperCase();
   refreshMenuRecords();
 }
