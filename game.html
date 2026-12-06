@@ -921,6 +921,7 @@ let tutorialMoveOrigin = null;
 let tutorialWelcomeTimer = 0;
 let tutorialGuideAnim = 1;
 let tutorialGuideLastStep = -1;
+let tutorialGuideLastLesson = "";
 
 function setTutorialStep(step) {
   if (tutorialStep !== step) tutorialGuideAnim = 0;
@@ -4551,6 +4552,10 @@ function drawTutorialGuide() {
     }
   }
 
+  if (tutorialGuideLastLesson !== lesson) {
+    tutorialGuideLastLesson = lesson;
+    tutorialGuideAnim = 0;
+  }
   const progress = Math.max(0, Math.min(1, tutorialGuideAnim));
   const ease = 1 - Math.pow(1 - progress, 3);
   const fromX = W / 2 - 210, fromY = H / 2 - 40;
