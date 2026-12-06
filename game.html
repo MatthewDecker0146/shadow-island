@@ -1632,6 +1632,12 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
+      // The Sandbox sign's narrow bottom post is solid from every side.
+      // Its collider is active only while configuring the next match.
+      if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
+        buildingHit = structureContact(targetX, targetY, player.radius,
+          { x:700, y:727.28, w:6.56, h:52.24 });
+      }
 
       if (buildingHit) {
         const intoSurface = remainingX * buildingHit.normalX +
@@ -4302,7 +4308,7 @@ function drawWaterEffects() {
   }
 }
 
-function drawPlayer() {
+function drawPlayer(grey = false) {
   if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) return;
 
   const x = player.x;
@@ -4310,6 +4316,10 @@ function drawPlayer() {
   const facing = player.facing || "down";
 
   ctx.save();
+  if (grey) {
+    ctx.filter = "grayscale(1)";
+    ctx.globalAlpha = 0.78;
+  }
   ctx.translate(x, y);
 
   const walkBlend = player.walkBlend || 0;
@@ -5099,15 +5109,22 @@ function render() {
   drawWatcherLasers();
   drawPitchforkEffect();
 
-  drawPlayer();
-  if(selectedMap==="sandbox"&&player.y<700){
-    drawSandboxSign();
-    if(player.x>700-174*0.92-30&&player.x<700+174*0.92+30&&player.y>650-128*0.92-30&&player.y<650+52*0.92+30){
-      ctx.save();ctx.globalAlpha=0.28;ctx.filter="grayscale(1)";
-      drawPlayer();ctx.restore();
+  if (selectedMap === "sandbox" && !sandboxMatchActive) {
+    const overlapsSign = player.x > 700-174*0.92-30 &&
+      player.x < 700+174*0.92+30 &&
+      player.y > 650-128*0.92-30 &&
+      player.y < 650+120*0.92+30;
+    if (player.y < 700) {
+      // While behind the sign, render the character in muted greyscale;
+      // the sign is then drawn over him to preserve the depth effect.
+      drawPlayer(overlapsSign);
+      drawSandboxSign();
+    } else {
+      drawSandboxSign();
+      drawPlayer();
     }
-  }else if(selectedMap==="sandbox"){
-    drawSandboxSign();
+  } else {
+    drawPlayer();
   }
   drawPortalDirectionArrow();
   drawWaterEffects();
