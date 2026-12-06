@@ -1433,15 +1433,16 @@ function drawSandboxPads(){
   ctx.translate(760,650);
   ctx.fillStyle="#0007";ctx.beginPath();ctx.ellipse(0,115,155,24,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#765033";ctx.strokeStyle="#3e2c20";ctx.lineWidth=7;
-  ctx.fillRect(-9,28,18,92);ctx.strokeRect(-9,28,18,92);
+  ctx.fillRect(-9,48,18,72);ctx.strokeRect(-9,48,18,72);
   ctx.fillStyle="#765033";ctx.strokeStyle="#3e2c20";ctx.lineWidth=7;
-  ctx.beginPath();ctx.roundRect(-174,-128,348,166,9);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.roundRect(-174,-128,348,180,9);ctx.fill();ctx.stroke();
   ctx.fillStyle="#2f7544";ctx.strokeStyle="#a98250";ctx.lineWidth=5;
-  ctx.beginPath();ctx.roundRect(-165,-119,330,148,5);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.roundRect(-165,-119,330,166,5);ctx.fill();ctx.stroke();
   ctx.textAlign="center";ctx.fillStyle="#f4edc9";
   ctx.font="1000 17px system-ui";ctx.fillText("ARC TASER · STUN TIME",0,-91);
-  ctx.font="800 11px system-ui";ctx.fillStyle="#d8e8c8";
-  ctx.fillText("REGULAR ENEMIES     WARDENS",0,-65);
+  ctx.font="800 10px system-ui";ctx.fillStyle="#d8e8c8";
+  ctx.textAlign="left";ctx.fillText("MAP", -145,-65);
+  ctx.textAlign="center";ctx.fillText("ENEMIES",52,-65);ctx.fillText("WARDENS",119,-65);
   const stunRows=[
     ["VERDANT · EASY","2.8 sec","2.0 sec"],
     ["VEYRA · MEDIUM","2.45 sec","1.65 sec"],
