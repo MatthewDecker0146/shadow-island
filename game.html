@@ -1687,32 +1687,7 @@ function movePlayer(dx, dy, dt, speed) {
         } else {
           buildingHit = structureContact(targetX, targetY, player.radius, signBase);
         }
-        if (buildingHit && !approachingFromSouth) {
-          // If the center enters the square, choose the nearest face; on
-          // an exact tie, choose the face opposing current movement so the
-          // collision always resolves in the direction the player approached.
-          if (targetX >= postLeft && targetX <= postRight &&
-              footY >= squareTop && footY <= squareBottom) {
-            const faces = [
-              { distance: targetX - postLeft, normalX: -1, normalY: 0 },
-              { distance: postRight - targetX, normalX: 1, normalY: 0 },
-              { distance: footY - squareTop, normalX: 0, normalY: -1 },
-              { distance: squareBottom - footY, normalX: 0, normalY: 1 }
-            ];
-            faces.sort((a, b) => {
-              if (Math.abs(a.distance - b.distance) > 0.0001) return a.distance - b.distance;
-              const aApproach = remainingX * a.normalX + remainingY * a.normalY;
-              const bApproach = remainingX * b.normalX + remainingY * b.normalY;
-              return aApproach - bApproach;
-            });
-            const face = faces[0];
-            buildingHit = {
-              normalX: face.normalX,
-              normalY: face.normalY,
-              penetration: player.radius + face.distance
-            };
-          }
-        }
+
       }
 
       if (buildingHit) {
