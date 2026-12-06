@@ -1632,27 +1632,48 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
-      // The Sandbox sign post only blocks at its bottom tip. The farmer
-      // can pass beside it from the west/east and walk underneath the sign
-      // from the north; only crossing the post's bottom edge is solid.
+      // The Sandbox sign post has a small square collision footprint
+      // only at its bottom tip. The upper length of the post is visual:
+      // the farmer can pass behind it from either side and underneath it.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
         const postLeft = 691.72;
         const postRight = 708.28;
         const postBottom = 760.4;
         const footY = targetY + 15;
         const currentFootY = player.y + 15;
-        const overlapsPostWidth = targetX + player.radius >= postLeft &&
-          targetX - player.radius <= postRight;
-        const crossesBottomTip =
-          (currentFootY <= postBottom && footY > postBottom) ||
-          (currentFootY >= postBottom && footY < postBottom);
-        if (overlapsPostWidth && crossesBottomTip) {
-          const normalY = footY > postBottom ? -1 : 1;
-          buildingHit = {
-            normalX: 0,
-            normalY,
-            penetration: Math.abs(footY - postBottom)
-          };
+        const sideLeft = postLeft - player.radius;
+        const sideRight = postRight + player.radius;
+        const squareTop = postBottom - player.radius;
+        const squareBottom = postBottom + player.radius;
+
+        // West/east faces exist only in the square around the post's base.
+        const inBaseSquare = footY >= squareTop && footY <= squareBottom;
+        if (inBaseSquare && targetX >= sideLeft && targetX <= sideRight) {
+          if (remainingX > 0 && player.x <= sideLeft) {
+            buildingHit = { normalX: -1, normalY: 0,
+              penetration: Math.max(0, targetX - sideLeft) };
+          } else if (remainingX < 0 && player.x >= sideRight) {
+            buildingHit = { normalX: 1, normalY: 0,
+              penetration: Math.max(0, sideRight - targetX) };
+          }
+        }
+
+        // The north/south face is the post's actual bottom edge. It spans
+        // the width of the post plus the player's contact radius.
+        if (!buildingHit) {
+          const overlapsPostWidth = targetX + player.radius >= postLeft &&
+            targetX - player.radius <= postRight;
+          const crossesBottomTip =
+            (currentFootY <= postBottom && footY > postBottom) ||
+            (currentFootY >= postBottom && footY < postBottom);
+          if (overlapsPostWidth && crossesBottomTip) {
+            const normalY = footY > postBottom ? -1 : 1;
+            buildingHit = {
+              normalX: 0,
+              normalY,
+              penetration: Math.abs(footY - postBottom)
+            };
+          }
         }
       }
 
@@ -5134,9 +5155,11 @@ function render() {
     const overlapsPost = Math.abs(player.x-700) < 700*0.01+24 &&
       player.y > 650+48*0.92-25 &&
       player.y < 650+120*0.92+25;
-    if (player.y < 700) {
-      // Draw the real character behind the sign, then a faint greyscale
-      // silhouette over the sign so the player remains visible through it.
+    const feetY = player.y + 15;
+    const behindSign = feetY <= 760.4;
+    if (behindSign) {
+      // Keep the farmer and his shadow behind the sign. A faint grey overlay
+      // lets his outline and the edges of his body remain visible through it.
       drawPlayer();
       drawSandboxSign();
       if (overlapsBoard || overlapsPost) drawPlayer(true);
