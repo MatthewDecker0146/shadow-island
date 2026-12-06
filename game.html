@@ -1508,6 +1508,7 @@ function isBlocked(x, y, radius) {
 
 function enemySpawnIsClear(x, y, radius = 20, options = {}) {
   const minPlayerDistance = options.minPlayerDistance ?? 0;
+  const maxPlayerDistance = options.maxPlayerDistance ?? Infinity;
   const minEnemyDistance = options.minEnemyDistance ?? 105;
   const ignoredEnemies = options.ignoredEnemies || [];
   const reservedEnemies = options.reservedEnemies || [];
@@ -1523,7 +1524,10 @@ function enemySpawnIsClear(x, y, radius = 20, options = {}) {
   for (const structure of world.structures) {
     if (structureContact(x, y, radius + 8, structure)) return false;
   }
-  if (player && distance(x, y, player.x, player.y) < minPlayerDistance + radius) return false;
+  if (player) {
+    const playerDistance = distance(x, y, player.x, player.y);
+    if (playerDistance < minPlayerDistance + radius || playerDistance > maxPlayerDistance) return false;
+  }
 
   const ignored = new Set(ignoredEnemies);
   const nearbyEnemies = [...(enemies || []), ...(pendingEnemies || []), ...reservedEnemies];
@@ -2620,7 +2624,7 @@ function activateSprint() {
     const practiceRole = "hunter";
     const practiceFaction = "verdant";
     const practiceSpawn = findEnemySpawnPosition(20,{
-      minPlayerDistance:280,minEnemyDistance:100,attempts:500
+      minPlayerDistance:280,maxPlayerDistance:560,minEnemyDistance:100,attempts:500
     });
     if (practiceSpawn) {
       enemies.push({
