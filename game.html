@@ -4502,160 +4502,36 @@ function drawCanvasLabels() {
 
 function drawTutorialDirectionArrow() {
   if (gameState !== "playing" || tutorialWelcomeTimer > 0 || tutorialStep === 3) return;
-
   let target = null;
   if (tutorialStep === 2) {
     target = enemies[0] || null;
   } else if (tutorialStep >= 4) {
-    const crystal = crystals.filter(item => !item.taken)
-      .sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
+    const crystal = crystals.filter(item => !item.taken).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
     if (crystal) target = crystal;
     else {
-      const beacon = beacons.filter(item => !item.active)
-        .sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
+      const beacon = beacons.filter(item => !item.active).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0];
       target = beacon || exitPoint;
     }
   } else {
-    target = crystals.filter(item => !item.taken)
-      .sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0] || null;
+    target = crystals.filter(item => !item.taken).sort((a,b)=>distance(player.x,player.y,a.x,a.y)-distance(player.x,player.y,b.x,b.y))[0] || null;
   }
   if (!target) return;
-
-  // Convert the objective's world position into canvas/screen coordinates.
-  const tx = target.x - camera.x;
-  const ty = target.y - camera.y;
-  const targetDistance = distance(player.x, player.y, target.x, target.y);
-  const onScreen = tx >= 28 && tx <= W - 28 && ty >= 28 && ty <= H - 28;
-
-  // Once the objective is visible, mark the object itself instead of keeping
-  // an arrow stuck to the edge. Fade that marker away as the player arrives.
-  if (onScreen) {
-    const alpha = Math.max(0, Math.min(1, (targetDistance - 72) / 58));
-    if (alpha <= 0) return;
-    const pulse = 1 + Math.sin(elapsed * 5) * 0.07;
-    ctx.save();
-    ctx.globalAlpha = alpha * 0.88;
-    ctx.translate(tx, ty - 27);
-    ctx.scale(pulse, pulse);
-    ctx.strokeStyle = "#ffe68a";
-    ctx.lineWidth = 2.5;
-    ctx.shadowColor = "#ffe68a";
-    ctx.shadowBlur = 12;
-    ctx.beginPath();
-    ctx.arc(0, 0, 10, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#fff0a8";
-    ctx.beginPath();
-    ctx.moveTo(0, -16);
-    ctx.lineTo(5, -10);
-    ctx.lineTo(-5, -10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  // Keep the off-screen arrow on a safe perimeter, not underneath HUD panels.
-  const bounds = { left: 22, top: 22, right: W - 22, bottom: H - 22 };
-  const centerX = W / 2, centerY = H / 2;
-  const dx = tx - centerX, dy = ty - centerY;
-  const scale = Math.min(
-    dx === 0 ? Infinity : (dx > 0 ? (bounds.right - centerX) / dx : (bounds.left - centerX) / dx),
-    dy === 0 ? Infinity : (dy > 0 ? (bounds.bottom - centerY) / dy : (bounds.top - centerY) / dy)
-  );
-  const edgeX = centerX + dx * scale;
-  const edgeY = centerY + dy * scale;
-  const perimeterWidth = bounds.right - bounds.left;
-  const perimeterHeight = bounds.bottom - bounds.top;
-  const perimeter = 2 * (perimeterWidth + perimeterHeight);
-
-  // Clockwise distance around the safe rectangle, starting at its top-left.
-  let edgeDistance;
-  if (Math.abs(edgeY - bounds.top) < 1) edgeDistance = edgeX - bounds.left;
-  else if (Math.abs(edgeX - bounds.right) < 1) edgeDistance = perimeterWidth + edgeY - bounds.top;
-  else if (Math.abs(edgeY - bounds.bottom) < 1) edgeDistance = perimeterWidth + perimeterHeight + bounds.right - edgeX;
-  else edgeDistance = perimeterWidth * 2 + perimeterHeight + bounds.bottom - edgeY;
-
-  const perimeterPoint = value => {
-    let d = ((value % perimeter) + perimeter) % perimeter;
-    if (d <= perimeterWidth) return { x: bounds.left + d, y: bounds.top };
-    d -= perimeterWidth;
-    if (d <= perimeterHeight) return { x: bounds.right, y: bounds.top + d };
-    d -= perimeterHeight;
-    if (d <= perimeterWidth) return { x: bounds.right - d, y: bounds.bottom };
-    d -= perimeterWidth;
-    return { x: bounds.left, y: bounds.bottom - d };
-  };
-
-  const canvasRect = canvas.getBoundingClientRect();
-  const hudRects = [];
-  const addDomRect = element => {
-    if (!element || !canvasRect.width || !canvasRect.height) return;
-    const rect = element.getBoundingClientRect();
-    const sx = W / canvasRect.width, sy = H / canvasRect.height;
-    hudRects.push({
-      left: (rect.left - canvasRect.left) * sx - 10,
-      right: (rect.right - canvasRect.left) * sx + 10,
-      top: (rect.top - canvasRect.top) * sy - 8,
-      bottom: (rect.bottom - canvasRect.top) * sy + 8
-    });
-  };
-  addDomRect(document.querySelector(".hud-group"));
-  addDomRect(document.querySelector(".hud-map"));
-
-  // Canvas-drawn interface panels: objective text, tutorial lesson, beacon prompt,
-  // and the minimap. The edge marker searches around these instead of covering them.
-  hudRects.push(
-    { left: 14, right: 329, top: 54, bottom: 86 },
-    { left: 14, right: 434, top: 98, bottom: 172 },
-    { left: W - 190, right: W, top: H - 102, bottom: H }
-  );
-  const crystalCount = crystals.filter(item => item.taken).length;
-  const nearbyBeacon = beacons.some(item => !item.active &&
-    distance(player.x, player.y, item.x, item.y) < 66);
-  if (crystalCount === 5 && nearbyBeacon) {
-    hudRects.push({ left: 14, right: 244, top: 224, bottom: 259 });
-  }
-
-  const overlapsInterface = point => hudRects.some(rect =>
-    point.x + 18 > rect.left && point.x - 18 < rect.right &&
-    point.y + 18 > rect.top && point.y - 18 < rect.bottom
-  );
-
-  let arrowPoint = perimeterPoint(edgeDistance);
-  if (overlapsInterface(arrowPoint)) {
-    // Search both directions along the perimeter for the closest clear spot.
-    const step = 8;
-    for (let i = 1; i <= perimeter / step / 2; i++) {
-      const forward = perimeterPoint(edgeDistance + i * step);
-      const backward = perimeterPoint(edgeDistance - i * step);
-      if (!overlapsInterface(forward)) { arrowPoint = forward; break; }
-      if (!overlapsInterface(backward)) { arrowPoint = backward; break; }
-    }
-  }
-
-  const angle = Math.atan2(ty - arrowPoint.y, tx - arrowPoint.x);
-  const pulse = 1 + Math.sin(elapsed * 5) * 0.08;
+  const angle = Math.atan2(target.y-player.y,target.x-player.x);
+  const pulse = 1 + Math.sin(elapsed*5)*0.08;
+  const ax = player.x + Math.cos(angle)*72;
+  const ay = player.y + Math.sin(angle)*72;
   ctx.save();
-  ctx.translate(arrowPoint.x, arrowPoint.y);
+  ctx.translate(ax,ay);
   ctx.rotate(angle);
-  ctx.scale(pulse, pulse);
+  ctx.scale(pulse,pulse);
   ctx.fillStyle = "#ffe68a";
   ctx.strokeStyle = "#493b1e";
   ctx.lineWidth = 2;
-  ctx.shadowColor = "#ffe68a";
-  ctx.shadowBlur = 12;
   ctx.beginPath();
-  ctx.moveTo(17, 0);
-  ctx.lineTo(-10, -9);
-  ctx.lineTo(-6, 0);
-  ctx.lineTo(-10, 9);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  ctx.moveTo(15,0);ctx.lineTo(-9,-9);ctx.lineTo(-5,0);ctx.lineTo(-9,9);ctx.closePath();
+  ctx.fill();ctx.stroke();
   ctx.restore();
 }
-
 function drawTutorialGuide() {
   if (selectedMap !== "training" || gameState !== "playing") return;
 
@@ -4867,6 +4743,7 @@ function render() {
   drawPitchforkEffect();
 
   drawPlayer();
+  if (selectedMap === "training") drawTutorialDirectionArrow();
   drawWaterEffects();
   drawStaminaWheel();
 
@@ -4878,7 +4755,6 @@ function render() {
   ctx.restore();
 
   drawCanvasLabels();
-  if (selectedMap === "training") drawTutorialDirectionArrow();
   drawTutorialGuide();
 
   if (damageFlash > 0) {
