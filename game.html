@@ -1310,6 +1310,30 @@ function generateWorld(mapKey) {
     world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145));
     world.blockers=world.blockers.filter(b=>!sandboxPads.some(pad=>distance(b.x,b.y,pad.x,pad.y)<145));
   }
+
+  // Re-check authored enemy positions after scenery has been generated.
+  // If a start overlaps any prop, structure, liquid pool, or another enemy,
+  // move it to a clear location. This applies to every adventure world.
+  const initialEnemies = [...createdEnemies];
+  const reservedEnemySpawns = [];
+  for (const enemy of initialEnemies) {
+    const radius = enemy.radius || 20;
+    const spawnOptions = {
+      minPlayerDistance: mapKey === "training" ? 0 : 210,
+      minEnemyDistance: 125,
+      ignoredEnemies: initialEnemies,
+      reservedEnemies: reservedEnemySpawns
+    };
+    if (!enemySpawnIsClear(enemy.x, enemy.y, radius, spawnOptions)) {
+      const replacement = findEnemySpawnPosition(radius, spawnOptions);
+      if (replacement) {
+        enemy.x = replacement.x;
+        enemy.y = replacement.y;
+      }
+    }
+    reservedEnemySpawns.push(enemy);
+  }
+
   camera.x=0;
   camera.y=0;
   elapsed = 0;
@@ -1340,8 +1364,7 @@ function confirmSandboxEnemies(){
       let spawn=null;const radius=role==="warden"?27:20;
       for(let attempt=0;attempt<420;attempt++){
         const x=65+Math.random()*(WORLD_W-130),y=65+Math.random()*(WORLD_H-130);
-        if(distance(x,y,player.x,player.y)<470||isBlocked(x,y,radius))continue;
-        if(enemies.some(e=>distance(x,y,e.x,e.y)<95))continue;
+        if(!enemySpawnIsClear(x,y,radius,{minPlayerDistance:470,minEnemyDistance:95}))continue;
         if(sandboxPads.some(p=>distance(x,y,p.x,p.y)<90))continue;
         spawn={x,y};break;
       }
@@ -1481,6 +1504,45 @@ function isBlocked(x, y, radius) {
     if (structureContact(x, y, radius, structure)) return true;
   }
   return false;
+}
+
+function enemySpawnIsClear(x, y, radius = 20, options = {}) {
+  const minPlayerDistance = options.minPlayerDistance ?? 0;
+  const minEnemyDistance = options.minEnemyDistance ?? 105;
+  const ignoredEnemies = options.ignoredEnemies || [];
+  const reservedEnemies = options.reservedEnemies || [];
+  if (x < radius + 25 || y < radius + 25 ||
+      x > WORLD_W - radius - 25 || y > WORLD_H - radius - 25) return false;
+  if (isBlocked(x, y, radius) || inLiquid(x, y, radius + 10)) return false;
+
+  // Check every visible prop, including decorative plants that do not block
+  // the player, so enemies never appear inside scenery.
+  for (const prop of world.props) {
+    if (distance(x, y, prop.x, prop.y) < radius + prop.r * 0.78 + 9) return false;
+  }
+  for (const structure of world.structures) {
+    if (structureContact(x, y, radius + 8, structure)) return false;
+  }
+  if (player && distance(x, y, player.x, player.y) < minPlayerDistance + radius) return false;
+
+  const ignored = new Set(ignoredEnemies);
+  const nearbyEnemies = [...(enemies || []), ...(pendingEnemies || []), ...reservedEnemies];
+  for (const other of nearbyEnemies) {
+    if (!other || ignored.has(other)) continue;
+    if (distance(x, y, other.x, other.y) < minEnemyDistance + radius) return false;
+  }
+  return true;
+}
+
+function findEnemySpawnPosition(radius = 20, options = {}) {
+  const attempts = options.attempts ?? 500;
+  const min = radius + 35;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const x = min + Math.random() * (WORLD_W - min * 2);
+    const y = min + Math.random() * (WORLD_H - min * 2);
+    if (enemySpawnIsClear(x, y, radius, options)) return { x, y };
+  }
+  return null;
 }
 
 function movePlayer(dx, dy, dt, speed) {
@@ -2450,16 +2512,7 @@ function closePitchforkTutorial() {
 
 function spawnEmberfallStalker() {
   if (selectedMap !== "emberfall" || !player) return false;
-  let spawn = null;
-  for (let attempt = 0; attempt < 120; attempt++) {
-    const x = 80 + Math.random() * (WORLD_W - 160);
-    const y = 80 + Math.random() * (WORLD_H - 160);
-    if (distance(x, y, player.x, player.y) < 900) continue;
-    if (isBlocked(x, y, 18)) continue;
-    if (enemies.some(enemy => distance(x, y, enemy.x, enemy.y) < 145)) continue;
-    spawn = { x, y };
-    break;
-  }
+  const spawn = findEnemySpawnPosition(18,{minPlayerDistance:900,minEnemyDistance:145,attempts:420});
   if (!spawn) return false;
   const index = enemies.length + emberfallKillCount;
   enemies.push({
@@ -2476,16 +2529,7 @@ function spawnEmberfallStalker() {
 
 function spawnEmberfallEnemy(role) {
   if (selectedMap !== "emberfall" || !player) return false;
-  let spawn = null;
-  for (let attempt = 0; attempt < 160; attempt++) {
-    const x = 80 + Math.random() * (WORLD_W - 160);
-    const y = 80 + Math.random() * (WORLD_H - 160);
-    if (distance(x, y, player.x, player.y) < 900) continue;
-    if (isBlocked(x, y, role === "hunter" ? 20 : 16)) continue;
-    if (enemies.some(enemy => distance(x, y, enemy.x, enemy.y) < 145)) continue;
-    spawn = { x, y };
-    break;
-  }
+  const spawn = findEnemySpawnPosition(role === "hunter" ? 20 : 16,{minPlayerDistance:900,minEnemyDistance:145,attempts:420});
   if (!spawn) return false;
   const index = enemies.length + emberfallKillCount + Math.floor(Math.random() * 1000);
   const isStalker = role === "stalker";
@@ -2575,14 +2619,21 @@ function activateSprint() {
     setTutorialStep(2);
     const practiceRole = "hunter";
     const practiceFaction = "verdant";
-    enemies.push({
-      x: player.x + 390, y: player.y + 35,
-      radius: 20, speed: 38, phase: 0, facing: "left",
-      walkCycle: 0, walkBlend: 0, index: 0, side: 1,
-      role: practiceRole, faction: practiceFaction,
-      species: ENEMY_SPECIES[practiceFaction][practiceRole]
+    const practiceSpawn = findEnemySpawnPosition(20,{
+      minPlayerDistance:280,minEnemyDistance:100,attempts:500
     });
-    statusText.textContent = "Sprint lesson complete. Find the nearby practice hunter and press Q.";
+    if (practiceSpawn) {
+      enemies.push({
+        x: practiceSpawn.x, y: practiceSpawn.y,
+        radius: 20, speed: 38, phase: 0, facing: "left",
+        walkCycle: 0, walkBlend: 0, index: 0, side: 1,
+        role: practiceRole, faction: practiceFaction,
+        species: ENEMY_SPECIES[practiceFaction][practiceRole]
+      });
+      statusText.textContent = "Sprint lesson complete. Find the nearby practice hunter and press Q.";
+    } else {
+      statusText.textContent = "Sprint lesson complete. Explore the area to continue.";
+    }
   }
 }
 
