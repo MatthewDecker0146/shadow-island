@@ -1394,7 +1394,7 @@ function confirmSandboxEnemies(){
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic();statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  if(spawned>0){sandboxMatchActive=true;sandboxMatchStats={world:sandboxWorld,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic({fadeIn:true});statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
   else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
 }
@@ -1769,6 +1769,10 @@ let musicEnabled = true;
 let musicIntensity = 0.12;
 let sfxEnabled = true;
 let musicNoiseBuffer = null;
+let sfxEchoInput = null;
+let sfxEchoDelay = null;
+let sfxEchoFeedback = null;
+let sfxEchoWet = null;
 let beaconWasCharging = false;
 
 const MUSIC_PATTERNS = {
@@ -1883,6 +1887,21 @@ function ensureAudio() {
     sfxMaster.gain.value = 0.62;
     sfxMaster.connect(audioContext.destination);
 
+    // A warm, restrained echo bus reserved for the deep Sandbox start drums.
+    sfxEchoInput = audioContext.createGain();
+    sfxEchoDelay = audioContext.createDelay(1.2);
+    sfxEchoFeedback = audioContext.createGain();
+    sfxEchoWet = audioContext.createGain();
+    sfxEchoInput.gain.value = 0.82;
+    sfxEchoDelay.delayTime.value = 0.36;
+    sfxEchoFeedback.gain.value = 0.28;
+    sfxEchoWet.gain.value = 0.34;
+    sfxEchoInput.connect(sfxEchoDelay);
+    sfxEchoDelay.connect(sfxEchoFeedback);
+    sfxEchoFeedback.connect(sfxEchoDelay);
+    sfxEchoDelay.connect(sfxEchoWet);
+    sfxEchoWet.connect(sfxMaster);
+
     const length = Math.floor(audioContext.sampleRate * 0.12);
     musicNoiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
     const data = musicNoiseBuffer.getChannelData(0);
@@ -1982,26 +2001,66 @@ function sfxSoftAirWhoosh() {
   source.stop(when + 0.17);
 }
 
-function sfxDrumHit(delay, duration, volume, startFrequency) {
+function sfxTribalDrum(delay, duration, volume, startFrequency) {
   if (!audioContext || !sfxMaster) return;
   const when = audioContext.currentTime + delay;
-  const oscillator = audioContext.createOscillator();
-  const filter = audioContext.createBiquadFilter();
-  const envelope = audioContext.createGain();
-  oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(startFrequency, when);
-  oscillator.frequency.exponentialRampToValueAtTime(43, when + duration);
-  filter.type = "lowpass";
-  filter.frequency.setValueAtTime(310, when);
-  envelope.gain.setValueAtTime(0.0001, when);
-  envelope.gain.exponentialRampToValueAtTime(volume, when + 0.009);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-  oscillator.connect(filter);
-  filter.connect(envelope);
-  envelope.connect(sfxMaster);
-  oscillator.start(when);
-  oscillator.stop(when + duration + 0.025);
-  sfxNoise(delay, 0.045, volume * 0.34, 150);
+
+  // Deep, rounded membrane-like body with a quick downward pitch bend.
+  const body = audioContext.createOscillator();
+  const bodyFilter = audioContext.createBiquadFilter();
+  const bodyEnvelope = audioContext.createGain();
+  body.type = "sine";
+  body.frequency.setValueAtTime(startFrequency, when);
+  body.frequency.exponentialRampToValueAtTime(34, when + Math.min(0.38, duration * 0.62));
+  bodyFilter.type = "lowpass";
+  bodyFilter.frequency.setValueAtTime(205, when);
+  bodyEnvelope.gain.setValueAtTime(0.0001, when);
+  bodyEnvelope.gain.exponentialRampToValueAtTime(volume, when + 0.012);
+  bodyEnvelope.gain.exponentialRampToValueAtTime(volume * 0.24, when + duration * 0.38);
+  bodyEnvelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  body.connect(bodyFilter);
+  bodyFilter.connect(bodyEnvelope);
+  bodyEnvelope.connect(sfxMaster);
+  if (sfxEchoInput) bodyEnvelope.connect(sfxEchoInput);
+  body.start(when);
+  body.stop(when + duration + 0.03);
+
+  // A short, lower tom-like knock gives each hit a physical, tribal-drum attack.
+  const tom = audioContext.createOscillator();
+  const tomFilter = audioContext.createBiquadFilter();
+  const tomEnvelope = audioContext.createGain();
+  tom.type = "triangle";
+  tom.frequency.setValueAtTime(startFrequency * 1.48, when);
+  tom.frequency.exponentialRampToValueAtTime(58, when + 0.17);
+  tomFilter.type = "lowpass";
+  tomFilter.frequency.setValueAtTime(430, when);
+  tomEnvelope.gain.setValueAtTime(0.0001, when);
+  tomEnvelope.gain.exponentialRampToValueAtTime(volume * 0.23, when + 0.006);
+  tomEnvelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.2);
+  tom.connect(tomFilter);
+  tomFilter.connect(tomEnvelope);
+  tomEnvelope.connect(sfxMaster);
+  if (sfxEchoInput) tomEnvelope.connect(sfxEchoInput);
+  tom.start(when);
+  tom.stop(when + 0.23);
+
+  // A muted low-frequency skin strike supplies the initial impact without a bright click.
+  if (musicNoiseBuffer) {
+    const noise = audioContext.createBufferSource();
+    const noiseFilter = audioContext.createBiquadFilter();
+    const noiseEnvelope = audioContext.createGain();
+    noise.buffer = musicNoiseBuffer;
+    noiseFilter.type = "lowpass";
+    noiseFilter.frequency.setValueAtTime(260, when);
+    noiseEnvelope.gain.setValueAtTime(volume * 0.24, when);
+    noiseEnvelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseEnvelope);
+    noiseEnvelope.connect(sfxMaster);
+    if (sfxEchoInput) noiseEnvelope.connect(sfxEchoInput);
+    noise.start(when);
+    noise.stop(when + 0.065);
+  }
 }
 
 function playSfx(name) {
@@ -2025,11 +2084,11 @@ function playSfx(name) {
       sfxTone(58,0,0.105,{volume:0.032,endNote:48,type:"sine",filter:760,attack:0.004});
       break;
     case "sandboxStart":
-      // Round-start cue: one half-note-length low drum, then three quarter-note hits.
-      sfxDrumHit(0,0.68,0.19,88);
-      sfxDrumHit(0.75,0.42,0.135,112);
-      sfxDrumHit(1.25,0.42,0.135,112);
-      sfxDrumHit(1.75,0.42,0.155,126);
+      // Epic round-start cue: a dotted-quarter low tribal drum, then three quarter-note hits.
+      sfxTribalDrum(0,0.72,0.27,82);
+      sfxTribalDrum(0.75,0.54,0.225,76);
+      sfxTribalDrum(1.25,0.54,0.225,76);
+      sfxTribalDrum(1.75,0.62,0.255,88);
       break;
     case "clearEnemies":
       // A compact descending sweep and soft confirmation knock.
@@ -2261,7 +2320,7 @@ function musicScheduler() {
     musicStep++;
   }
 }
-async function startGameMusic() {
+async function startGameMusic(options = {}) {
   try {
     ensureAudio();
     await audioContext.resume();
@@ -2276,10 +2335,20 @@ async function startGameMusic() {
     musicMode = nextMode;
     musicStep = 0;
     musicIntensity = nextMode === "tutorial" ? 0.08 : 0.12;
-    musicNextTime = audioContext.currentTime + 0.06;
-    musicMaster.gain.cancelScheduledValues(audioContext.currentTime);
-    musicMaster.gain.setValueAtTime(Math.max(0.0001, musicMaster.gain.value), audioContext.currentTime);
-    musicMaster.gain.setTargetAtTime(0.48, audioContext.currentTime, 0.45);
+    const now = audioContext.currentTime;
+    musicNextTime = now + 0.06;
+    musicMaster.gain.cancelScheduledValues(now);
+    const currentGain = Math.max(0.0001, musicMaster.gain.value);
+    if (options.fadeIn) {
+      // Briefly ease out the previous scene, then bring the newly selected theme up over 1.8 seconds.
+      musicMaster.gain.setValueAtTime(currentGain, now);
+      musicMaster.gain.linearRampToValueAtTime(0.0001, now + 0.16);
+      musicMaster.gain.setValueAtTime(0.0001, now + 0.2);
+      musicMaster.gain.linearRampToValueAtTime(0.48, now + 2.0);
+    } else {
+      musicMaster.gain.setValueAtTime(currentGain, now);
+      musicMaster.gain.setTargetAtTime(0.48, now, 0.45);
+    }
     musicTimer = setInterval(musicScheduler, 25);
   } catch (error) {
     statusText.textContent = "Music is unavailable in this browser. The game is still playable.";
