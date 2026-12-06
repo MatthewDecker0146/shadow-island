@@ -1672,8 +1672,9 @@ function movePlayer(dx, dy, dt, speed) {
           targetX - player.radius <= postRight;
         const overlapsSquareY = footY >= squareTop - player.radius &&
           footY <= squareBottom + player.radius;
-        const fromNorth = remainingY > 0 && currentFootY <= squareTop &&
-          footY > squareTop && overlapsSquareX;
+        const northContactY = squareTop - player.radius;
+        const fromNorth = remainingY > 0 && player.y <= northContactY &&
+          targetY > northContactY && overlapsSquareX;
         const fromSouth = remainingY < 0 && currentFootY >= southContactY &&
           footY < southContactY && overlapsSquareX;
         const fromWest = remainingX > 0 && player.x + player.radius <= postLeft &&
@@ -1681,7 +1682,7 @@ function movePlayer(dx, dy, dt, speed) {
         const fromEast = remainingX < 0 && player.x - player.radius >= postRight &&
           targetX - player.radius < postRight && overlapsSquareY;
         if (fromNorth) {
-          buildingHit = { normalX: 0, normalY: -1, penetration: footY - squareTop };
+          buildingHit = { normalX: 0, normalY: -1, penetration: targetY - northContactY };
         } else if (fromSouth) {
           buildingHit = { normalX: 0, normalY: 1, penetration: southContactY - footY };
         } else if (fromWest) {
