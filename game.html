@@ -1531,6 +1531,30 @@ function movePlayer(dx, dy, dt, speed) {
         continue;
       }
 
+      // Slide along the curved edge of lava and acid pools instead of stopping
+      // abruptly, using the pool's ellipse normal just like other obstacles.
+      if (mapData.liquid !== "water") {
+        const liquidHit = liquidContact(
+          targetX, targetY, player.radius * 0.6, remainingX, remainingY
+        );
+        if (liquidHit) {
+          const intoSurface = remainingX * liquidHit.normalX +
+            remainingY * liquidHit.normalY;
+          if (intoSurface < 0) {
+            remainingX -= liquidHit.normalX * intoSurface;
+            remainingY -= liquidHit.normalY * intoSurface;
+          } else {
+            remainingX = 0;
+            remainingY = 0;
+          }
+          if (liquidHit.penetration > 0) {
+            player.x += liquidHit.normalX * (liquidHit.penetration + 0.03);
+            player.y += liquidHit.normalY * (liquidHit.penetration + 0.03);
+          }
+          continue;
+        }
+      }
+
       let firstHit = null;
       let firstHitTime = 1;
       for (const obstacle of world.blockers) {
