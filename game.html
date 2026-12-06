@@ -1771,7 +1771,6 @@ let sfxEnabled = true;
 let musicNoiseBuffer = null;
 let sfxEchoInput = null;
 let sfxEchoDelay = null;
-let sfxEchoFeedback = null;
 let sfxEchoWet = null;
 let beaconWasCharging = false;
 
@@ -1887,20 +1886,23 @@ function ensureAudio() {
     sfxMaster.gain.value = 0.62;
     sfxMaster.connect(audioContext.destination);
 
-    // A warm, restrained echo bus reserved for the deep Sandbox start drums.
-    sfxEchoInput = audioContext.createGain();
-    sfxEchoDelay = audioContext.createDelay(1.2);
-    sfxEchoFeedback = audioContext.createGain();
-    sfxEchoWet = audioContext.createGain();
-    sfxEchoInput.gain.value = 0.82;
-    sfxEchoDelay.delayTime.value = 0.36;
-    sfxEchoFeedback.gain.value = 0.28;
-    sfxEchoWet.gain.value = 0.34;
-    sfxEchoInput.connect(sfxEchoDelay);
-    sfxEchoDelay.connect(sfxEchoFeedback);
-    sfxEchoFeedback.connect(sfxEchoDelay);
-    sfxEchoDelay.connect(sfxEchoWet);
-    sfxEchoWet.connect(sfxMaster);
+    // Optional one-repeat echo bus for the deep Sandbox drums.
+    // Keep it isolated: if a browser rejects the effect graph, core game audio still works.
+    try {
+      sfxEchoInput = audioContext.createGain();
+      sfxEchoDelay = audioContext.createDelay(1.0);
+      sfxEchoWet = audioContext.createGain();
+      sfxEchoInput.gain.value = 0.72;
+      sfxEchoDelay.delayTime.setValueAtTime(0.36, audioContext.currentTime);
+      sfxEchoWet.gain.value = 0.30;
+      sfxEchoInput.connect(sfxEchoDelay);
+      sfxEchoDelay.connect(sfxEchoWet);
+      sfxEchoWet.connect(sfxMaster);
+    } catch (echoError) {
+      sfxEchoInput = null;
+      sfxEchoDelay = null;
+      sfxEchoWet = null;
+    }
 
     const length = Math.floor(audioContext.sampleRate * 0.12);
     musicNoiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
@@ -1909,6 +1911,24 @@ function ensureAudio() {
   }
   return audioContext;
 }
+
+// Browsers may suspend Web Audio until a real user gesture. Unlock it at the first
+// click or key press so later game sounds and music can start reliably.
+function unlockGameAudioFromGesture() {
+  try {
+    if (!audioContext) ensureAudio();
+    if (audioContext && audioContext.state !== "running") {
+      const resumeRequest = audioContext.resume();
+      if (resumeRequest && typeof resumeRequest.catch === "function") {
+        resumeRequest.catch(() => {});
+      }
+    }
+  } catch (audioError) {
+    statusText.textContent = "Audio could not start in this browser. Check the browser's site sound permissions.";
+  }
+}
+document.addEventListener("pointerdown", unlockGameAudioFromGesture, true);
+document.addEventListener("keydown", unlockGameAudioFromGesture, true);
 
 function scheduleMusicTone(note, when, duration, options = {}) {
   const frequency = midiFrequency(note);
@@ -2323,7 +2343,10 @@ function musicScheduler() {
 async function startGameMusic(options = {}) {
   try {
     ensureAudio();
-    await audioContext.resume();
+    if (audioContext.state !== "running") await audioContext.resume();
+    if (audioContext.state !== "running") {
+      throw new Error("The browser has not allowed the audio context to start yet.");
+    }
     if (!musicEnabled) {
       if (musicTimer) clearInterval(musicTimer);
       musicTimer = null;
@@ -2351,7 +2374,7 @@ async function startGameMusic(options = {}) {
     }
     musicTimer = setInterval(musicScheduler, 25);
   } catch (error) {
-    statusText.textContent = "Music is unavailable in this browser. The game is still playable.";
+    statusText.textContent = "Audio is blocked or unavailable. Click or press a key in the game, then try MUSIC ON again.";
   }
 }
 
