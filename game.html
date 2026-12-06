@@ -902,14 +902,14 @@ function saveSandboxMatchScore(outcome) {
   const remaining={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
   for(const enemy of enemies) if(remaining[enemy.role]!==undefined) remaining[enemy.role]++;
   for(const enemy of pendingEnemies) if(remaining[enemy.role]!==undefined) remaining[enemy.role]++;
-  const weights={hunter:50,flanker:30,stalker:180,warden:240,watcher:260};
+  const weights={hunter:40,flanker:60,stalker:180,warden:240,watcher:260};
   let defeatedPoints=0;
   for(const role of Object.keys(weights)){
     const defeated=Math.max(0,(sandboxMatchStats.enemies[role]||0)-remaining[role]);
     defeatedPoints+=defeated*weights[role];
   }
   const duration=Math.max(0,elapsed-sandboxMatchStats.startedAt);
-  const timeBonus=Math.max(0,Math.round(300-duration*2));
+  const timeBonus=Math.max(0,Math.round(300-duration));
   const healthRatio=sandboxMatchStats.startingHealth>0
     ? clamp(player.health/sandboxMatchStats.startingHealth,0,1):0;
   const healthBonus=Math.round(healthRatio*200);
