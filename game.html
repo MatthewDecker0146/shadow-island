@@ -1673,22 +1673,22 @@ function movePlayer(dx, dy, dt, speed) {
           h: squareSize - 14
         };
         const footY = targetY + 15;
-        // Only apply the close south-face contact when the player is
-        // actually crossing the base from its south side. Without the
-        // current-position check, pressing up from the north side can eject
-        // the player across the pole.
+        // On a direct approach from the south, use the farmer's feet as the
+        // contact point. Skip the rounded body collider on this face; it
+        // would stop the farmer well before his feet reach the post.
         const southContactY = postBottom + 2;
         const currentFootY = player.y + 15;
-        const approachingFromSouth = remainingY < 0 &&
+        const inSouthFace = remainingY < 0 &&
           currentFootY >= southContactY &&
-          footY < southContactY &&
           targetX >= postLeft && targetX <= postRight;
-        if (approachingFromSouth) {
-          buildingHit = {
-            normalX: 0,
-            normalY: 1,
-            penetration: southContactY - footY
-          };
+        if (inSouthFace) {
+          if (footY < southContactY) {
+            buildingHit = {
+              normalX: 0,
+              normalY: 1,
+              penetration: southContactY - footY
+            };
+          }
         } else {
           buildingHit = structureContact(targetX, targetY, player.radius, signBase);
         }
