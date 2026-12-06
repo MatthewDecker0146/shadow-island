@@ -1632,54 +1632,22 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
-      // The Sandbox sign post has a small square collision footprint
-      // only at its bottom tip. The upper length of the post is visual:
-      // the farmer can pass behind it from either side and underneath it.
+      // Treat the sign's base as a small square structure. Using the same
+      // rounded-corner contact calculation as buildings gives the player a
+      // smooth radial slide around its corners, like rocks and bushes.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
         const postLeft = 691.72;
         const postRight = 708.28;
         const postBottom = 760.4;
-        const footY = targetY + 15;
-        const currentFootY = player.y + 15;
-        const sideLeft = postLeft - player.radius;
-        const sideRight = postRight + player.radius;
         const squareTop = postBottom - player.radius;
         const squareBottom = postBottom + player.radius;
-
-        // West/east faces exist only in the square around the post's base.
-        const inBaseSquare = footY >= squareTop && footY <= squareBottom;
-        if (inBaseSquare && targetX >= sideLeft && targetX <= sideRight) {
-          if (remainingX > 0 && player.x <= sideLeft) {
-            buildingHit = { normalX: -1, normalY: 0,
-              penetration: Math.max(0, targetX - sideLeft) };
-          } else if (remainingX < 0 && player.x >= sideRight) {
-            buildingHit = { normalX: 1, normalY: 0,
-              penetration: Math.max(0, sideRight - targetX) };
-          }
-        }
-
-        // The north/south face is the post's actual bottom edge. It spans
-        // the width of the post plus the player's contact radius.
-        if (!buildingHit) {
-          const overlapsPostWidth = targetX + player.radius >= postLeft &&
-            targetX - player.radius <= postRight;
-          // Complete the square contact area around the post base.
-          // Give the north edge a tiny bit of extra clearance.
-          const northContact = squareTop - 0.35;
-          const southContact = squareBottom + 0.15;
-          const crossesBottomTip =
-            (currentFootY <= northContact && footY > northContact) ||
-            (currentFootY >= southContact && footY < southContact);
-          if (overlapsPostWidth && crossesBottomTip) {
-            const contactY = footY > currentFootY ? northContact : southContact;
-            const normalY = footY > contactY ? -1 : 1;
-            buildingHit = {
-              normalX: 0,
-              normalY,
-              penetration: Math.abs(footY - contactY)
-            };
-          }
-        }
+        const signBase = {
+          x: (postLeft + postRight) * 0.5,
+          y: (squareTop + squareBottom) * 0.5 - 15,
+          w: postRight - postLeft - 10,
+          h: squareBottom - squareTop - 14
+        };
+        buildingHit = structureContact(targetX, targetY, player.radius, signBase);
       }
 
       if (buildingHit) {
