@@ -1618,56 +1618,22 @@ function movePlayer(dx, dy, dt, speed) {
         continue;
       }
 
-      // Keep lava and acid solid, but resolve contact in one bounded step.
-      // The previous repeated projection could keep recalculating the same
-      // ellipse contact without advancing, which could stall the game loop.
+      // Lava and acid use a bounded, step-based collision check.
+      // Short movement steps prevent tunneling without iterative ellipse projection.
       if (mapData.liquid !== "water") {
         const liquidPadding = player.radius * 0.6;
-        const liquidHit = liquidContact(
-          targetX, targetY, liquidPadding, remainingX, remainingY
-        );
-        if (liquidHit) {
-          const intoSurface = remainingX * liquidHit.normalX +
-            remainingY * liquidHit.normalY;
-          let slideX = remainingX;
-          let slideY = remainingY;
-          if (intoSurface < 0) {
-            slideX -= liquidHit.normalX * intoSurface;
-            slideY -= liquidHit.normalY * intoSurface;
-          } else {
-            slideX = 0;
-            slideY = 0;
-          }
-
-          // Move the contact point back toward the safe side by no more than
-          // this frame's attempted travel, then try the tangential slide.
-          const attemptedDistance = Math.hypot(remainingX, remainingY);
-          const safePush = Math.min(
-            Math.max(0, liquidHit.penetration) + 0.04,
-            attemptedDistance + 0.04
-          );
-          const safeX = player.x + liquidHit.normalX * safePush;
-          const safeY = player.y + liquidHit.normalY * safePush;
-          const slideTargetX = safeX + slideX;
-          const slideTargetY = safeY + slideY;
-
-          if (!inLiquid(slideTargetX, slideTargetY, liquidPadding)) {
-            player.x = slideTargetX;
-            player.y = slideTargetY;
-          } else {
-            // At a tight curve, try either axis independently before stopping.
-            const xTarget = safeX + slideX;
-            const yTarget = safeY + slideY;
-            if (!inLiquid(xTarget, safeY, liquidPadding)) {
-              player.x = xTarget;
-              player.y = safeY;
-            } else if (!inLiquid(safeX, yTarget, liquidPadding)) {
-              player.x = safeX;
-              player.y = yTarget;
-            } else {
-              player.x = safeX;
-              player.y = safeY;
-            }
+        if (inLiquid(targetX, targetY, liquidPadding)) {
+          const xTarget = player.x + remainingX;
+          const yTarget = player.y + remainingY;
+          const xClear = !inLiquid(xTarget, player.y, liquidPadding) &&
+            !isBlocked(xTarget, player.y, player.radius);
+          const yClear = !inLiquid(player.x, yTarget, liquidPadding) &&
+            !isBlocked(player.x, yTarget, player.radius);
+          // Use the clear axis with the greater intended movement.
+          if (xClear && (!yClear || Math.abs(remainingX) >= Math.abs(remainingY))) {
+            player.x = xTarget;
+          } else if (yClear) {
+            player.y = yTarget;
           }
           remainingX = 0;
           remainingY = 0;
