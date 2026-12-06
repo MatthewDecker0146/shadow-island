@@ -1126,6 +1126,7 @@ function generateWorld(mapKey) {
     const theme=MAPS[sandboxWorld];
     mapData={...MAPS.sandbox,base:theme.base,baseDark:theme.baseDark,detail:theme.detail,
       path:theme.path,pathEdge:theme.pathEdge,enemyFaction:theme.enemyFaction,liquid:theme.liquid,
+      taserStun:theme.taserStun,wardenStun:theme.wardenStun,
       structures:MAPS.sandbox.structures.map(st=>({...st,type:sandboxWorld==="veyra"?"alien":sandboxWorld==="emberfall"?"fortress":"shrine"}))};
   } else mapData=MAPS[mapKey];
   playerStart = PLAYER_STARTS[mapKey];
@@ -1315,9 +1316,9 @@ function generateWorld(mapKey) {
   }
 
   sandboxPads=mapKey==="sandbox"?[
-    {kind:"world",theme:"verdant",label:"1 · VERDANT",x:455,y:470,color:"#8ab56b"},
-    {kind:"world",theme:"veyra",label:"2 · VEYRA",x:455,y:650,color:"#a88ce8"},
-    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",x:455,y:830,color:"#e77b4c"},
+    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:455,y:470,color:"#8ab56b"},
+    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:455,y:650,color:"#a88ce8"},
+    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:455,y:830,color:"#e77b4c"},
     {kind:"enemy",role:"hunter",label:"HUNTER",x:1120,y:470,color:"#ef4e56"},
     {kind:"enemy",role:"flanker",label:"FLANKER",x:1320,y:470,color:"#3998f5"},
     {kind:"enemy",role:"stalker",label:"STALKER",x:1520,y:470,color:"#d65de3"},
@@ -1427,6 +1428,34 @@ function processSandboxInteraction(){
   if(pad.kind==="confirm"){const total=Object.values(sandboxCounts).reduce((a,b)=>a+b,0);if(!total){statusText.textContent="Choose at least one enemy first.";return;}confirmSandboxEnemies();return;}
 }
 function drawSandboxPads(){
+  // Physical information sign beside the world selectors.
+  ctx.save();
+  ctx.translate(760,650);
+  ctx.fillStyle="#0007";ctx.beginPath();ctx.ellipse(0,115,155,24,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#765033";ctx.strokeStyle="#3e2c20";ctx.lineWidth=7;
+  ctx.fillRect(-9,28,18,92);ctx.strokeRect(-9,28,18,92);
+  ctx.fillStyle="#765033";ctx.strokeStyle="#3e2c20";ctx.lineWidth=7;
+  ctx.beginPath();ctx.roundRect(-174,-128,348,166,9);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#2f7544";ctx.strokeStyle="#a98250";ctx.lineWidth=5;
+  ctx.beginPath();ctx.roundRect(-165,-119,330,148,5);ctx.fill();ctx.stroke();
+  ctx.textAlign="center";ctx.fillStyle="#f4edc9";
+  ctx.font="1000 17px system-ui";ctx.fillText("ARC TASER · STUN TIME",0,-91);
+  ctx.font="800 11px system-ui";ctx.fillStyle="#d8e8c8";
+  ctx.fillText("REGULAR ENEMIES     WARDENS",0,-65);
+  const stunRows=[
+    ["VERDANT · EASY","2.8 sec","2.0 sec"],
+    ["VEYRA · MEDIUM","2.45 sec","1.65 sec"],
+    ["EMBERFALL · HARD","1.7 sec","1.1 sec"]
+  ];
+  stunRows.forEach((row,i)=>{
+    const y=-39+i*32;
+    ctx.strokeStyle="#ffffff35";ctx.lineWidth=1;
+    if(i>0){ctx.beginPath();ctx.moveTo(-145,y-13);ctx.lineTo(145,y-13);ctx.stroke();}
+    ctx.textAlign="left";ctx.fillStyle="#fff4d5";ctx.font="900 11px system-ui";ctx.fillText(row[0],-145,y+5);
+    ctx.textAlign="center";ctx.fillStyle="#e4f2d9";ctx.font="800 11px system-ui";ctx.fillText(row[1],52,y+5);
+    ctx.fillStyle="#fff0b8";ctx.fillText(row[2],119,y+5);
+  });
+  ctx.restore();
   for(const pad of sandboxPads){
     if(sandboxMatchActive&&pad.kind==="replenish")continue;
     const active=distance(player.x,player.y,pad.x,pad.y)<62;
@@ -1449,7 +1478,8 @@ function drawSandboxPads(){
         ctx.strokeStyle="#ef7542";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,3);ctx.lineTo(-2,-2);ctx.lineTo(4,2);ctx.lineTo(10,-3);ctx.stroke();
       }
     }else{ctx.fillStyle=pad.color;ctx.beginPath();ctx.arc(0,0,pad.kind==="clear"?9:11,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2f0df";ctx.lineWidth=2;ctx.stroke();}
-    ctx.fillStyle="#f0f0df";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.fillText(pad.label,0,34);
+    ctx.fillStyle="#f0f0df";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.fillText(pad.label,0,32);
+    if(pad.kind==="world"){ctx.fillStyle=pad.theme===sandboxWorld?"#fff4c5":"#d5ddc9";ctx.font="1000 9px system-ui";ctx.fillText(pad.difficulty,0,45);}
     if(pad.kind==="replenish"){
       ctx.fillStyle="#173b2d";ctx.strokeStyle="#b5f4ce";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-15,-15,30,30,6);ctx.fill();ctx.stroke();
       ctx.fillStyle="#d9ffe6";ctx.fillRect(-4,-11,8,22);ctx.fillRect(-11,-4,22,8);
