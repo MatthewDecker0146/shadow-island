@@ -255,6 +255,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   gap: 10px;
   text-align: left;
 }
+.adventure-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.arcade-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .map-card {
   min-width: 0;
   min-height: 126px;
@@ -2165,8 +2167,9 @@ function showTitleScreen() {
     <div class="title-rule"></div>
     <div class="creator">Made By Matthew Decker</div>
 
-    <div class="section-label">Choose Your World</div>
-    <div class="map-grid">
+    <div class="section-label">Choose a Game Mode</div>
+    <div class="section-label">Adventure</div>
+    <div class="map-grid adventure-grid">
       <button class="map-card ${selectedMap === "training" ? "selected" : ""}"
               data-map="training">
         <div class="map-preview preview-training"></div>
@@ -2176,8 +2179,7 @@ function showTitleScreen() {
         <span class="record-line" id="record-training">BEST TIME · —</span>
       </button>
 
-      <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}"
-              data-map="verdant">
+      <button class="map-card ${selectedMap === "verdant" ? "selected" : ""}" data-map="verdant">
         <div class="map-preview preview-forest"></div>
         <span class="map-name">01 · VERDANT RUINS</span>
         <span class="map-card-meta"><span class="map-tier easy-tier">EASY</span><span class="map-subtitle">THE OVERGROWN KINGDOM</span></span>
@@ -2185,8 +2187,7 @@ function showTitleScreen() {
         <span class="record-line" id="record-verdant">BEST TIME · —</span>
       </button>
 
-      <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}"
-              data-map="veyra">
+      <button class="map-card ${selectedMap === "veyra" ? "selected" : ""}" data-map="veyra">
         <div class="map-preview preview-alien"></div>
         <span class="map-name">02 · VEYRA</span>
         <span class="map-card-meta"><span class="map-tier medium-tier">MEDIUM</span><span class="map-subtitle">THE VIOLET EXPANSE</span></span>
@@ -2194,19 +2195,22 @@ function showTitleScreen() {
         <span class="record-line" id="record-veyra">BEST TIME · —</span>
       </button>
 
-      <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}"
-              data-map="emberfall">
+      <button class="map-card ${selectedMap === "emberfall" ? "selected" : ""}" data-map="emberfall">
         <div class="map-preview preview-ember"></div>
         <span class="map-name">03 · EMBERFALL</span>
         <span class="map-card-meta"><span class="map-tier hard-tier">HARD</span><span class="map-subtitle">THE CINDER CROWN</span></span>
         <span class="map-desc">More enemies, overlapping flanking attacks, and a pitchfork to find.</span>
         <span class="record-line" id="record-emberfall">BEST TIME · —</span>
       </button>
+    </div>
+
+    <div class="section-label">Arcade</div>
+    <div class="map-grid arcade-grid">
       <button class="map-card ${selectedMap==="sandbox"?"selected":""}" data-map="sandbox">
         <div class="map-preview preview-sandbox"></div>
-        <span class="map-name">04 · SANDBOX</span>
+        <span class="map-name">SANDBOX</span>
         <span class="map-card-meta"><span class="map-tier">FREE PLAY</span><span class="map-subtitle">THE TESTING GROUNDS</span></span>
-        <span class="map-desc">Spawn every enemy, test your equipment, and switch between all three world environments.</span>
+        <span class="map-desc">Spawn enemies, test your equipment, and switch between all three world environments. More mini-games coming soon.</span>
         <span class="record-line" id="sandboxRecord">HIGH SCORE · 0</span>
       </button>
     </div>
