@@ -1656,43 +1656,28 @@ function movePlayer(dx, dy, dt, speed) {
           break;
         }
       }
-      // The sign's base is a true square: continue its two bottom
-      // corners straight down by exactly the post's width. The player gets
-      // the same rounded contact and sliding response used for rocks/bushes.
+      // Original simple Sandbox sign collision: only the bottom tip of
+      // the post blocks movement. The player can pass beside it and walk
+      // underneath the board; contact is based on the farmer's feet.
       if (!buildingHit && selectedMap === "sandbox" && !sandboxMatchActive) {
         const postLeft = 691.72;
         const postRight = 708.28;
         const postBottom = 760.4;
-        const squareSize = postRight - postLeft;
-        const squareTop = postBottom;
-        const squareBottom = postBottom + squareSize;
-        const signBase = {
-          x: (postLeft + postRight) * 0.5,
-          y: (squareTop + squareBottom) * 0.5 - 15,
-          w: squareSize - 10,
-          h: squareSize - 14
-        };
         const footY = targetY + 15;
-        // On a direct approach from the south, use the farmer's feet as the
-        // contact point. Skip the rounded body collider on this face; it
-        // would stop the farmer well before his feet reach the post.
-        const southContactY = postBottom + 2;
         const currentFootY = player.y + 15;
-        const inSouthFace = remainingY < 0 &&
-          currentFootY >= southContactY &&
-          targetX >= postLeft && targetX <= postRight;
-        if (inSouthFace) {
-          if (footY < southContactY) {
-            buildingHit = {
-              normalX: 0,
-              normalY: 1,
-              penetration: southContactY - footY
-            };
-          }
-        } else {
-          buildingHit = structureContact(targetX, targetY, player.radius, signBase);
+        const overlapsPostWidth = targetX + player.radius >= postLeft &&
+          targetX - player.radius <= postRight;
+        const crossesBottomTip =
+          (currentFootY <= postBottom && footY > postBottom) ||
+          (currentFootY >= postBottom && footY < postBottom);
+        if (overlapsPostWidth && crossesBottomTip) {
+          const normalY = footY > postBottom ? -1 : 1;
+          buildingHit = {
+            normalX: 0,
+            normalY,
+            penetration: Math.abs(footY - postBottom)
+          };
         }
-
       }
 
       if (buildingHit) {
