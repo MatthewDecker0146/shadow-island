@@ -711,7 +711,7 @@ kbd {
       &nbsp; · &nbsp; E: Charge Beacons
       &nbsp; · &nbsp; Q: Arc Taser
       &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
-      &nbsp; · &nbsp; F: Exit Fullscreen (or use the on-screen button)
+      &nbsp; · &nbsp; F: Toggle Fullscreen (enter or exit)
       &nbsp; · &nbsp; P: Pause
       &nbsp; · &nbsp; Settings: choose Keyboard or Mobile
       <br>
@@ -3500,7 +3500,7 @@ document.addEventListener("keydown", event => {
   if ((event.code === "KeyF" || event.key.toLowerCase() === "f") && !event.repeat) {
     event.preventDefault();
     event.stopPropagation();
-    exitGameView();
+    toggleGameFullscreen();
   }
 }, true);
 
@@ -3589,10 +3589,8 @@ document.getElementById("restartBtn").addEventListener("click", () => {
 document.addEventListener("fullscreenchange", updateGameControlLabels);
 document.addEventListener("webkitfullscreenchange", updateGameControlLabels);
 
-document.getElementById("musicBtn").addEventListener("click", toggleGameMusic);
-document.getElementById("sfxBtn").addEventListener("click", toggleSfx);
-updateMusicButton();
-updateSfxButton();
+// Music and sound controls now live inside Settings; the old toolbar buttons
+// no longer exist, so do not bind listeners to removed elements.
 updateGameControlLabels();
 
 document.getElementById("fullscreenBtn").addEventListener("click", toggleGameFullscreen);
