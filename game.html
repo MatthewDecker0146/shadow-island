@@ -611,14 +611,14 @@ let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
   training: { x: 140, y: 135 },
-  sandbox: { x: 1300, y: 1025 },
+  sandbox: { x: 1300, y: 1175 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
 };
 const EXIT_POINTS = {
   training: { x: 1760, y: 1340 },
-  sandbox: { x: 1300, y: 790 },
+  sandbox: { x: 1300, y: 1025 },
   verdant: { x: 2420, y: 165 },
   veyra: { x: 180, y: 1885 },
   emberfall: { x: 180, y: 165 }
@@ -1187,7 +1187,7 @@ function generateWorld(mapKey) {
     x, y, taken: false, phase: rng() * Math.PI * 2
   }));
   pitchfork=(mapKey==="emberfall"||mapKey==="sandbox")
-    ? {x:mapKey==="sandbox"?1300:playerStart.x-105,y:mapKey==="sandbox"?1165:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
+    ? {x:mapKey==="sandbox"?1460:playerStart.x-105,y:mapKey==="sandbox"?1025:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
     : null;
   pitchforkCooldown = 0;
   pitchforkEffect = null;
@@ -1380,17 +1380,17 @@ function generateWorld(mapKey) {
   }
 
   sandboxPads=mapKey==="sandbox"?[
-    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:950,y:900,color:"#8ab56b"},
-    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:950,y:1050,color:"#a88ce8"},
-    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:950,y:1200,color:"#e77b4c"},
-    {kind:"enemy",role:"hunter",label:"HUNTER",x:1160,y:820,color:"#ef4e56"},
-    {kind:"enemy",role:"flanker",label:"FLANKER",x:1320,y:820,color:"#3998f5"},
-    {kind:"enemy",role:"stalker",label:"STALKER",x:1480,y:820,color:"#d65de3"},
-    {kind:"enemy",role:"warden",label:"WARDEN",x:1160,y:1230,color:"#e4a34b"},
-    {kind:"enemy",role:"watcher",label:"WATCHER",x:1320,y:1230,color:"#a6d85b"},
-    {kind:"confirm",label:"CONFIRM & PLAY",x:1510,y:1000,color:"#d8dca0"},
-    {kind:"clear",label:"CLEAR ENEMIES",x:1510,y:1150,color:"#d6d8ca"},
-    {kind:"replenish",label:"HEALTH REPLENISH",x:1450,y:1320,color:"#79d9a1"}
+    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:880,y:875,color:"#8ab56b"},
+    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:880,y:1025,color:"#a88ce8"},
+    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:880,y:1175,color:"#e77b4c"},
+    {kind:"enemy",role:"hunter",label:"HUNTER",x:1720,y:820,color:"#ef4e56"},
+    {kind:"enemy",role:"flanker",label:"FLANKER",x:1720,y:960,color:"#3998f5"},
+    {kind:"enemy",role:"stalker",label:"STALKER",x:1720,y:1100,color:"#d65de3"},
+    {kind:"enemy",role:"warden",label:"WARDEN",x:1720,y:1240,color:"#e4a34b"},
+    {kind:"enemy",role:"watcher",label:"WATCHER",x:1720,y:1380,color:"#a6d85b"},
+    {kind:"confirm",label:"CONFIRM & PLAY",x:1510,y:1450,color:"#d8dca0"},
+    {kind:"clear",label:"CLEAR ENEMIES",x:1510,y:1550,color:"#d6d8ca"},
+    {kind:"replenish",label:"HEALTH REPLENISH",x:1120,y:1370,color:"#79d9a1"}
   ]:[];
   if(mapKey==="sandbox"){
     world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145)
