@@ -611,14 +611,14 @@ let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
   training: { x: 140, y: 135 },
-  sandbox: { x: 950, y: 1190 },
+  sandbox: { x: 2420, y: 1885 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
 };
 const EXIT_POINTS = {
   training: { x: 1760, y: 1340 },
-  sandbox: { x: 950, y: 750 },
+  sandbox: { x: 180, y: 165 },
   verdant: { x: 2420, y: 165 },
   veyra: { x: 180, y: 1885 },
   emberfall: { x: 180, y: 165 }
@@ -1125,8 +1125,8 @@ function nearAny(x, y, points, minimumDistance) {
 
 function generateWorld(mapKey) {
   selectedMap=mapKey;
-  WORLD_W=(mapKey==="training"||mapKey==="sandbox")?1900:2600;
-  WORLD_H=(mapKey==="training"||mapKey==="sandbox")?1500:2050;
+  WORLD_W=mapKey==="training"?1900:2600;
+  WORLD_H=mapKey==="training"?1500:2050;
   if(mapKey==="sandbox"){
     const theme=MAPS[sandboxWorld];
     mapData={...MAPS.sandbox,base:theme.base,baseDark:theme.baseDark,detail:theme.detail,
@@ -1148,7 +1148,10 @@ function generateWorld(mapKey) {
   // Sample the exact same Bezier road used by drawPath(), so scenery placement
   // and cleanup follow its curves rather than a rough straight-line estimate.
   const roadPoints=[];
-  const roadCurves=[
+  const roadCurves=mapKey==="sandbox"?[
+    [[145,160],[430,260],[470,680],[1000,720]],
+    [[1600,1330],[1900,1420],[2150,1650],[2430,1880]]
+  ]:[
     [[145,160],[430,260],[470,680],[850,755]],
     [[850,755],[1240,830],[1380,490],[1770,940]],
     [[1770,940],[2050,1260],[1940,1530],mapKey==="emberfall"?[2290,1750]:[2430,1880]]
@@ -1186,7 +1189,7 @@ function generateWorld(mapKey) {
     x, y, taken: false, phase: rng() * Math.PI * 2
   }));
   pitchfork=(mapKey==="emberfall"||mapKey==="sandbox")
-    ? {x:mapKey==="sandbox"?1035:playerStart.x-105,y:mapKey==="sandbox"?750:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
+    ? {x:playerStart.x-105,y:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
     : null;
   pitchforkCooldown = 0;
   pitchforkEffect = null;
@@ -1379,24 +1382,24 @@ function generateWorld(mapKey) {
   }
 
   sandboxPads=mapKey==="sandbox"?[
-    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:455,y:470,color:"#8ab56b"},
-    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:455,y:650,color:"#a88ce8"},
-    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:455,y:830,color:"#e77b4c"},
-    {kind:"enemy",role:"hunter",label:"HUNTER",x:1120,y:470,color:"#ef4e56"},
-    {kind:"enemy",role:"flanker",label:"FLANKER",x:1320,y:470,color:"#3998f5"},
-    {kind:"enemy",role:"stalker",label:"STALKER",x:1520,y:470,color:"#d65de3"},
-    {kind:"enemy",role:"warden",label:"WARDEN",x:1220,y:660,color:"#e4a34b"},
-    {kind:"enemy",role:"watcher",label:"WATCHER",x:1420,y:660,color:"#a6d85b"},
-    {kind:"confirm",label:"CONFIRM & PLAY",x:1320,y:850,color:"#d8dca0"},
-    {kind:"clear",label:"CLEAR ENEMIES",x:1530,y:850,color:"#d6d8ca"},
-    {kind:"replenish",label:"HEALTH REPLENISH",x:950,y:1035,color:"#79d9a1"}
+    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:1030,y:880,color:"#8ab56b"},
+    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:1025,y:1025,color:"#a88ce8"},
+    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:1030,y:1170,color:"#e77b4c"},
+    {kind:"enemy",role:"hunter",label:"HUNTER",x:1200,y:850,color:"#ef4e56"},
+    {kind:"enemy",role:"flanker",label:"FLANKER",x:1360,y:850,color:"#3998f5"},
+    {kind:"enemy",role:"stalker",label:"STALKER",x:1520,y:850,color:"#d65de3"},
+    {kind:"enemy",role:"warden",label:"WARDEN",x:1190,y:1200,color:"#e4a34b"},
+    {kind:"enemy",role:"watcher",label:"WATCHER",x:1410,y:1200,color:"#a6d85b"},
+    {kind:"confirm",label:"CONFIRM & PLAY",x:1520,y:1030,color:"#d8dca0"},
+    {kind:"clear",label:"CLEAR ENEMIES",x:1520,y:1170,color:"#d6d8ca"},
+    {kind:"replenish",label:"HEALTH REPLENISH",x:1300,y:1300,color:"#79d9a1"}
   ]:[];
   if(mapKey==="sandbox"){
     world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145)
-      &&distance(p.x,p.y,700,650)>225);
+      &&distance(p.x,p.y,1300,1025)>410);
     world.blockers=world.blockers.filter(b=>!sandboxPads.some(pad=>distance(b.x,b.y,pad.x,pad.y)<145)
-      &&distance(b.x,b.y,700,650)>225);
-    world.details=world.details.filter(d=>distance(d.x,d.y,700,650)>225);
+      &&distance(b.x,b.y,1300,1025)>410);
+    world.details=world.details.filter(d=>distance(d.x,d.y,1300,1025)>410);
   }
 
   // Re-check authored enemy positions after scenery has been generated.
@@ -3575,6 +3578,41 @@ function drawGround() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
+  if (selectedMap === "sandbox") {
+    // A broad paved stone circle forms the central selector courtyard.
+    const cx=1300, cy=1025, radius=365;
+    const stone=ctx.createRadialGradient(cx-85,cy-105,25,cx,cy,radius);
+    stone.addColorStop(0,"#a19d88");
+    stone.addColorStop(0.62,"#77796d");
+    stone.addColorStop(1,"#4e554d");
+    ctx.save();
+    ctx.fillStyle=stone;
+    ctx.strokeStyle="#c0b99b";
+    ctx.lineWidth=15;
+    ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#353e37";ctx.lineWidth=8;
+    ctx.beginPath();ctx.arc(cx,cy,radius-22,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle="#b8b29a";ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(cx,cy,radius-48,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle="#4c554d";ctx.lineWidth=3;
+    for(let a=0;a<Math.PI*2;a+=Math.PI/12){
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*255,cy+Math.sin(a)*255);
+      ctx.lineTo(cx+Math.cos(a)*(radius-28),cy+Math.sin(a)*(radius-28));
+      ctx.stroke();
+    }
+    ctx.strokeStyle="#51594f";ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(cx,cy,225,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=0.28;
+    ctx.strokeStyle="#e0d9bd";ctx.lineWidth=2;
+    for(let i=0;i<22;i++){
+      const a=i*2.399, r=80+(i%5)*42;
+      const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
+      ctx.beginPath();ctx.moveTo(x-12,y-5);ctx.lineTo(x+15,y+7);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   if (selectedMap === "emberfall") {
     // A compact ash-stone landing circle marks the starting area.
     ctx.save();
@@ -3630,14 +3668,22 @@ function drawPath() {
 
   const drawRoad = () => {
     ctx.beginPath();
-    ctx.moveTo(145, 160);
-    ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
-    ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
-    if (selectedMap === "emberfall") {
-      // End the road at the outer edge of the spawn clearing.
-      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2290, 1750);
+    if (selectedMap === "sandbox") {
+      // Two road approaches stop short of the central stone courtyard.
+      ctx.moveTo(145,160);
+      ctx.bezierCurveTo(430,260,470,680,1000,720);
+      ctx.moveTo(1600,1330);
+      ctx.bezierCurveTo(1900,1420,2150,1650,2430,1880);
     } else {
-      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
+      ctx.moveTo(145, 160);
+      ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
+      ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
+      if (selectedMap === "emberfall") {
+        // End the road at the outer edge of the spawn clearing.
+        ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2290, 1750);
+      } else {
+        ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
+      }
     }
   };
 
