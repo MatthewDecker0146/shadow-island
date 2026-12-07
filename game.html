@@ -227,8 +227,10 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .virtual-joystick.active .joystick-knob { background:linear-gradient(145deg,#e1efb7,#718f58); box-shadow:0 0 18px #c9e69b99,0 4px 13px #0008; }
 .mobile-action-cluster {
-  position:absolute; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom));
-  width:152px; height:164px; pointer-events:none;
+  position:absolute;
+  right:clamp(38px,8vw,110px);
+  bottom:clamp(42px,8vh,90px);
+  width:316px; height:330px; pointer-events:none;
 }
 .mobile-action {
   position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
@@ -237,13 +239,13 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   font-weight:950; line-height:1; touch-action:none; user-select:none; -webkit-user-select:none;
   pointer-events:auto; transition:filter .12s,transform .12s,box-shadow .12s;
 }
-.mobile-action .action-glyph { font-size:30px; line-height:1.05; text-shadow:0 2px 5px #0008; }
-.mobile-action .action-label { font-size:10px; letter-spacing:.6px; white-space:nowrap; }
-.action-taser { width:108px; height:108px; right:0; bottom:0; border-color:#9beaff; background:radial-gradient(circle at 35% 28%,#4d94a7,#17465b 75%); box-shadow:0 0 18px #4bc8e344,0 5px 15px #0009,inset 0 1px #ffffff55; }
-.action-taser .action-glyph { font-size:35px; }
-.action-sprint { width:92px; height:92px; right:8px; bottom:124px; border-color:#c4e68c; background:radial-gradient(circle at 35% 28%,#78984c,#334d2b 76%); }
-.action-interact { width:82px; height:82px; right:122px; bottom:8px; border-color:#f1d58a; background:radial-gradient(circle at 35% 28%,#a78b4c,#58451f 76%); }
-.action-pitchfork { width:78px; height:78px; right:126px; bottom:112px; border-color:#d1b0ff; background:radial-gradient(circle at 35% 28%,#8666a9,#45345f 76%); }
+.mobile-action .action-glyph { font-size:38px; line-height:1.05; text-shadow:0 2px 5px #0008; }
+.mobile-action .action-label { font-size:12px; letter-spacing:.6px; white-space:nowrap; }
+.action-taser { width:148px; height:148px; right:0; bottom:0; border-color:#9beaff; background:radial-gradient(circle at 35% 28%,#4d94a7,#17465b 75%); box-shadow:0 0 18px #4bc8e344,0 5px 15px #0009,inset 0 1px #ffffff55; }
+.action-taser .action-glyph { font-size:46px; }
+.action-sprint { width:126px; height:126px; right:12px; bottom:170px; border-color:#c4e68c; background:radial-gradient(circle at 35% 28%,#78984c,#334d2b 76%); }
+.action-interact { width:116px; height:116px; right:166px; bottom:10px; border-color:#f1d58a; background:radial-gradient(circle at 35% 28%,#a78b4c,#58451f 76%); }
+.action-pitchfork { width:108px; height:108px; right:178px; bottom:154px; border-color:#d1b0ff; background:radial-gradient(circle at 35% 28%,#8666a9,#45345f 76%); }
 .mobile-action:active,.mobile-action.pressed { filter:brightness(1.35); transform:scale(.96); box-shadow:0 0 20px #fff7,0 5px 15px #0009,inset 0 1px #ffffff77; }
 .game-shell.mobile-layout .game-quick-controls {
   left:50%; bottom:16px; transform:translateX(-50%);
@@ -254,8 +256,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   white-space:nowrap;
 }
 .game-shell.mobile-layout .hud-map {
-  position:absolute; top:-12px; right:-13px; max-width:none;
-  padding:9px 13px; font-size:14px; text-align:right;
+  position:absolute; top:0; right:205px; max-width:calc(100% - 220px);
+  padding:9px 13px; font-size:14px; text-align:right; white-space:nowrap;
 }
 .settings-grid { display:grid; grid-template-columns:1fr auto; gap:10px 16px; align-items:center; max-width:520px; margin:20px auto; text-align:left; }
 .settings-row { padding:12px 14px; border:1px solid #52664f; border-radius:10px; background:#101a14aa; }
@@ -300,10 +302,18 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%);
 }
 @media (max-width: 650px) {
-  .game-shell.mobile-layout .virtual-joystick { width:100px; height:100px; left:max(10px,env(safe-area-inset-left)); }
-  .game-shell.mobile-layout .virtual-joystick::before { inset:16px; }
-  .game-shell.mobile-layout .joystick-knob { width:46px; height:46px; }
-  .game-shell.mobile-layout .mobile-action-cluster { width:226px; height:232px; right:max(12px,env(safe-area-inset-right)); }
+  .game-shell.mobile-layout .virtual-joystick {
+    width:136px; height:136px;
+    left:clamp(38px,8vw,110px);
+    bottom:clamp(42px,8vh,90px);
+  }
+  .game-shell.mobile-layout .virtual-joystick::before { inset:22px; }
+  .game-shell.mobile-layout .joystick-knob { width:60px; height:60px; }
+  .game-shell.mobile-layout .mobile-action-cluster {
+    width:316px; height:330px;
+    right:clamp(38px,8vw,110px);
+    bottom:clamp(42px,8vh,90px);
+  }
   .game-shell.mobile-layout .game-quick-controls {
     width:auto; max-width:calc(100% - 24px); flex-direction:row; flex-wrap:nowrap; gap:8px;
   }
