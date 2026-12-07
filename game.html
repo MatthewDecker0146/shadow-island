@@ -819,7 +819,7 @@ const MAPS = {
     liquid:"water",surgeName:"SANDBOX",
     pools:[
       {x:340,y:1130,rx:155,ry:86,rot:-0.25},
-      {x:1510,y:360,rx:165,ry:92,rot:0.2},
+      {x:1900,y:230,rx:165,ry:92,rot:0.2},
       {x:1640,y:1190,rx:120,ry:74,rot:-0.35}
     ],
     structures:[
@@ -1139,7 +1139,7 @@ function generateWorld(mapKey) {
       structures:MAPS.sandbox.structures.map(st=>({...st,type:sandboxWorld==="veyra"?"alien":sandboxWorld==="emberfall"?"fortress":"shrine"}))};
   } else mapData=MAPS[mapKey];
   // Keep relocated pools local to this generated world; never mutate MAPS presets.
-  mapData={...mapData,pools:mapData.pools.map(pool=>({...pool}))};
+  mapData={...mapData,pools:mapData.pools.map(pool=>({...pool})),structures:mapData.structures.map(structure=>({...structure}))};
   playerStart = PLAYER_STARTS[mapKey];
   exitPoint = EXIT_POINTS[mapKey];
 
@@ -1264,24 +1264,144 @@ function generateWorld(mapKey) {
     ...(pitchfork ? [{ x: pitchfork.x, y: pitchfork.y }] : [])
   ];
 
-  // Move any pond that overlaps the road to the nearest clear area. This
-  // keeps paths open without deleting water features or moving gameplay pads.
-  for(let poolIndex=0;poolIndex<mapData.pools.length;poolIndex++){
-    const pool=mapData.pools[poolIndex];
-    const poolRadius=Math.max(pool.rx,pool.ry);
-    if(distanceToRoad(pool.x,pool.y)>=56+poolRadius+18)continue;
-    let best=null,bestDistance=Infinity;
-    for(let y=poolRadius+65;y<=WORLD_H-poolRadius-65;y+=45){
-      for(let x=poolRadius+65;x<=WORLD_W-poolRadius-65;x+=45){
-        if(distanceToRoad(x,y)<56+poolRadius+18)continue;
-        if(protectedPoints.some(point=>distance(x,y,point.x,point.y)<poolRadius+75))continue;
-        if(world.structures.some(st=>Math.abs(x-st.x)<poolRadius+st.w*0.5+30&&Math.abs(y-st.y)<poolRadius+st.h*0.5+30))continue;
-        if(mapData.pools.some((other,index)=>index!==poolIndex&&distance(x,y,other.x,other.y)<poolRadius+Math.max(other.rx,other.ry)+35))continue;
-        const displacement=(x-pool.x)*(x-pool.x)+(y-pool.y)*(y-pool.y);
-        if(displacement<bestDistance){bestDistance=displacement;best={x,y};}
+  // Keep all environmental scenery clear of roads, buildings, pools, and
+  // gameplay objects. These reserved Sandbox positions are controls, not scenery.
+  const sandboxStationPoints = mapKey === "sandbox" ? [
+    {x:455,y:470},{x:455,y:650},{x:455,y:830},
+    {x:1120,y:470},{x:1320,y:470},{x:1520,y:470},
+    {x:1220,y:660},{x:1420,y:660},
+    {x:1320,y:850},{x:1530,y:850},{x:950,y:1035}
+  ] : [];
+
+  function poolIsClear(pool, x, y, poolIndex) {
+    const candidate = {...pool, x, y};
+    const poolRadius = Math.max(pool.rx, pool.ry);
+    if (x < poolRadius + 55 || y < poolRadius + 55 ||
+        x > WORLD_W - poolRadius - 55 || y > WORLD_H - poolRadius - 55) return false;
+    // The visible road has a 56-unit half-width; add clearance around the pool.
+    if (distanceToRoad(x, y) < 56 + poolRadius + 24) return false;
+    if (protectedPoints.some(point => pointInEllipse(point.x, point.y, candidate, 42))) return false;
+    if (sandboxStationPoints.some(point => pointInEllipse(point.x, point.y, candidate, 48))) return false;
+    for (const structure of world.structures) {
+      const buildingRadius = Math.hypot(structure.w * 0.5 + 10, structure.h * 0.5 + 10);
+      if (distance(x, y, structure.x, structure.y) <
+          poolRadius + buildingRadius + 24) return false;
+    }
+    for (let otherIndex = 0; otherIndex < mapData.pools.length; otherIndex++) {
+      if (otherIndex === poolIndex) continue;
+      const other = mapData.pools[otherIndex];
+      if (distance(x, y, other.x, other.y) <
+          poolRadius + Math.max(other.rx, other.ry) + 36) return false;
+    }
+    return true;
+  }
+
+  // Move every pool that conflicts with the road, a building, another pool,
+  // or a reserved object. Never leave a structure or other scenery over water.
+  for (let poolIndex = 0; poolIndex < mapData.pools.length; poolIndex++) {
+    const pool = mapData.pools[poolIndex];
+    if (poolIsClear(pool, pool.x, pool.y, poolIndex)) continue;
+    const originalX = pool.x, originalY = pool.y;
+    const poolRadius = Math.max(pool.rx, pool.ry);
+    let best = null, bestDistance = Infinity;
+    for (let y = poolRadius + 65; y <= WORLD_H - poolRadius - 65; y += 35) {
+      for (let x = poolRadius + 65; x <= WORLD_W - poolRadius - 65; x += 35) {
+        if (!poolIsClear(pool, x, y, poolIndex)) continue;
+        const displacement = (x - originalX) * (x - originalX) +
+          (y - originalY) * (y - originalY);
+        if (displacement < bestDistance) {
+          bestDistance = displacement;
+          best = {x, y};
+        }
       }
     }
-    if(best){pool.x=best.x;pool.y=best.y;}
+    if (best) {
+      pool.x = best.x;
+      pool.y = best.y;
+    }
+  }
+
+  function structureIsClear(structure, x, y, placedStructures) {
+    const halfDiagonal = Math.hypot(structure.w * 0.5 + 12, structure.h * 0.5 + 12);
+    if (x < halfDiagonal + 30 || y < halfDiagonal + 30 ||
+        x > WORLD_W - halfDiagonal - 30 || y > WORLD_H - halfDiagonal - 30) return false;
+    if (distanceToRoad(x, y) < 56 + halfDiagonal + 20) return false;
+    if (nearAny(x, y, protectedPoints, halfDiagonal + 36)) return false;
+    if (sandboxStationPoints.some(point => distance(x, y, point.x, point.y) <
+        halfDiagonal + 48)) return false;
+    if (mapData.pools.some(pool => pointInEllipse(x, y, pool, halfDiagonal + 24))) return false;
+    for (const other of placedStructures) {
+      if (Math.abs(x - other.x) < (structure.w + other.w) * 0.5 + 28 &&
+          Math.abs(y - other.y) < (structure.h + other.h) * 0.5 + 28) return false;
+    }
+    return true;
+  }
+
+  // Authored buildings are checked too; relocate only those whose footprint
+  // reaches a road, pool, objective, or another building.
+  const placedStructures = [];
+  for (const structure of world.structures) {
+    const originalX = structure.x, originalY = structure.y;
+    if (!structureIsClear(structure, originalX, originalY, placedStructures)) {
+      let best = null, bestDistance = Infinity;
+      for (let y = 70; y < WORLD_H - 70; y += 35) {
+        for (let x = 70; x < WORLD_W - 70; x += 35) {
+          if (!structureIsClear(structure, x, y, placedStructures)) continue;
+          const displacement = (x - originalX) * (x - originalX) +
+            (y - originalY) * (y - originalY);
+          if (displacement < bestDistance) {
+            bestDistance = displacement;
+            best = {x, y};
+          }
+        }
+      }
+      if (best) {
+        structure.x = best.x;
+        structure.y = best.y;
+      }
+    }
+    placedStructures.push(structure);
+  }
+  world.structures = placedStructures;
+
+  // Wildlife is scenery as well: keep it off the road and out of water/buildings.
+  const animalAnchors = [
+    playerStart, exitPoint, ...crystals, ...beacons,
+    ...enemies.map(enemy => ({x:enemy.x,y:enemy.y})),
+    ...pendingEnemies.map(enemy => ({x:enemy.x,y:enemy.y})),
+    ...(pitchfork ? [{x:pitchfork.x,y:pitchfork.y}] : [])
+  ];
+  const placedAnimals = [];
+  function animalIsClear(x, y) {
+    if (x < 45 || y < 45 || x > WORLD_W - 45 || y > WORLD_H - 45) return false;
+    if (distanceToRoad(x, y) < 105 || inLiquid(x, y, 28)) return false;
+    if (nearAny(x, y, animalAnchors, 58)) return false;
+    if (world.structures.some(st => Math.abs(x - st.x) < st.w * 0.5 + 32 &&
+        Math.abs(y - st.y) < st.h * 0.5 + 32)) return false;
+    if (placedAnimals.some(animal => distance(x, y, animal.x, animal.y) < 62)) return false;
+    return true;
+  }
+  for (const animal of animals) {
+    const originalX = animal.x, originalY = animal.y;
+    if (!animalIsClear(originalX, originalY)) {
+      let best = null, bestDistance = Infinity;
+      for (let y = 60; y < WORLD_H - 60; y += 30) {
+        for (let x = 60; x < WORLD_W - 60; x += 30) {
+          if (!animalIsClear(x, y)) continue;
+          const displacement = (x - originalX) * (x - originalX) +
+            (y - originalY) * (y - originalY);
+          if (displacement < bestDistance) {
+            bestDistance = displacement;
+            best = {x, y};
+          }
+        }
+      }
+      if (best) {
+        animal.x = best.x;
+        animal.y = best.y;
+      }
+    }
+    placedAnimals.push(animal);
   }
 
   function validPlacement(x, y, radius = 25) {
@@ -1364,9 +1484,9 @@ function generateWorld(mapKey) {
   for (let i = 0; i < 950; i++) {
     const x = rng() * WORLD_W;
     const y = rng() * WORLD_H;
-    if (inLiquid(x, y, 5)) continue;
-    // Clear small decorative ground details from the road as well.
-    if (distanceToRoad(x,y)<62) continue;
+    if (inLiquid(x, y, 12)) continue;
+    // Keep ground details visibly clear of road shoulders and pool edges.
+    if (distanceToRoad(x,y)<70) continue;
     if (mapKey === "emberfall" &&
         distance(x, y, playerStart.x, playerStart.y) < 190) continue;
 
