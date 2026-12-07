@@ -2169,19 +2169,25 @@ function movePlayer(dx, dy, dt, speed) {
         continue;
       }
 
-      // Lava and acid block the player, but their curved edges should still
-      // allow smooth tangential movement. Correct the tiny overlap along the
-      // ellipse's outward normal; the attempted sideways movement is preserved.
+      // Acid and lava are solid, but their elliptical edges are slideable.
+      // Push the player back to the boundary, then remove only the part of
+      // the remaining movement that points into the pool. The tangent remains.
       if (mapData.liquid !== "water") {
         const liquidPadding = player.radius * 0.6;
         const poolContact = liquidContact(targetX, targetY, liquidPadding, remainingX, remainingY);
         if (poolContact) {
+          const normalX = poolContact.normalX;
+          const normalY = poolContact.normalY;
           const clearDistance = poolContact.penetration + 0.04;
-          player.x = targetX + poolContact.normalX * clearDistance;
-          player.y = targetY + poolContact.normalY * clearDistance;
-          remainingX = 0;
-          remainingY = 0;
-          break;
+          player.x = targetX + normalX * clearDistance;
+          player.y = targetY + normalY * clearDistance;
+
+          const intoPool = remainingX * normalX + remainingY * normalY;
+          if (intoPool < 0) {
+            remainingX -= normalX * intoPool;
+            remainingY -= normalY * intoPool;
+          }
+          continue;
         }
       }
 
