@@ -1340,50 +1340,95 @@ function inLiquid(x, y, padding = 0) {
   return mapData.pools.some(pool => pointInEllipse(x, y, pool, padding));
 }
 
-function liquidContact(x, y, padding, moveX = 0, moveY = 0) {
+function slideAlongLiquidPools(startX, startY, moveX, moveY, padding) {
+  const movementSquared = moveX * moveX + moveY * moveY;
+  if (movementSquared < 0.00000001) return null;
+
+  // Sweep the player's complete movement segment against each expanded
+  // ellipse. This finds the first point of contact without iterative nudging.
+  let firstHit = null;
   for (const pool of mapData.pools) {
-    const dx = x - pool.x;
-    const dy = y - pool.y;
-    const cos = Math.cos(pool.rot);
-    const sin = Math.sin(pool.rot);
-    const localX = dx * cos + dy * sin;
-    const localY = -dx * sin + dy * cos;
     const rx = pool.rx + padding;
     const ry = pool.ry + padding;
-    const nxLocal = localX / (rx * rx);
-    const nyLocal = localY / (ry * ry);
-    const normalizedDistance = Math.sqrt(
-      (localX * localX) / (rx * rx) +
-      (localY * localY) / (ry * ry)
-    );
-    if (normalizedDistance >= 1) continue;
+    if (rx <= 0 || ry <= 0) continue;
 
-    let normalLength = Math.hypot(nxLocal, nyLocal);
-    let normalX;
-    let normalY;
-    if (normalLength > 0.0001) {
-      nxLocal /= normalLength;
-      nyLocal /= normalLength;
-      normalX = nxLocal * cos - nyLocal * sin;
-      normalY = nxLocal * sin + nyLocal * cos;
-    } else {
-      const moveLength = Math.hypot(moveX, moveY) || 1;
-      normalX = -moveX / moveLength;
-      normalY = -moveY / moveLength;
-    }
+    const cos = Math.cos(pool.rot);
+    const sin = Math.sin(pool.rot);
+    const offsetX = startX - pool.x;
+    const offsetY = startY - pool.y;
 
-    const gradientLength = Math.hypot(
-      localX / (rx * rx),
-      localY / (ry * ry)
-    );
-    const penetration = gradientLength > 0.0001
-      ? (1 - normalizedDistance) / gradientLength
-      : Math.min(rx, ry);
-    return { normalX, normalY, penetration };
+    // Transform the start point and movement into the ellipse's local space,
+    // then scale the ellipse into a unit circle.
+    const u = (offsetX * cos + offsetY * sin) / rx;
+    const v = (-offsetX * sin + offsetY * cos) / ry;
+    const du = (moveX * cos + moveY * sin) / rx;
+    const dv = (-moveX * sin + moveY * cos) / ry;
+
+    const c = u * u + v * v - 1;
+    const a = du * du + dv * dv;
+    if (c < -0.0000001 || a < 0.000000000001) continue;
+
+    const b = 2 * (u * du + v * dv);
+    const discriminant = b * b - 4 * a * c;
+    if (discriminant < 0) continue;
+
+    const hitTime = (-b - Math.sqrt(discriminant)) / (2 * a);
+    if (hitTime < -0.0000001 || hitTime > 1 ||
+        (firstHit && hitTime >= firstHit.time)) continue;
+
+    const contactU = u + du * hitTime;
+    const contactV = v + dv * hitTime;
+
+    // The ellipse gradient gives the outward surface normal.
+    let normalX = (contactU / rx) * cos - (contactV / ry) * sin;
+    let normalY = (contactU / rx) * sin + (contactV / ry) * cos;
+    const normalLength = Math.hypot(normalX, normalY) || 1;
+    normalX /= normalLength;
+    normalY /= normalLength;
+
+    firstHit = { time: hitTime, normalX, normalY };
   }
-  return null;
-}
 
+  if (!firstHit) return null;
+
+  const contactX = startX + moveX * firstHit.time;
+  const contactY = startY + moveY * firstHit.time;
+
+  // Keep a tiny gap outside the pool to avoid floating-point re-entry.
+  const safeX = contactX + firstHit.normalX * 0.04;
+  const safeY = contactY + firstHit.normalY * 0.04;
+
+  // Keep the unspent movement, removing only the part aimed into the pool.
+  let slideX = moveX * (1 - firstHit.time);
+  let slideY = moveY * (1 - firstHit.time);
+  const intoPool = slideX * firstHit.normalX + slideY * firstHit.normalY;
+  if (intoPool < 0) {
+    slideX -= firstHit.normalX * intoPool;
+    slideY -= firstHit.normalY * intoPool;
+  }
+
+  // A straight tangent can clip a curved edge slightly. Limit that final
+  // segment with a fixed-count binary search; this can never loop indefinitely.
+  let safeFraction = 1;
+  if (inLiquid(safeX + slideX, safeY + slideY, padding)) {
+    let low = 0;
+    let high = 1;
+    for (let attempt = 0; attempt < 9; attempt++) {
+      const middle = (low + high) / 2;
+      if (inLiquid(safeX + slideX * middle, safeY + slideY * middle, padding)) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    safeFraction = low;
+  }
+
+  return {
+    x: safeX + slideX * safeFraction,
+    y: safeY + slideY * safeFraction
+  };
+}
 function nearAny(x, y, points, minimumDistance) {
   return points.some(point =>
     distance(x, y, point.x, point.y) < minimumDistance
@@ -2169,57 +2214,16 @@ function movePlayer(dx, dy, dt, speed) {
         continue;
       }
 
-      // Resolve acid/lava contact once per movement substep. Repeatedly
-      // projecting a tangent against the curved ellipse can revisit the same
-      // contact without progress and stall Safari's game loop.
+      // Resolve toxic pools and lava with a swept ellipse collision. The
+      // resolver handles the full movement segment once and returns a safe
+      // tangential position without re-entering the movement solver.
       if (mapData.liquid !== "water") {
-        const liquidPadding = player.radius * 0.6;
-        const liquidHit = liquidContact(
-          targetX, targetY, liquidPadding, remainingX, remainingY
+        const liquidMove = slideAlongLiquidPools(
+          player.x, player.y, remainingX, remainingY, player.radius * 0.6
         );
-        if (liquidHit) {
-          const intoSurface = remainingX * liquidHit.normalX +
-            remainingY * liquidHit.normalY;
-          let slideX = remainingX;
-          let slideY = remainingY;
-          if (intoSurface < 0) {
-            slideX -= liquidHit.normalX * intoSurface;
-            slideY -= liquidHit.normalY * intoSurface;
-          } else {
-            slideX = 0;
-            slideY = 0;
-          }
-
-          // Back up to the safe side by a bounded distance, then attempt the
-          // tangential move once. Axis fallbacks keep movement responsive at
-          // tighter parts of the ellipse without re-entering this solver.
-          const attemptedDistance = Math.hypot(remainingX, remainingY);
-          const safePush = Math.min(
-            Math.max(0, liquidHit.penetration) + 0.04,
-            attemptedDistance + 0.04
-          );
-          const safeX = player.x + liquidHit.normalX * safePush;
-          const safeY = player.y + liquidHit.normalY * safePush;
-          const slideTargetX = safeX + slideX;
-          const slideTargetY = safeY + slideY;
-
-          if (!inLiquid(slideTargetX, slideTargetY, liquidPadding)) {
-            player.x = slideTargetX;
-            player.y = slideTargetY;
-          } else {
-            const xTarget = safeX + slideX;
-            const yTarget = safeY + slideY;
-            if (!inLiquid(xTarget, safeY, liquidPadding)) {
-              player.x = xTarget;
-              player.y = safeY;
-            } else if (!inLiquid(safeX, yTarget, liquidPadding)) {
-              player.x = safeX;
-              player.y = yTarget;
-            } else {
-              player.x = safeX;
-              player.y = safeY;
-            }
-          }
+        if (liquidMove) {
+          player.x = liquidMove.x;
+          player.y = liquidMove.y;
           remainingX = 0;
           remainingY = 0;
           break;
