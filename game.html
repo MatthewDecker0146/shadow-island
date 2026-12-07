@@ -228,8 +228,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 .virtual-joystick.active .joystick-knob { background:linear-gradient(145deg,#e1efb7,#718f58); box-shadow:0 0 18px #c9e69b99,0 4px 13px #0008; }
 .mobile-action-cluster {
   position:absolute;
-  right:clamp(28px,6vw,72px);
-  bottom:clamp(32px,6vh,72px);
+  right:clamp(32px,7.5vw,100px);
+  bottom:clamp(36px,7vh,84px);
   width:316px; height:330px; pointer-events:none;
 }
 .mobile-action {
@@ -316,15 +316,15 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 @media (max-width: 650px) {
   .game-shell.mobile-layout .virtual-joystick {
     width:136px; height:136px;
-    left:clamp(28px,6vw,72px);
-    bottom:clamp(32px,6vh,72px);
+    left:clamp(32px,7.5vw,100px);
+    bottom:clamp(36px,7vh,84px);
   }
   .game-shell.mobile-layout .virtual-joystick::before { inset:22px; }
   .game-shell.mobile-layout .joystick-knob { width:60px; height:60px; }
   .game-shell.mobile-layout .mobile-action-cluster {
     width:316px; height:330px;
-    right:clamp(28px,6vw,72px);
-    bottom:clamp(32px,6vh,72px);
+    right:clamp(32px,7.5vw,100px);
+    bottom:clamp(36px,7vh,84px);
   }
   .game-shell.mobile-layout .game-quick-controls {
     width:auto; max-width:calc(100% - 24px); flex-direction:row; flex-wrap:nowrap; gap:8px;
