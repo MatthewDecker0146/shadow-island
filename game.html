@@ -228,8 +228,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 .virtual-joystick.active .joystick-knob { background:linear-gradient(145deg,#e1efb7,#718f58); box-shadow:0 0 18px #c9e69b99,0 4px 13px #0008; }
 .mobile-action-cluster {
   position:absolute;
-  right:clamp(38px,8vw,110px);
-  bottom:clamp(42px,8vh,90px);
+  right:clamp(28px,6vw,72px);
+  bottom:clamp(32px,6vh,72px);
   width:316px; height:330px; pointer-events:none;
 }
 .mobile-action {
@@ -256,8 +256,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   white-space:nowrap;
 }
 .game-shell.mobile-layout .hud-map {
-  position:absolute; top:0; right:205px; max-width:calc(100% - 220px);
-  padding:9px 13px; font-size:14px; text-align:right; white-space:nowrap;
+  display:none;
 }
 .settings-grid { display:grid; grid-template-columns:1fr auto; gap:10px 16px; align-items:center; max-width:520px; margin:20px auto; text-align:left; }
 .settings-row { padding:12px 14px; border:1px solid #52664f; border-radius:10px; background:#101a14aa; }
@@ -304,15 +303,15 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 @media (max-width: 650px) {
   .game-shell.mobile-layout .virtual-joystick {
     width:136px; height:136px;
-    left:clamp(38px,8vw,110px);
-    bottom:clamp(42px,8vh,90px);
+    left:clamp(28px,6vw,72px);
+    bottom:clamp(32px,6vh,72px);
   }
   .game-shell.mobile-layout .virtual-joystick::before { inset:22px; }
   .game-shell.mobile-layout .joystick-knob { width:60px; height:60px; }
   .game-shell.mobile-layout .mobile-action-cluster {
     width:316px; height:330px;
-    right:clamp(38px,8vw,110px);
-    bottom:clamp(42px,8vh,90px);
+    right:clamp(28px,6vw,72px);
+    bottom:clamp(32px,6vh,72px);
   }
   .game-shell.mobile-layout .game-quick-controls {
     width:auto; max-width:calc(100% - 24px); flex-direction:row; flex-wrap:nowrap; gap:8px;
@@ -322,9 +321,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   }
   .game-shell.mobile-layout .hud-group { max-width:calc(100% - 190px); gap:7px; }
   .game-shell.mobile-layout .hud-pill { padding:9px 13px; font-size:14px; }
-  .game-shell.mobile-layout .hud-map {
-    top:-12px; right:-13px; max-width:none; padding:9px 13px; font-size:14px;
-  }
+  .game-shell.mobile-layout .hud-map { display:none; }
 }
 body.pseudo-fullscreen-active { overflow: hidden; }
 .game-version {
@@ -5755,6 +5752,17 @@ function drawMinimap() {
   };
 
   roundedRect(x, y, width, height, 8, "#0d1712df", "#9cae8b88");
+  if (mobileLayout) {
+    const mapName = (document.getElementById("mapHud")?.textContent || "SHADOW ISLAND").trim();
+    roundedRect(x, y + height + 4, width, 25, 6, "#0d1712ed", "#9cae8b88");
+    ctx.save();
+    ctx.fillStyle = "#d8d6ad";
+    ctx.font = "850 12px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(mapName, x + width / 2, y + height + 16.5, width - 14);
+    ctx.restore();
+  }
   if (selectedMap === "training" && tutorialMapFlashTimer > 0) {
     const pulse = 0.5 + 0.5 * Math.sin(elapsed * 13);
     ctx.save();
