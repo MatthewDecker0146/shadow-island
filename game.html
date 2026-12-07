@@ -5557,7 +5557,7 @@ function drawCanvasLabels() {
 
   if (allCollected && nearbyBeacon) {
     const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
-    const promptY = controlMode === "mobile" ? 224 / mobileScale : 224;
+    const promptY = controlMode === "mobile" ? Math.min(224 / mobileScale, H - 60) : 224;
     roundedRect(14, promptY, 230, 30, 6, "#101b14df", "#d9ca8a88");
     ctx.fillStyle = "#f2e4ad";
     ctx.font = "800 11px system-ui";
@@ -5732,6 +5732,7 @@ function drawMinimap() {
   const x = mobileLayout ? W - width - edge : W - width;
   const y = mobileLayout ? 54 / displayScale : H - height;
   const mapHeight = mobileLayout ? 80 / displayScale : 88;
+  const markerScale = mobileLayout ? 1 / displayScale : 1;
   const colors = {
     player: "#ffffff",
     crystal: "#00e5ff",
@@ -5776,23 +5777,23 @@ function drawMinimap() {
 
   for (const crystal of crystals) {
     if (!crystal.taken) drawMapMarker(x + 7 + crystal.x * scaleX,
-      y + 7 + crystal.y * scaleY, "crystal", colors.crystal, 2.5);
+      y + 7 + crystal.y * scaleY, "crystal", colors.crystal, 2.5 * markerScale);
   }
   for (const beacon of beacons) {
     drawMapMarker(x + 7 + beacon.x * scaleX, y + 7 + beacon.y * scaleY,
-      "beacon", beacon.active ? "#59645d" : colors.beacon, beacon.active ? 3.4 : 3);
+      "beacon", beacon.active ? "#59645d" : colors.beacon, (beacon.active ? 3.4 : 3) * markerScale);
   }
   for (const enemy of enemies) {
     const role = ["hunter", "flanker", "stalker", "warden", "watcher"].includes(enemy.role)
       ? enemy.role : "hunter";
     drawMapMarker(x + 7 + enemy.x * scaleX, y + 7 + enemy.y * scaleY,
-      role, colors[role], role === "warden" ? 4 : role === "watcher" ? 4.2 : 3);
+      role, colors[role], (role === "warden" ? 4 : role === "watcher" ? 4.2 : 3) * markerScale);
   }
   drawMapMarker(x + 7 + exitPoint.x * scaleX, y + 7 + exitPoint.y * scaleY,
-    "portal", colors.portal, 3.2);
+    "portal", colors.portal, 3.2 * markerScale);
   const playerAngle = facingArrowAngle(player.facing || "down");
   drawMapMarker(x + 7 + player.x * scaleX, y + 7 + player.y * scaleY,
-    "player", colors.player, 3.5, playerAngle);
+    "player", colors.player, 3.5 * markerScale, playerAngle);
   ctx.restore();
 
 }
