@@ -2877,6 +2877,7 @@ function showSettingsMenu() {
     clearKeys();
     pauseGameMusic();
   }
+  updateGameControlLabels();
   updateMobileControlsVisibility();
   overlay.style.display = "flex";
   const on = value => value ? "true" : "false";
@@ -2919,6 +2920,7 @@ function closeSettingsMenu() {
   settingsReturnState = null;
   if (destination === "playing") {
     gameState = "playing";
+    updateGameControlLabels();
     overlay.style.display = "none";
     clearKeys();
     lastFrame = performance.now();
