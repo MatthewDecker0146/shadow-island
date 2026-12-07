@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Shadow Island</title>
 <style>
 :root {
@@ -103,6 +103,7 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .game-shell {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   border: 1px solid #50654d;
   border-radius: 15px;
@@ -178,10 +179,73 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 #gameCanvas {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
   aspect-ratio: 8 / 5;
   background: #1e3828;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
+.game-quick-controls {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+}
+.game-quick-controls .small-btn {
+  min-height: 44px;
+  padding: 9px 13px;
+  border-color: #829078;
+  background: #101a14ed;
+  color: #f0f0df;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  box-shadow: 0 3px 12px #0007;
+  touch-action: manipulation;
+}
+.game-quick-controls .small-btn:active { transform: translateY(1px); background: #304734; }
+.game-shell:fullscreen,
+.game-shell.pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #111a14;
+}
+.game-shell.pseudo-fullscreen { overflow: auto; }
+body.pseudo-fullscreen-active { overflow: hidden; }
+.game-version {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 1px solid #283a2e;
+  border-radius: 9px;
+  color: #91a18e;
+  background: #0e1711;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: .35px;
+  text-align: center;
+}
+.game-version strong { color: #d6dec9; font-weight: 900; }
+.game-version .update-note { color: #b3c2ac; }
 .overlay {
   position: absolute;
   z-index: 5;
@@ -491,15 +555,24 @@ kbd {
   line-height: 1.6;
   text-align: center;
 }
+@media (max-width: 850px) {
+  .map-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .overlay-card { padding: 20px; }
+}
 @media (max-width: 650px) {
-  .page { width: min(100% - 16px, 1180px); padding-top: 12px; }
+  .page { width: min(100% - 16px, 1180px); padding-top: 12px; padding-bottom: 22px; }
   .header { margin-bottom: 11px; }
   .brand-mark { width: 37px; height: 37px; }
   .brand-name { font-size: 14px; }
   .header-tag { display: none; }
   .game-shell { border-radius: 10px; }
   .hud { inset: 6px; gap: 5px; }
-  .hud-pill { padding: 6px 8px; font-size: 11px; }
+  .hud-group { gap: 4px; max-width: calc(100% - 116px); }
+  .hud-pill { padding: 6px 7px; font-size: 10px; }
+  .hud-map { max-width: 110px; text-align: right; font-size: 9px; }
+  .game-quick-controls { left: 6px; bottom: 6px; gap: 5px; }
+  .game-quick-controls .small-btn { min-height: 40px; padding: 7px 8px; font-size: 9px; }
+  .game-version { gap: 5px 12px; font-size: 9px; padding: 9px; }
   .overlay { padding: 8px; }
   .overlay-card { padding: 14px 12px; }
   .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
@@ -511,6 +584,11 @@ kbd {
   .section-label { margin: 12px 0 7px; }
   .creator { margin: 11px 0; }
   .title-rule { margin: 10px auto; }
+}
+@media (max-width: 390px) {
+  .game-quick-controls .small-btn { min-height: 38px; padding: 6px 7px; font-size: 8px; }
+  .hud-pill { padding: 5px 6px; font-size: 9px; }
+  .hud-group { max-width: calc(100% - 96px); }
 }
 </style>
 </head>
@@ -544,6 +622,12 @@ kbd {
         <div class="hud-pill hud-map" id="mapHud">VERDANT RUINS</div>
       </div>
 
+      <div class="game-quick-controls" aria-label="Game controls">
+        <button class="small-btn" id="pauseBtn" type="button">Ⅱ PAUSE</button>
+        <button class="small-btn" id="restartBtn" type="button">↻ RESTART</button>
+        <button class="small-btn" id="fullscreenBtn" type="button">⛶ FULLSCREEN</button>
+      </div>
+
       <canvas id="gameCanvas" width="960" height="600"></canvas>
       <div id="matchNotice" class="match-notice" aria-live="polite" aria-atomic="true"></div>
 
@@ -558,11 +642,8 @@ kbd {
         <span id="statusText">Choose a world to begin your adventure.</span>
       </div>
       <div class="bottom-actions">
-        <button class="small-btn" id="pauseBtn">Ⅱ PAUSE</button>
-        <button class="small-btn" id="restartBtn">↻ RESTART</button>
-        <button class="small-btn" id="fullscreenBtn">⛶ FULLSCREEN</button>
-        <button class="small-btn" id="musicBtn">♫ MUSIC ON</button>
-        <button class="small-btn" id="sfxBtn">♪ SFX ON</button>
+        <button class="small-btn" id="musicBtn" type="button">♫ MUSIC ON</button>
+        <button class="small-btn" id="sfxBtn" type="button">♪ SFX ON</button>
       </div>
     </div>
 
@@ -577,6 +658,11 @@ kbd {
       &nbsp; · &nbsp; P: Pause
       <br>
       Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
+    </div>
+    <div class="game-version" aria-label="Game version and update information">
+      <span>VERSION <strong id="gameVersion">0.1.0</strong></span>
+      <span>LAST UPDATE <strong id="gameLastUpdated">December 6, 2026</strong></span>
+      <span class="update-note" id="gameUpdateNote">Pool-edge movement, touch-friendly layout, and on-screen controls.</span>
     </div>
   </main>
 </div>
@@ -603,6 +689,11 @@ const taserHud = document.getElementById("taserHud");
 const timeHud = document.getElementById("timeHud");
 const mapHud = document.getElementById("mapHud");
 const statusText = document.getElementById("statusText");
+
+const GAME_VERSION = "0.1.0";
+const GAME_LAST_UPDATED = "December 6, 2026";
+document.getElementById("gameVersion").textContent = GAME_VERSION;
+document.getElementById("gameLastUpdated").textContent = GAME_LAST_UPDATED;
 
 const W = canvas.width;
 const H = canvas.height;
@@ -1902,23 +1993,16 @@ function movePlayer(dx, dy, dt, speed) {
         continue;
       }
 
-      // Lava and acid use a bounded, step-based collision check.
-      // Short movement steps prevent tunneling without iterative ellipse projection.
+      // Lava and acid block the player, but their curved edges should still
+      // allow smooth tangential movement. Correct the tiny overlap along the
+      // ellipse's outward normal; the attempted sideways movement is preserved.
       if (mapData.liquid !== "water") {
         const liquidPadding = player.radius * 0.6;
-        if (inLiquid(targetX, targetY, liquidPadding)) {
-          const xTarget = player.x + remainingX;
-          const yTarget = player.y + remainingY;
-          const xClear = !inLiquid(xTarget, player.y, liquidPadding) &&
-            !isBlocked(xTarget, player.y, player.radius);
-          const yClear = !inLiquid(player.x, yTarget, liquidPadding) &&
-            !isBlocked(player.x, yTarget, player.radius);
-          // Use the clear axis with the greater intended movement.
-          if (xClear && (!yClear || Math.abs(remainingX) >= Math.abs(remainingY))) {
-            player.x = xTarget;
-          } else if (yClear) {
-            player.y = yTarget;
-          }
+        const poolContact = liquidContact(targetX, targetY, liquidPadding, remainingX, remainingY);
+        if (poolContact) {
+          const clearDistance = poolContact.penetration + 0.04;
+          player.x = targetX + poolContact.normalX * clearDistance;
+          player.y = targetY + poolContact.normalY * clearDistance;
           remainingX = 0;
           remainingY = 0;
           break;
@@ -2687,6 +2771,7 @@ function startGame() {
   }
   generateWorld(selectedMap);
   gameState = "playing";
+  updateGameControlLabels();
   overlay.style.display = "none";
   tutorialStep = selectedMap === "training" ? 0 : -1;
   tutorialMoveOrigin = selectedMap === "training" ? { x: player.x, y: player.y } : null;
@@ -2872,6 +2957,7 @@ function pauseGame() {
   const completingPauseLesson = selectedMap === "training" && tutorialStep === 3;
   if (completingPauseLesson) setTutorialStep(4);
   gameState = "paused";
+  updateGameControlLabels();
   clearKeys();
   overlay.style.display = "flex";
 
@@ -2899,6 +2985,7 @@ function pauseGame() {
 function resumeGame() {
   if (gameState !== "paused") return;
   gameState = "playing";
+  updateGameControlLabels();
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
@@ -3225,19 +3312,33 @@ window.addEventListener("keyup", event => {
 
 window.addEventListener("blur", clearKeys);
 
-document.getElementById("pauseBtn").addEventListener("click", () => {
-  if (gameState === "playing") pauseGame();
-  else if (gameState === "paused") resumeGame();
-});
+function updateGameControlLabels() {
+  const pauseButton = document.getElementById("pauseBtn");
+  const fullscreenButton = document.getElementById("fullscreenBtn");
+  const shell = document.getElementById("gameShell");
+  if (pauseButton) pauseButton.textContent = gameState === "paused" ? "▶ RESUME" : "Ⅱ PAUSE";
+  if (fullscreenButton) {
+    const active = !!document.fullscreenElement || shell.classList.contains("pseudo-fullscreen");
+    fullscreenButton.textContent = active ? "⛶ EXIT FULLSCREEN" : "⛶ FULLSCREEN";
+  }
+}
 
-document.getElementById("restartBtn").addEventListener("click", () => {
-  if (gameState === "menu") showTitleScreen();
-  else startGame();
-});
+function leavePseudoFullscreen() {
+  const shell = document.getElementById("gameShell");
+  shell.classList.remove("pseudo-fullscreen");
+  document.body.classList.remove("pseudo-fullscreen-active");
+  updateGameControlLabels();
+}
 
 async function exitGameView() {
+  const shell = document.getElementById("gameShell");
+  if (shell.classList.contains("pseudo-fullscreen")) {
+    leavePseudoFullscreen();
+    statusText.textContent = "Exited game fullscreen view.";
+    return;
+  }
   if (!document.fullscreenElement) {
-    statusText.textContent = "The game is not fullscreen. Use Safari or macOS controls to leave browser Split View.";
+    statusText.textContent = "The game is not fullscreen. Use your browser controls to leave browser Split View.";
     return;
   }
   try {
@@ -3246,30 +3347,55 @@ async function exitGameView() {
   } catch (error) {
     statusText.textContent = "Use the browser fullscreen control to exit this view.";
   }
+  updateGameControlLabels();
 }
 
-document.addEventListener("fullscreenchange", () => {
-  document.getElementById("fullscreenBtn").textContent =
-    document.fullscreenElement ? "⛶ EXIT FULLSCREEN" : "⛶ FULLSCREEN";
+async function toggleGameFullscreen() {
+  const shell = document.getElementById("gameShell");
+  if (shell.classList.contains("pseudo-fullscreen")) {
+    leavePseudoFullscreen();
+    return;
+  }
+  if (document.fullscreenElement) {
+    await exitGameView();
+    return;
+  }
+  if (typeof shell.requestFullscreen === "function") {
+    try {
+      await shell.requestFullscreen();
+      updateGameControlLabels();
+      return;
+    } catch (error) {
+      // Continue to the in-page fullscreen fallback for browsers that reject the API.
+    }
+  }
+  shell.classList.add("pseudo-fullscreen");
+  document.body.classList.add("pseudo-fullscreen-active");
+  updateGameControlLabels();
+  statusText.textContent = "Expanded game view. Use EXIT FULLSCREEN to return to the page.";
+}
+
+document.getElementById("pauseBtn").addEventListener("click", () => {
+  if (gameState === "playing") pauseGame();
+  else if (gameState === "paused") resumeGame();
+  updateGameControlLabels();
 });
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  if (gameState === "menu") showTitleScreen();
+  else startGame();
+  updateGameControlLabels();
+});
+
+document.addEventListener("fullscreenchange", updateGameControlLabels);
 
 document.getElementById("musicBtn").addEventListener("click", toggleGameMusic);
 document.getElementById("sfxBtn").addEventListener("click", toggleSfx);
 updateMusicButton();
 updateSfxButton();
+updateGameControlLabels();
 
-document.getElementById("fullscreenBtn").addEventListener("click", async () => {
-  const shell = document.getElementById("gameShell");
-  try {
-    if (!document.fullscreenElement) {
-      await shell.requestFullscreen();
-    } else {
-      await document.exitFullscreen();
-    }
-  } catch (error) {
-    statusText.textContent = "Fullscreen is not available in this browser.";
-  }
-});
+document.getElementById("fullscreenBtn").addEventListener("click", toggleGameFullscreen);
 
 /* ------------------------- Game update ------------------------- */
 
