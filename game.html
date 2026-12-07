@@ -1141,7 +1141,7 @@ function saveGamePreferences() {
     localStorage.setItem("shadowIslandSettings", JSON.stringify({ vfxEnabled, musicEnabled, sfxEnabled, controlMode }));
   } catch (error) { /* Preferences still apply for this session. */ }
 }
-loadGamePreferences();
+/* Preferences are loaded after the audio setting variables are initialized. */
 
 function updateMobileControlsVisibility() {
   const controls = document.getElementById("mobileControls");
@@ -2238,6 +2238,7 @@ let musicMode = null;
 let musicEnabled = true;
 let musicIntensity = 0.12;
 let sfxEnabled = true;
+loadGamePreferences();
 let musicNoiseBuffer = null;
 let sfxEchoInput = null;
 let sfxEchoDelay = null;
