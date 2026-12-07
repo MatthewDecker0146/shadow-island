@@ -725,7 +725,7 @@ const MAPS = {
     flankerOffset: 135,
     taserStun: 2.45,
     wardenStun: 1.65,
-    scoreMultiplier: 1.03,
+    scoreMultiplier: 1.02,
     base: "#302044",
     baseDark: "#211630",
     detail: "#9873b6",
@@ -773,7 +773,7 @@ const MAPS = {
     flankerOffset: 185,
     taserStun: 1.7,
     wardenStun: 1.1,
-    scoreMultiplier: 1.06,
+    scoreMultiplier: 1.04,
     base: "#34302c",
     baseDark: "#22201f",
     detail: "#9a7660",
@@ -1534,9 +1534,9 @@ function drawSandboxSign(){
   ctx.fillStyle="#f3e4c5";
   ctx.font="700 12px system-ui";
   ctx.fillText("Build your own survival match.",0,-40);
-  ctx.fillText("Choose a world and add enemies.",0,-19);
-  ctx.fillText("Press E to set up, then confirm to play.",0,2);
-  ctx.fillText("Defeat them all to earn a high score.",0,23);
+  ctx.fillText("Choose a world; it changes your score.",0,-19);
+  ctx.fillText("Verdant +0% · Veyra +2% · Emberfall +4%.",0,2);
+  ctx.fillText("Add enemies, then confirm to play.",0,23);
   ctx.restore();
 }
 function drawSandboxPads(){
