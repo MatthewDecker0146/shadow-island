@@ -313,6 +313,15 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 .game-shell.mobile-layout.pseudo-fullscreen .mobile-controls {
   inset:var(--canvas-offset-y) var(--canvas-offset-x);
 }
+/* Keep the movement joystick aligned with the inset action-control layout on tablets too. */
+.game-shell.mobile-layout .virtual-joystick {
+  width:136px; height:136px;
+  left:clamp(32px,7.5vw,100px);
+  bottom:clamp(36px,7vh,84px);
+}
+.game-shell.mobile-layout .virtual-joystick::before { inset:22px; }
+.game-shell.mobile-layout .joystick-knob { width:60px; height:60px; }
+
 @media (max-width: 650px) {
   .game-shell.mobile-layout .virtual-joystick {
     width:136px; height:136px;
