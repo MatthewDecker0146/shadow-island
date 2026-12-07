@@ -1461,15 +1461,9 @@ function confirmSandboxEnemies(){
     }
   }
   for(const role of Object.keys(sandboxCounts))sandboxCounts[role]=0;
-  if(spawned>0){sandboxMatchActive=true;positionSandboxClearPad(true);surgeClock=0;surgeRemaining=0;sandboxMatchStats={world:sandboxWorld,scoreMultiplier:MAPS[sandboxWorld].scoreMultiplier||1,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic({fadeIn:true});statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
+  if(spawned>0){sandboxMatchActive=true;surgeClock=0;surgeRemaining=0;sandboxMatchStats={world:sandboxWorld,scoreMultiplier:MAPS[sandboxWorld].scoreMultiplier||1,startingHealth:player.health,startedAt:elapsed,enemies:matchCounts,saved:false};lastSandboxMatchScore=0;lastSandboxMatchNewHighScore=false;playSfx("sandboxStart");startGameMusic({fadeIn:true});statusText.textContent=spawned+" enemies spawned. Match started — defeat them all to reactivate the portal."+(failed?" "+failed+" could not find clear space.":"");}
   else statusText.textContent="No enemies could be spawned. Adjust the setup and try again.";
   updateHud();
-}
-function positionSandboxClearPad(inMatch){
-  const clearPad=sandboxPads.find(pad=>pad.kind==="clear");
-  if(!clearPad)return;
-  clearPad.x=inMatch?1320:1530;
-  clearPad.y=inMatch?565:850;
 }
 function processSandboxInteraction(){
   if(!interactPressed)return;interactPressed=false;
@@ -1481,7 +1475,6 @@ function processSandboxInteraction(){
     const canceledMatch=sandboxMatchActive;
     if(canceledMatch){
       sandboxMatchActive=false;
-      positionSandboxClearPad(false);
       sandboxMatchStats=null;
       sandboxHasCompletedMatch=false;
     }
@@ -2806,7 +2799,7 @@ function finishGame(won) {
   let sandboxScore=null;
   if(selectedMap==="sandbox"&&sandboxMatchActive){
     sandboxScore=saveSandboxMatchScore(won?"won":"lost");
-    sandboxMatchActive=false;positionSandboxClearPad(false);sandboxHasCompletedMatch=true;
+    sandboxMatchActive=false;sandboxHasCompletedMatch=true;
   }
   let newBestTime=false;
   if(won&&selectedMap!=="sandbox") newBestTime=saveBestTime(selectedMap,elapsed);
@@ -3534,7 +3527,6 @@ function update(dt) {
   if (selectedMap==="sandbox" && sandboxMatchActive && enemies.length===0 && pendingEnemies.length===0) {
     const matchScore=saveSandboxMatchScore("won");
     sandboxMatchActive = false;
-    positionSandboxClearPad(false);
     sandboxHasCompletedMatch = true;
     startGameMusic();
     playSfx("victory");
