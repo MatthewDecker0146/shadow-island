@@ -3331,13 +3331,17 @@ document.addEventListener("keydown", event => {
   }
 }, true);
 
+function getActiveFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
 function updateGameControlLabels() {
   const pauseButton = document.getElementById("pauseBtn");
   const fullscreenButton = document.getElementById("fullscreenBtn");
   const shell = document.getElementById("gameShell");
   if (pauseButton) pauseButton.textContent = gameState === "paused" ? "▶ RESUME" : "Ⅱ PAUSE";
   if (fullscreenButton) {
-    const active = !!document.fullscreenElement || shell.classList.contains("pseudo-fullscreen");
+    const active = !!getActiveFullscreenElement() || shell.classList.contains("pseudo-fullscreen");
     fullscreenButton.textContent = active ? "⛶ EXIT FULLSCREEN" : "⛶ FULLSCREEN";
   }
 }
@@ -3356,12 +3360,14 @@ async function exitGameView() {
     statusText.textContent = "Exited game fullscreen view.";
     return;
   }
-  if (!document.fullscreenElement) {
+  if (!getActiveFullscreenElement()) {
     statusText.textContent = "The game is not fullscreen. Use your browser controls to leave browser Split View.";
     return;
   }
   try {
-    await document.exitFullscreen();
+    if (document.exitFullscreen) await document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    else throw new Error("Fullscreen exit is unavailable");
     statusText.textContent = "Exited game fullscreen view.";
   } catch (error) {
     statusText.textContent = "Use the browser fullscreen control to exit this view.";
@@ -3375,13 +3381,14 @@ async function toggleGameFullscreen() {
     leavePseudoFullscreen();
     return;
   }
-  if (document.fullscreenElement) {
+  if (getActiveFullscreenElement()) {
     await exitGameView();
     return;
   }
-  if (typeof shell.requestFullscreen === "function") {
+  const requestFullscreen = shell.requestFullscreen || shell.webkitRequestFullscreen;
+  if (typeof requestFullscreen === "function") {
     try {
-      await shell.requestFullscreen();
+      await requestFullscreen.call(shell);
       updateGameControlLabels();
       return;
     } catch (error) {
@@ -3407,6 +3414,7 @@ document.getElementById("restartBtn").addEventListener("click", () => {
 });
 
 document.addEventListener("fullscreenchange", updateGameControlLabels);
+document.addEventListener("webkitfullscreenchange", updateGameControlLabels);
 
 document.getElementById("musicBtn").addEventListener("click", toggleGameMusic);
 document.getElementById("sfxBtn").addEventListener("click", toggleSfx);
