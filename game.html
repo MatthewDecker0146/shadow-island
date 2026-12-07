@@ -210,6 +210,41 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   touch-action: manipulation;
 }
 .game-quick-controls .small-btn:active { transform: translateY(1px); background: #304734; }
+.mobile-controls { position:absolute; z-index:7; inset:0; display:none; pointer-events:none; touch-action:none; user-select:none; -webkit-user-select:none; }
+.mobile-controls.active { display:block; }
+.virtual-joystick {
+  position:absolute; left:max(18px,env(safe-area-inset-left));
+  bottom:max(76px,calc(58px + env(safe-area-inset-bottom)));
+  width:136px; height:136px; border:2px solid #d8e6c766; border-radius:50%;
+  background:#101a1499; box-shadow:0 4px 18px #0008,inset 0 0 22px #b5d49a18;
+  pointer-events:auto; touch-action:none;
+}
+.virtual-joystick::before { content:""; position:absolute; inset:22px; border:1px dashed #d8e6c744; border-radius:50%; }
+.joystick-knob {
+  position:absolute; left:50%; top:50%; width:58px; height:58px; border:2px solid #d8e6c7bb;
+  border-radius:50%; background:linear-gradient(145deg,#9eaf82dd,#354b39ee);
+  box-shadow:0 4px 13px #0008,inset 0 1px #ffffff55; transform:translate(-50%,-50%);
+}
+.virtual-joystick.active .joystick-knob { background:linear-gradient(145deg,#d0dba5,#627b50); box-shadow:0 0 18px #c9e69b88,0 4px 13px #0008; }
+.mobile-action-cluster {
+  position:absolute; right:max(18px,env(safe-area-inset-right));
+  bottom:max(76px,calc(58px + env(safe-area-inset-bottom)));
+  display:grid; grid-template-columns:repeat(2,62px); gap:10px; pointer-events:auto;
+}
+.mobile-action {
+  width:62px; min-height:56px; border:1px solid #b4c59a99; border-radius:13px;
+  color:#f0f0df; background:#101a14dc; box-shadow:0 4px 14px #0008,inset 0 1px #ffffff18;
+  font-size:10px; font-weight:950; letter-spacing:.5px; touch-action:none; user-select:none;
+}
+.mobile-action:active,.mobile-action.pressed { border-color:#e0e8b1; background:#526844ef; box-shadow:0 0 17px #c8e99b66,0 4px 14px #0008; transform:translateY(1px); }
+.settings-grid { display:grid; grid-template-columns:1fr auto; gap:10px 16px; align-items:center; max-width:520px; margin:20px auto; text-align:left; }
+.settings-row { padding:12px 14px; border:1px solid #52664f; border-radius:10px; background:#101a14aa; }
+.settings-row strong { display:block; color:#edf0df; font-size:12px; letter-spacing:.7px; }
+.settings-row span { display:block; margin-top:4px; color:#aebba6; font-size:10px; line-height:1.45; }
+.settings-toggle { min-width:92px; min-height:42px; border:1px solid #80916e; border-radius:9px; color:#f0f0df; background:#253a2a; font-size:10px; font-weight:950; letter-spacing:.7px; touch-action:manipulation; }
+.settings-toggle[aria-pressed="true"] { color:#152016; border-color:#d7dfa9; background:linear-gradient(180deg,#d5dda7,#94a56d); }
+.control-choice { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:8px 0 18px; }
+.control-choice button { min-width:130px; }
 .game-shell:fullscreen,
 .game-shell.pseudo-fullscreen {
   position: fixed;
@@ -639,12 +674,22 @@ kbd {
       <div class="game-quick-controls" aria-label="Game controls">
         <button class="small-btn" id="pauseBtn" type="button">Ⅱ PAUSE</button>
         <button class="small-btn" id="restartBtn" type="button">↻ RESTART</button>
-        <button class="small-btn" id="musicBtn" type="button">♫ MUSIC ON</button>
-        <button class="small-btn" id="sfxBtn" type="button">♪ SFX ON</button>
+        <button class="small-btn" id="settingsBtn" type="button">⚙ SETTINGS</button>
         <button class="small-btn" id="fullscreenBtn" type="button">⛶ FULLSCREEN</button>
       </div>
 
       <canvas id="gameCanvas" width="960" height="600"></canvas>
+      <div class="mobile-controls" id="mobileControls" aria-label="Touch controls">
+        <div class="virtual-joystick" id="virtualJoystick" aria-label="Move">
+          <div class="joystick-knob" id="joystickKnob"></div>
+        </div>
+        <div class="mobile-action-cluster">
+          <button class="mobile-action" id="mobileSprint" type="button">SPRINT</button>
+          <button class="mobile-action" id="mobileInteract" type="button">USE</button>
+          <button class="mobile-action" id="mobileTaser" type="button">TASER</button>
+          <button class="mobile-action" id="mobilePitchfork" type="button">SWING</button>
+        </div>
+      </div>
       <div id="matchNotice" class="match-notice" aria-live="polite" aria-atomic="true"></div>
 
       <div class="overlay" id="overlay">
@@ -668,6 +713,7 @@ kbd {
       &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
       &nbsp; · &nbsp; F: Exit Fullscreen (or use the on-screen button)
       &nbsp; · &nbsp; P: Pause
+      &nbsp; · &nbsp; Settings: choose Keyboard or Mobile
       <br>
       Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
     </div>
@@ -1074,6 +1120,51 @@ const keys = {
   left: false,
   right: false
 };
+let mobileMoveX = 0;
+let mobileMoveY = 0;
+let joystickPointerId = null;
+let vfxEnabled = true;
+let controlMode = "keyboard";
+let settingsReturnState = null;
+
+function loadGamePreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("shadowIslandSettings") || "{}");
+    if (typeof saved.vfxEnabled === "boolean") vfxEnabled = saved.vfxEnabled;
+    if (typeof saved.musicEnabled === "boolean") musicEnabled = saved.musicEnabled;
+    if (typeof saved.sfxEnabled === "boolean") sfxEnabled = saved.sfxEnabled;
+    if (saved.controlMode === "keyboard" || saved.controlMode === "mobile") controlMode = saved.controlMode;
+  } catch (error) { /* Keep defaults if browser storage is unavailable. */ }
+}
+function saveGamePreferences() {
+  try {
+    localStorage.setItem("shadowIslandSettings", JSON.stringify({ vfxEnabled, musicEnabled, sfxEnabled, controlMode }));
+  } catch (error) { /* Preferences still apply for this session. */ }
+}
+loadGamePreferences();
+
+function updateMobileControlsVisibility() {
+  const controls = document.getElementById("mobileControls");
+  if (!controls) return;
+  const visible = controlMode === "mobile" && gameState === "playing";
+  controls.classList.toggle("active", visible);
+  if (!visible) {
+    mobileMoveX = mobileMoveY = 0;
+    sprintHeld = false;
+    interactHeld = false;
+    controls.querySelectorAll(".mobile-action.pressed").forEach(button => button.classList.remove("pressed"));
+    const stick = document.getElementById("virtualJoystick");
+    const knob = document.getElementById("joystickKnob");
+    if (stick) stick.classList.remove("active");
+    if (knob) knob.style.transform = "translate(-50%, -50%)";
+    joystickPointerId = null;
+  }
+}
+function setControlMode(mode) {
+  controlMode = mode === "mobile" ? "mobile" : "keyboard";
+  saveGamePreferences();
+  updateMobileControlsVisibility();
+}
 
 function facingFromVector(dx, dy, fallback = "down") {
   if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return fallback;
@@ -1153,6 +1244,7 @@ function polygon(points, fill, stroke = null) {
 
 function clearKeys() {
   keys.up = keys.down = keys.left = keys.right = false;
+  mobileMoveX = mobileMoveY = 0;
   interactHeld = false;
   interactPressed = false;
   sprintHeld = false;
@@ -2755,6 +2847,7 @@ function updateMusicButton() {
 
 function toggleGameMusic() {
   musicEnabled = !musicEnabled;
+  saveGamePreferences();
   updateMusicButton();
   if (!musicEnabled) stopGameMusic();
   else if (gameState === "playing") startGameMusic();
@@ -2767,8 +2860,79 @@ function updateSfxButton() {
 
 function toggleSfx() {
   sfxEnabled = !sfxEnabled;
+  saveGamePreferences();
   updateSfxButton();
   if (sfxEnabled && audioContext && audioContext.state === "running") playSfx("crystal");
+}
+
+function toggleVfx() {
+  vfxEnabled = !vfxEnabled;
+  saveGamePreferences();
+}
+function showSettingsMenu() {
+  settingsReturnState = gameState;
+  if (gameState === "playing") {
+    gameState = "paused";
+    clearKeys();
+    pauseGameMusic();
+  }
+  updateMobileControlsVisibility();
+  overlay.style.display = "flex";
+  const on = value => value ? "true" : "false";
+  overlayContent.innerHTML = `
+    <div class="eyebrow">GAME OPTIONS</div>
+    <div class="game-title" style="font-size:clamp(32px,6vw,48px)">SETTINGS</div>
+    <div class="title-rule"></div>
+    <p class="menu-description">Adjust the presentation and choose how you want to play. Your choices are saved on this device.</p>
+    <div class="settings-grid">
+      <div class="settings-row"><strong>VISUAL EFFECTS</strong><span>Optional flashes, water ripples, and action effects</span></div>
+      <button class="settings-toggle" id="vfxSetting" type="button" aria-pressed="${on(vfxEnabled)}">${vfxEnabled ? "ON" : "OFF"}</button>
+      <div class="settings-row"><strong>MUSIC</strong><span>World soundtracks and background music</span></div>
+      <button class="settings-toggle" id="musicSetting" type="button" aria-pressed="${on(musicEnabled)}">${musicEnabled ? "ON" : "OFF"}</button>
+      <div class="settings-row"><strong>SOUND EFFECTS</strong><span>Gameplay sounds and audio feedback</span></div>
+      <button class="settings-toggle" id="sfxSetting" type="button" aria-pressed="${on(sfxEnabled)}">${sfxEnabled ? "ON" : "OFF"}</button>
+    </div>
+    <div class="section-label">CONTROL SCHEME</div>
+    <div class="control-choice">
+      <button class="secondary-btn" id="keyboardMode" aria-pressed="${on(controlMode === "keyboard")}">⌨ KEYBOARD</button>
+      <button class="secondary-btn" id="mobileMode" aria-pressed="${on(controlMode === "mobile")}">☝ MOBILE</button>
+    </div>
+    <p class="menu-description">${controlMode === "mobile" ? "Left thumbstick moves. Buttons on the right let you sprint, interact, and use equipment." : "Move with WASD or the arrow keys. Keyboard controls remain available in either mode."}</p>
+    <div class="overlay-buttons"><button class="primary-btn" id="settingsDone">DONE</button></div>
+  `;
+  overlayContent.querySelector("#vfxSetting").addEventListener("click", () => { toggleVfx(); showSettingsMenuContent(); });
+  overlayContent.querySelector("#musicSetting").addEventListener("click", () => { toggleGameMusic(); showSettingsMenuContent(); });
+  overlayContent.querySelector("#sfxSetting").addEventListener("click", () => { toggleSfx(); showSettingsMenuContent(); });
+  overlayContent.querySelector("#keyboardMode").addEventListener("click", () => { setControlMode("keyboard"); showSettingsMenuContent(); });
+  overlayContent.querySelector("#mobileMode").addEventListener("click", () => { setControlMode("mobile"); showSettingsMenuContent(); });
+  overlayContent.querySelector("#settingsDone").addEventListener("click", closeSettingsMenu);
+  statusText.textContent = "Settings.";
+}
+function showSettingsMenuContent() {
+  const returnState = settingsReturnState;
+  showSettingsMenu();
+  settingsReturnState = returnState;
+}
+function closeSettingsMenu() {
+  const destination = settingsReturnState || "menu";
+  settingsReturnState = null;
+  if (destination === "playing") {
+    gameState = "playing";
+    overlay.style.display = "none";
+    clearKeys();
+    lastFrame = performance.now();
+    resumeGameMusic();
+    updateMobileControlsVisibility();
+  } else if (destination === "paused") {
+    gameState = "playing";
+    pauseGame();
+  } else if (destination === "welcome") {
+    showWelcomeScreen();
+  } else if (destination === "pitchforkTutorial") {
+    showPitchforkTutorial();
+  } else {
+    showTitleScreen();
+  }
 }
 
 /* ------------------------- Game flow ------------------------- */
@@ -2784,6 +2948,7 @@ function startGame() {
   generateWorld(selectedMap);
   gameState = "playing";
   updateGameControlLabels();
+  updateMobileControlsVisibility();
   overlay.style.display = "none";
   tutorialStep = selectedMap === "training" ? 0 : -1;
   tutorialMoveOrigin = selectedMap === "training" ? { x: player.x, y: player.y } : null;
@@ -2824,6 +2989,7 @@ function updateTaserHud() {
 
 function showWelcomeScreen() {
   gameState = "welcome";
+  updateMobileControlsVisibility();
   overlay.style.display = "flex";
   overlayContent.innerHTML = `
     <div class="eyebrow">WELCOME</div>
@@ -2845,6 +3011,7 @@ function showWelcomeScreen() {
 function showTitleScreen(menuPage = "adventure") {
   stopGameMusic();
   gameState = "menu";
+  updateMobileControlsVisibility();
   generateWorld(selectedMap);
   overlay.style.display = "flex";
 
@@ -2970,6 +3137,7 @@ function pauseGame() {
   if (completingPauseLesson) setTutorialStep(4);
   gameState = "paused";
   updateGameControlLabels();
+  updateMobileControlsVisibility();
   clearKeys();
   overlay.style.display = "flex";
 
@@ -2998,6 +3166,7 @@ function resumeGame() {
   if (gameState !== "paused") return;
   gameState = "playing";
   updateGameControlLabels();
+  updateMobileControlsVisibility();
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
@@ -3025,6 +3194,7 @@ function finishGame(won) {
   playSfx(won ? "victory" : "defeat");
   stopGameMusic();
   gameState = won ? "won" : "lost";
+  updateMobileControlsVisibility();
   clearKeys();
   overlay.style.display = "flex";
 
@@ -3074,6 +3244,7 @@ function finishGame(won) {
 
 function showPitchforkTutorial() {
   gameState = "pitchforkTutorial";
+  updateMobileControlsVisibility();
   clearKeys();
   overlay.style.display = "flex";
   overlayContent.innerHTML = `
@@ -3091,6 +3262,7 @@ function showPitchforkTutorial() {
 function closePitchforkTutorial() {
   if (gameState !== "pitchforkTutorial") return;
   gameState = "playing";
+  updateMobileControlsVisibility();
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
@@ -3421,6 +3593,92 @@ updateSfxButton();
 updateGameControlLabels();
 
 document.getElementById("fullscreenBtn").addEventListener("click", toggleGameFullscreen);
+document.getElementById("settingsBtn").addEventListener("click", showSettingsMenu);
+
+const virtualJoystick = document.getElementById("virtualJoystick");
+const joystickKnob = document.getElementById("joystickKnob");
+function updateJoystickFromPointer(event) {
+  if (joystickPointerId !== event.pointerId) return;
+  const rect = virtualJoystick.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const max = rect.width * 0.34;
+  let x = event.clientX - cx, y = event.clientY - cy;
+  const d = Math.hypot(x, y);
+  if (d > max) { x = x / d * max; y = y / d * max; }
+  const magnitude = Math.min(1, Math.hypot(x, y) / max);
+  if (magnitude < 0.12) mobileMoveX = mobileMoveY = 0;
+  else {
+    const strength = (magnitude - 0.12) / 0.88;
+    const angleLength = Math.hypot(x, y) || 1;
+    mobileMoveX = x / angleLength * strength;
+    mobileMoveY = y / angleLength * strength;
+  }
+  joystickKnob.style.transform = `translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`;
+}
+function releaseJoystick(event) {
+  if (joystickPointerId !== event.pointerId) return;
+  joystickPointerId = null;
+  mobileMoveX = mobileMoveY = 0;
+  virtualJoystick.classList.remove("active");
+  joystickKnob.style.transform = "translate(-50%,-50%)";
+}
+virtualJoystick.addEventListener("pointerdown", event => {
+  if (controlMode !== "mobile" || gameState !== "playing" || joystickPointerId !== null) return;
+  joystickPointerId = event.pointerId;
+  virtualJoystick.setPointerCapture(event.pointerId);
+  virtualJoystick.classList.add("active");
+  updateJoystickFromPointer(event);
+});
+virtualJoystick.addEventListener("pointermove", updateJoystickFromPointer);
+virtualJoystick.addEventListener("pointerup", releaseJoystick);
+virtualJoystick.addEventListener("pointercancel", releaseJoystick);
+virtualJoystick.addEventListener("lostpointercapture", releaseJoystick);
+
+function bindMobileAction(id, onPress, onRelease = () => {}) {
+  const button = document.getElementById(id);
+  let activePointer = null;
+  button.addEventListener("pointerdown", event => {
+    if (controlMode !== "mobile" || gameState !== "playing" || activePointer !== null) return;
+    event.preventDefault();
+    activePointer = event.pointerId;
+    button.setPointerCapture(event.pointerId);
+    button.classList.add("pressed");
+    onPress();
+  });
+  const release = event => {
+    if (activePointer !== event.pointerId) return;
+    activePointer = null;
+    button.classList.remove("pressed");
+    onRelease();
+  };
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+}
+bindMobileAction("mobileSprint", activateSprint, () => { sprintHeld = false; });
+bindMobileAction("mobileInteract", () => { interactHeld = true; interactPressed = true; }, () => { interactHeld = false; });
+bindMobileAction("mobileTaser", activateTaser);
+bindMobileAction("mobilePitchfork", activatePitchfork);
+window.addEventListener("blur", () => {
+  mobileMoveX = mobileMoveY = 0;
+  joystickPointerId = null;
+  sprintHeld = false;
+  interactHeld = false;
+  virtualJoystick.classList.remove("active");
+  joystickKnob.style.transform = "translate(-50%,-50%)";
+  document.querySelectorAll(".mobile-action.pressed").forEach(button => button.classList.remove("pressed"));
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    mobileMoveX = mobileMoveY = 0;
+    joystickPointerId = null;
+    sprintHeld = false;
+    interactHeld = false;
+    virtualJoystick.classList.remove("active");
+    joystickKnob.style.transform = "translate(-50%,-50%)";
+  }
+});
+updateMobileControlsVisibility();
 
 /* ------------------------- Game update ------------------------- */
 
@@ -3462,12 +3720,10 @@ function update(dt) {
   player.invulnerable = Math.max(0, player.invulnerable - dt);
   damageFlash = Math.max(0, damageFlash - dt);
 
-  let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-  const length = Math.hypot(dx, dy) || 1;
-
-  dx /= length;
-  dy /= length;
+  let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + mobileMoveX;
+  let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + mobileMoveY;
+  const length = Math.hypot(dx, dy);
+  if (length > 1) { dx /= length; dy /= length; }
 
   // Hold Space to spend stamina while moving. Releasing it lets the wheel refill.
   const hasMovementInput = dx !== 0 || dy !== 0;
@@ -5513,9 +5769,11 @@ function render() {
 
   for (const animal of animals) drawAnimal(animal);
   for (const enemy of enemies) drawEnemy(enemy);
-  drawTaserEffect();
+  if (vfxEnabled) {
+    drawTaserEffect();
+    drawPitchforkEffect();
+  }
   drawWatcherLasers();
-  drawPitchforkEffect();
 
   if (selectedMap === "sandbox" && !sandboxMatchActive) {
     const overlapsBoard = player.x > 700-174*0.92-30 &&
@@ -5541,7 +5799,7 @@ function render() {
     drawPlayer();
   }
   drawPortalDirectionArrow();
-  drawWaterEffects();
+  if (vfxEnabled) drawWaterEffects();
   drawStaminaWheel();
 
   // World boundary.
@@ -5554,7 +5812,7 @@ function render() {
   drawCanvasLabels();
   drawTutorialGuide();
 
-  if (damageFlash > 0) {
+  if (vfxEnabled && damageFlash > 0) {
     ctx.fillStyle = `rgba(210, 46, 52, ${damageFlash * 0.22})`;
     ctx.fillRect(0, 0, W, H);
   }
