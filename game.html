@@ -611,14 +611,14 @@ let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
   training: { x: 140, y: 135 },
-  sandbox: { x: 1300, y: 1260 },
+  sandbox: { x: 950, y: 1190 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
 };
 const EXIT_POINTS = {
   training: { x: 1760, y: 1340 },
-  sandbox: { x: 1300, y: 1025 },
+  sandbox: { x: 950, y: 750 },
   verdant: { x: 2420, y: 165 },
   veyra: { x: 180, y: 1885 },
   emberfall: { x: 180, y: 165 }
@@ -823,7 +823,9 @@ const MAPS = {
       {x:1640,y:1190,rx:120,ry:74,rot:-0.35}
     ],
     structures:[
-      // Keep the central stone courtyard clear for Sandbox stations and selectors.
+      {x:300,y:300,w:100,h:72,type:"shrine"},
+      {x:1600,y:300,w:100,h:72,type:"shrine"},
+      {x:300,y:1250,w:100,h:72,type:"shrine"}
     ],
     crystals:[],enemyStarts:[],enemyRoles:[],animals:[],
     treeCount:30,rockCount:24,plantCount:48,seed:314
@@ -1146,10 +1148,7 @@ function generateWorld(mapKey) {
   // Sample the exact same Bezier road used by drawPath(), so scenery placement
   // and cleanup follow its curves rather than a rough straight-line estimate.
   const roadPoints=[];
-  const roadCurves=mapKey==="sandbox"?[
-    [[145,160],[430,260],[470,680],[790,650]],
-    [[1810,1400],[1950,1460],[2150,1650],[2430,1880]]
-  ]:[
+  const roadCurves=[
     [[145,160],[430,260],[470,680],[850,755]],
     [[850,755],[1240,830],[1380,490],[1770,940]],
     [[1770,940],[2050,1260],[1940,1530],mapKey==="emberfall"?[2290,1750]:[2430,1880]]
@@ -1187,7 +1186,7 @@ function generateWorld(mapKey) {
     x, y, taken: false, phase: rng() * Math.PI * 2
   }));
   pitchfork=(mapKey==="emberfall"||mapKey==="sandbox")
-    ? {x:mapKey==="sandbox"?1460:playerStart.x-105,y:mapKey==="sandbox"?1025:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
+    ? {x:mapKey==="sandbox"?1035:playerStart.x-105,y:mapKey==="sandbox"?750:playerStart.y-75,picked:false,phase:rng()*Math.PI*2}
     : null;
   pitchforkCooldown = 0;
   pitchforkEffect = null;
@@ -1380,24 +1379,24 @@ function generateWorld(mapKey) {
   }
 
   sandboxPads=mapKey==="sandbox"?[
-    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:1030,y:880,color:"#8ab56b"},
-    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:1025,y:1025,color:"#a88ce8"},
-    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:1030,y:1170,color:"#e77b4c"},
-    {kind:"enemy",role:"hunter",label:"HUNTER",x:1200,y:850,color:"#ef4e56"},
-    {kind:"enemy",role:"flanker",label:"FLANKER",x:1360,y:850,color:"#3998f5"},
-    {kind:"enemy",role:"stalker",label:"STALKER",x:1520,y:850,color:"#d65de3"},
-    {kind:"enemy",role:"warden",label:"WARDEN",x:1190,y:1200,color:"#e4a34b"},
-    {kind:"enemy",role:"watcher",label:"WATCHER",x:1410,y:1200,color:"#a6d85b"},
-    {kind:"confirm",label:"CONFIRM & PLAY",x:1650,y:1030,color:"#d8dca0"},
-    {kind:"clear",label:"CLEAR ENEMIES",x:1520,y:1170,color:"#d6d8ca"},
-    {kind:"replenish",label:"HEALTH REPLENISH",x:1450,y:1320,color:"#79d9a1"}
+    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:455,y:470,color:"#8ab56b"},
+    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:455,y:650,color:"#a88ce8"},
+    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:455,y:830,color:"#e77b4c"},
+    {kind:"enemy",role:"hunter",label:"HUNTER",x:1120,y:470,color:"#ef4e56"},
+    {kind:"enemy",role:"flanker",label:"FLANKER",x:1320,y:470,color:"#3998f5"},
+    {kind:"enemy",role:"stalker",label:"STALKER",x:1520,y:470,color:"#d65de3"},
+    {kind:"enemy",role:"warden",label:"WARDEN",x:1220,y:660,color:"#e4a34b"},
+    {kind:"enemy",role:"watcher",label:"WATCHER",x:1420,y:660,color:"#a6d85b"},
+    {kind:"confirm",label:"CONFIRM & PLAY",x:1320,y:850,color:"#d8dca0"},
+    {kind:"clear",label:"CLEAR ENEMIES",x:1530,y:850,color:"#d6d8ca"},
+    {kind:"replenish",label:"HEALTH REPLENISH",x:950,y:1035,color:"#79d9a1"}
   ]:[];
   if(mapKey==="sandbox"){
     world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145)
-      &&distance(p.x,p.y,1300,1025)>565);
+      &&distance(p.x,p.y,700,650)>225);
     world.blockers=world.blockers.filter(b=>!sandboxPads.some(pad=>distance(b.x,b.y,pad.x,pad.y)<145)
-      &&distance(b.x,b.y,1300,1025)>565);
-    world.details=world.details.filter(d=>distance(d.x,d.y,1300,1025)>565);
+      &&distance(b.x,b.y,700,650)>225);
+    world.details=world.details.filter(d=>distance(d.x,d.y,700,650)>225);
   }
 
   // Re-check authored enemy positions after scenery has been generated.
@@ -1445,35 +1444,16 @@ function createSandboxEnemy(role,spawn,index){
   const faction=sandboxWorld;
   return {x:spawn.x,y:spawn.y,health:role==="watcher"||role==="warden"?3:role==="stalker"?2:1,awakened:role!=="watcher",watcherShotCooldown:1.2,smashCooldown:1.5,smashWindup:0,smashFlash:0,radius:role==="warden"?26:role==="stalker"?16:role==="flanker"?19:role==="watcher"?18:20,speed:role==="stalker"?108:role==="warden"?66:role==="flanker"?95:role==="watcher"?82:88+(index%3)*7,phase:Math.random()*Math.PI*2,facing:"down",walkCycle:Math.random()*Math.PI*2,walkBlend:0,index,side:index%2===0?1:-1,role,faction,species:ENEMY_SPECIES[faction]?.[role]||(role==="watcher"?"Lookout":role)};
 }
-function sandboxSpawnIsClear(x,y,radius){
-  // Four outer regions keep the wave clear of the stone courtyard and both roads.
-  const zones=[
-    {x1:1550,x2:2515,y1:90,y2:610},
-    {x1:90,x2:620,y1:850,y2:1430},
-    {x1:90,x2:1080,y1:1510,y2:1980},
-    {x1:2100,x2:2510,y1:650,y2:1220}
-  ];
-  if(!zones.some(z=>x>=z.x1&&x<=z.x2&&y>=z.y1&&y<=z.y2))return false;
-  if(distance(x,y,1300,1025)<565)return false;
-  if(sandboxPads.some(p=>distance(x,y,p.x,p.y)<125))return false;
-  return enemySpawnIsClear(x,y,radius,{minPlayerDistance:470,minEnemyDistance:105});
-}
 function confirmSandboxEnemies(){
   let spawned=0,failed=0;
   const matchCounts={hunter:0,flanker:0,stalker:0,warden:0,watcher:0};
-  const zones=[
-    {x1:1550,x2:2515,y1:90,y2:610},
-    {x1:90,x2:620,y1:850,y2:1430},
-    {x1:90,x2:1080,y1:1510,y2:1980},
-    {x1:2100,x2:2510,y1:650,y2:1220}
-  ];
   for(const role of ["hunter","flanker","stalker","warden","watcher"]){
     for(let n=0;n<sandboxCounts[role];n++){
       let spawn=null;const radius=role==="warden"?27:20;
-      for(let attempt=0;attempt<900;attempt++){
-        const z=zones[Math.floor(Math.random()*zones.length)];
-        const x=z.x1+Math.random()*(z.x2-z.x1),y=z.y1+Math.random()*(z.y2-z.y1);
-        if(!sandboxSpawnIsClear(x,y,radius))continue;
+      for(let attempt=0;attempt<420;attempt++){
+        const x=65+Math.random()*(WORLD_W-130),y=65+Math.random()*(WORLD_H-130);
+        if(!enemySpawnIsClear(x,y,radius,{minPlayerDistance:470,minEnemyDistance:95}))continue;
+        if(sandboxPads.some(p=>distance(x,y,p.x,p.y)<90))continue;
         spawn={x,y};break;
       }
       if(!spawn){failed++;continue;}
@@ -1516,7 +1496,7 @@ function processSandboxInteraction(){
 }
 function drawSandboxSign(){
   ctx.save();
-  ctx.translate(1300,650);
+  ctx.translate(700,650);
   ctx.scale(0.92,0.92);
 
   // Keep the existing sign and collision geometry; restore its green inset.
@@ -3595,36 +3575,6 @@ function drawGround() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-  if (selectedMap === "sandbox") {
-    // A large version of Emberfall's landing circle, with a material palette
-    // for each world so the courtyard changes with the selected environment.
-    const courtyardStyles = {
-      verdant: { stone:"#465542", edge:"#82966a", ring:"#b1c38a" },
-      veyra: { stone:"#40354f", edge:"#8770a8", ring:"#b9a0de" },
-      emberfall: { stone:"#51443a", edge:"#927457", ring:"#b18a60" }
-    };
-    const style = courtyardStyles[sandboxWorld] || courtyardStyles.verdant;
-    const cx = 1300, cy = 1025, radius = 520;
-    ctx.save();
-    ctx.fillStyle = style.stone;
-    ctx.strokeStyle = style.edge;
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = style.ring;
-    ctx.globalAlpha = 0.34;
-    ctx.lineWidth = 4;
-    ctx.setLineDash([11, 17]);
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius - 55, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
   if (selectedMap === "emberfall") {
     // A compact ash-stone landing circle marks the starting area.
     ctx.save();
@@ -3680,22 +3630,14 @@ function drawPath() {
 
   const drawRoad = () => {
     ctx.beginPath();
-    if (selectedMap === "sandbox") {
-      // Two road approaches stop short of the central stone courtyard.
-      ctx.moveTo(145,160);
-      ctx.bezierCurveTo(430,260,470,680,790,650);
-      ctx.moveTo(1810,1400);
-      ctx.bezierCurveTo(1950,1460,2150,1650,2430,1880);
+    ctx.moveTo(145, 160);
+    ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
+    ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
+    if (selectedMap === "emberfall") {
+      // End the road at the outer edge of the spawn clearing.
+      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2290, 1750);
     } else {
-      ctx.moveTo(145, 160);
-      ctx.bezierCurveTo(430, 260, 470, 680, 850, 755);
-      ctx.bezierCurveTo(1240, 830, 1380, 490, 1770, 940);
-      if (selectedMap === "emberfall") {
-        // End the road at the outer edge of the spawn clearing.
-        ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2290, 1750);
-      } else {
-        ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
-      }
+      ctx.bezierCurveTo(2050, 1260, 1940, 1530, 2430, 1880);
     }
   };
 
@@ -5305,11 +5247,11 @@ function render() {
   drawPitchforkEffect();
 
   if (selectedMap === "sandbox" && !sandboxMatchActive) {
-    const overlapsBoard = player.x > 1300-174*0.92-30 &&
-      player.x < 1300+174*0.92+30 &&
+    const overlapsBoard = player.x > 700-174*0.92-30 &&
+      player.x < 700+174*0.92+30 &&
       player.y > 650-128*0.92-30 &&
       player.y < 650+128*0.92+30;
-    const overlapsPost = Math.abs(player.x-1300) < 700*0.01+24 &&
+    const overlapsPost = Math.abs(player.x-700) < 700*0.01+24 &&
       player.y > 650+48*0.92-25 &&
       player.y < 650+120*0.92+25;
     const feetY = player.y + 15;
