@@ -611,7 +611,7 @@ let WORLD_H = 2050;
 
 const PLAYER_STARTS = {
   training: { x: 140, y: 135 },
-  sandbox: { x: 1300, y: 1175 },
+  sandbox: { x: 1300, y: 1380 },
   verdant: { x: 155, y: 1885 },
   veyra: { x: 2420, y: 165 },
   emberfall: { x: 2420, y: 1885 }
@@ -1380,17 +1380,17 @@ function generateWorld(mapKey) {
   }
 
   sandboxPads=mapKey==="sandbox"?[
-    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:880,y:875,color:"#8ab56b"},
-    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:880,y:1025,color:"#a88ce8"},
-    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:880,y:1175,color:"#e77b4c"},
-    {kind:"enemy",role:"hunter",label:"HUNTER",x:1720,y:820,color:"#ef4e56"},
-    {kind:"enemy",role:"flanker",label:"FLANKER",x:1720,y:960,color:"#3998f5"},
-    {kind:"enemy",role:"stalker",label:"STALKER",x:1720,y:1100,color:"#d65de3"},
-    {kind:"enemy",role:"warden",label:"WARDEN",x:1720,y:1240,color:"#e4a34b"},
-    {kind:"enemy",role:"watcher",label:"WATCHER",x:1720,y:1340,color:"#a6d85b"},
-    {kind:"confirm",label:"CONFIRM & PLAY",x:1510,y:1340,color:"#d8dca0"},
-    {kind:"clear",label:"CLEAR ENEMIES",x:1510,y:1460,color:"#d6d8ca"},
-    {kind:"replenish",label:"HEALTH REPLENISH",x:1120,y:1370,color:"#79d9a1"}
+    {kind:"world",theme:"verdant",label:"1 · VERDANT",difficulty:"EASY",x:1030,y:880,color:"#8ab56b"},
+    {kind:"world",theme:"veyra",label:"2 · VEYRA",difficulty:"MEDIUM",x:1025,y:1025,color:"#a88ce8"},
+    {kind:"world",theme:"emberfall",label:"3 · EMBERFALL",difficulty:"HARD",x:1030,y:1170,color:"#e77b4c"},
+    {kind:"enemy",role:"hunter",label:"HUNTER",x:1200,y:850,color:"#ef4e56"},
+    {kind:"enemy",role:"flanker",label:"FLANKER",x:1360,y:850,color:"#3998f5"},
+    {kind:"enemy",role:"stalker",label:"STALKER",x:1520,y:850,color:"#d65de3"},
+    {kind:"enemy",role:"warden",label:"WARDEN",x:1190,y:1200,color:"#e4a34b"},
+    {kind:"enemy",role:"watcher",label:"WATCHER",x:1410,y:1200,color:"#a6d85b"},
+    {kind:"confirm",label:"CONFIRM & PLAY",x:1650,y:1030,color:"#d8dca0"},
+    {kind:"clear",label:"CLEAR ENEMIES",x:1520,y:1170,color:"#d6d8ca"},
+    {kind:"replenish",label:"HEALTH REPLENISH",x:1450,y:1320,color:"#79d9a1"}
   ]:[];
   if(mapKey==="sandbox"){
     world.props=world.props.filter(p=>!sandboxPads.some(pad=>distance(p.x,p.y,pad.x,pad.y)<145)
@@ -1516,7 +1516,7 @@ function processSandboxInteraction(){
 }
 function drawSandboxSign(){
   ctx.save();
-  ctx.translate(700,650);
+  ctx.translate(1300,650);
   ctx.scale(0.92,0.92);
 
   // Keep the existing sign and collision geometry; restore its green inset.
@@ -3596,37 +3596,32 @@ function drawGround() {
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
   if (selectedMap === "sandbox") {
-    // A broad paved stone circle forms the central selector courtyard.
-    const cx=1300, cy=1025, radius=520;
-    const stone=ctx.createRadialGradient(cx-85,cy-105,25,cx,cy,radius);
-    stone.addColorStop(0,"#a19d88");
-    stone.addColorStop(0.62,"#77796d");
-    stone.addColorStop(1,"#4e554d");
+    // A large version of Emberfall's landing circle, with a material palette
+    // for each world so the courtyard changes with the selected environment.
+    const courtyardStyles = {
+      verdant: { stone:"#465542", edge:"#82966a", ring:"#b1c38a" },
+      veyra: { stone:"#40354f", edge:"#8770a8", ring:"#b9a0de" },
+      emberfall: { stone:"#51443a", edge:"#927457", ring:"#b18a60" }
+    };
+    const style = courtyardStyles[sandboxWorld] || courtyardStyles.verdant;
+    const cx = 1300, cy = 1025, radius = 520;
     ctx.save();
-    ctx.fillStyle=stone;
-    ctx.strokeStyle="#c0b99b";
-    ctx.lineWidth=15;
-    ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.strokeStyle="#353e37";ctx.lineWidth=8;
-    ctx.beginPath();ctx.arc(cx,cy,radius-22,0,Math.PI*2);ctx.stroke();
-    ctx.strokeStyle="#b8b29a";ctx.lineWidth=5;
-    ctx.beginPath();ctx.arc(cx,cy,radius-48,0,Math.PI*2);ctx.stroke();
-    ctx.strokeStyle="#4c554d";ctx.lineWidth=3;
-    for(let a=0;a<Math.PI*2;a+=Math.PI/12){
-      ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a)*255,cy+Math.sin(a)*255);
-      ctx.lineTo(cx+Math.cos(a)*(radius-28),cy+Math.sin(a)*(radius-28));
-      ctx.stroke();
-    }
-    ctx.strokeStyle="#51594f";ctx.lineWidth=4;
-    ctx.beginPath();ctx.arc(cx,cy,225,0,Math.PI*2);ctx.stroke();
-    ctx.globalAlpha=0.28;
-    ctx.strokeStyle="#e0d9bd";ctx.lineWidth=2;
-    for(let i=0;i<22;i++){
-      const a=i*2.399, r=80+(i%5)*42;
-      const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
-      ctx.beginPath();ctx.moveTo(x-12,y-5);ctx.lineTo(x+15,y+7);ctx.stroke();
-    }
+    ctx.fillStyle = style.stone;
+    ctx.strokeStyle = style.edge;
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = style.ring;
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([11, 17]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 55, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
   }
 
@@ -5310,11 +5305,11 @@ function render() {
   drawPitchforkEffect();
 
   if (selectedMap === "sandbox" && !sandboxMatchActive) {
-    const overlapsBoard = player.x > 700-174*0.92-30 &&
-      player.x < 700+174*0.92+30 &&
+    const overlapsBoard = player.x > 1300-174*0.92-30 &&
+      player.x < 1300+174*0.92+30 &&
       player.y > 650-128*0.92-30 &&
       player.y < 650+128*0.92+30;
-    const overlapsPost = Math.abs(player.x-700) < 700*0.01+24 &&
+    const overlapsPost = Math.abs(player.x-1300) < 700*0.01+24 &&
       player.y > 650+48*0.92-25 &&
       player.y < 650+120*0.92+25;
     const feetY = player.y + 15;
