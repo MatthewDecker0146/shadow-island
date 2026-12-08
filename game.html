@@ -3712,7 +3712,7 @@ window.addEventListener("blur", clearKeys);
 // Use a capture-phase listener so the fullscreen shortcut is handled reliably
 // even when focus is on a game control or the browser's fullscreen surface.
 document.addEventListener("keydown", event => {
-  if(listeningForBinding){event.preventDefault();event.stopImmediatePropagation();if(event.code==="Escape"){listeningForBinding=null;showSettingsMenuContent();return;}const pressedKey=normalizedKey(event);const duplicate=Object.entries(customKeyBindings).find(([action,code])=>action!==listeningForBinding&&code===pressedKey);if(duplicate){statusText.textContent="That key is already assigned. Choose another.";return;}customKeyBindings[listeningForBinding]=pressedKey;listeningForBinding=null;saveGamePreferences();showSettingsMenuContent();return;}
+  if(listeningForBinding){event.preventDefault();event.stopImmediatePropagation();if(event.code==="Escape"){listeningForBinding=null;showSettingsMenuContent();return;}const pressedKey=normalizedKey(event);const targetAction=listeningForBinding;const duplicate=Object.entries(customKeyBindings).find(([action,code])=>action!==targetAction&&code===pressedKey);if(duplicate){const replace=window.confirm(`${keyLabel(pressedKey)} is already assigned to ${duplicate[0]}. Do you want to replace it?`);if(!replace)return;const previousKey=customKeyBindings[targetAction];customKeyBindings[duplicate[0]]=previousKey;}customKeyBindings[targetAction]=pressedKey;listeningForBinding=null;saveGamePreferences();showSettingsMenuContent();return;}
   if (matchesGameKey(event,"fullscreen") && !event.repeat) {
     event.preventDefault();
     event.stopPropagation();
