@@ -823,14 +823,8 @@ kbd {
 
     <div class="controls-info">
       <strong style="color:#d6dec9">CONTROLS</strong>
-      &nbsp; WASD or Arrow Keys: Move
-      &nbsp; · &nbsp; Hold Space or Shift: Sprint
-      &nbsp; · &nbsp; E: Charge Beacons
-      &nbsp; · &nbsp; Q: Arc Taser
-      &nbsp; · &nbsp; R: Pitchfork (Emberfall only)
-      &nbsp; · &nbsp; F: Toggle Fullscreen (enter or exit)
-      &nbsp; · &nbsp; P: Pause
-      &nbsp; · &nbsp; Settings: choose Keyboard or Mobile
+      <span id="keyboardControlsInfo"></span>
+      &nbsp; · &nbsp; Settings: choose Keyboard, Mobile, or customize keyboard controls
       <br>
       Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
     </div>
@@ -1254,7 +1248,8 @@ function normalizedKey(event){return event.key.length===1?event.key.toLowerCase(
 function keyCodeFor(action){return getKeyboardBindings()[action];}
 function keyLabel(code){const labels={" ":"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Shift:"SHIFT"};return labels[code]||(code||"?").toUpperCase();}
 function keyLabelFor(action){return keyLabel(keyCodeFor(action));}
-function setKeyboardLayout(layout){keyboardLayout=["wasd","arrows","azerty","custom"].includes(layout)?layout:"wasd";listeningForBinding=null;saveGamePreferences();}
+function updateKeyboardControlsInfo(){const el=document.getElementById("keyboardControlsInfo");if(!el)return;el.textContent=`${keyLabelFor("up")}/${keyLabelFor("left")}/${keyLabelFor("down")}/${keyLabelFor("right")}: Move · ${keyLabelFor("sprint")}: Sprint · ${keyLabelFor("interact")}: Interact · ${keyLabelFor("taser")}: Taser · ${keyLabelFor("pitchfork")}: Pitchfork · ${keyLabelFor("fullscreen")}: Fullscreen · ${keyLabelFor("pause")}: Pause`;}
+function setKeyboardLayout(layout){keyboardLayout=["wasd","arrows","azerty","custom"].includes(layout)?layout:"wasd";listeningForBinding=null;saveGamePreferences();updateKeyboardControlsInfo();}
 function renderCustomBindings(){const actions=[["up","Move up"],["down","Move down"],["left","Move left"],["right","Move right"],["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
 
 function loadGamePreferences() {
@@ -4876,7 +4871,7 @@ function drawBeacons() {
     if (!beacon.active && crystals.every(crystal => crystal.taken) &&
         distance(player.x, player.y, beacon.x, beacon.y) < 66) {
       ctx.fillStyle = "#f3e8c4"; ctx.font = "900 12px system-ui";
-      ctx.textAlign = "center"; ctx.fillText("HOLD E", 0, -39);
+      ctx.textAlign = "center"; ctx.fillText("HOLD " + keyLabelFor("interact"), 0, -39);
     }
     if (beacon.progress > 0 && !beacon.active) {
       ctx.strokeStyle = p.core; ctx.lineWidth = 4;
@@ -5757,7 +5752,7 @@ function drawCanvasLabels() {
   if(selectedMap==="sandbox"){
     roundedRect(14,labelY,360,32,7,"#101b14e8","#ffffff35");
     ctx.fillStyle="#e4e7d0";ctx.font="800 11px system-ui";
-    ctx.fillText("SANDBOX · STEP ON A FLOOR BUTTON AND PRESS E",25,labelY+20);
+    ctx.fillText(`SANDBOX · STEP ON A FLOOR BUTTON AND PRESS ${keyLabelFor("interact")}`,25,labelY+20);
     drawMinimap();return;
   }
   const crystalCount = crystals.filter(crystal => crystal.taken).length;
