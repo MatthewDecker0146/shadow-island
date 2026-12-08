@@ -261,6 +261,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
   fill:none; stroke-width:7; vector-effect:non-scaling-stroke;
 }
 .mobile-action .cooldown-ring .ring-track { stroke:#ffffff38; }
+.mobile-action .taser-cooldown-ring .ring-track { stroke:#ffffff75; stroke-width:7; }
+.mobile-action .taser-cooldown-ring .ring-progress { stroke-dasharray:100; stroke-dashoffset:100; }
 .mobile-action .cooldown-ring .ring-progress {
   stroke:var(--cooldown-color,#fff); stroke-dasharray:276.46; stroke-dashoffset:276.46;
   stroke-linecap:butt; filter:drop-shadow(0 0 4px var(--cooldown-color,#fff));
@@ -791,7 +793,7 @@ kbd {
         <div class="mobile-action-cluster">
           <button class="mobile-action action-sprint" id="mobileSprint" type="button" aria-label="Sprint"><span class="action-glyph">↗</span><span class="action-label">SPRINT</span></button>
           <button class="mobile-action action-interact" id="mobileInteract" type="button" aria-label="Use or interact"><span class="action-glyph">✋</span><span class="action-label">USE</span></button>
-          <button class="mobile-action action-taser" id="mobileTaser" type="button" aria-label="Arc taser" style="--cooldown-color:#9beaff"><span class="action-glyph">⚡</span><span class="action-label">TASER</span><span class="cooldown-shade"></span><svg class="cooldown-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="44"></circle><circle class="ring-progress" cx="50" cy="50" r="44" ></circle></svg><span class="cooldown-count" aria-hidden="true"></span></button>
+          <button class="mobile-action action-taser" id="mobileTaser" type="button" aria-label="Arc taser" style="--cooldown-color:#9beaff"><span class="action-glyph">⚡</span><span class="action-label">TASER</span><span class="cooldown-shade"></span><svg class="cooldown-ring taser-cooldown-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="44"></circle><circle class="ring-progress" cx="50" cy="50" r="44" pathLength="100"></circle></svg><span class="cooldown-count" aria-hidden="true"></span></button>
           <button class="mobile-action action-pitchfork" id="mobilePitchfork" type="button" aria-label="Swing pitchfork" style="--cooldown-color:#e2c5ff"><span class="action-glyph">✦</span><span class="action-label">SWING</span><span class="cooldown-shade"></span><svg class="cooldown-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="44"></circle><circle class="ring-progress" cx="50" cy="50" r="44" ></circle></svg><span class="cooldown-count" aria-hidden="true"></span></button>
         </div>
       </div>
@@ -3161,10 +3163,16 @@ function updateMobileCooldownIndicators() {
     const count = button.querySelector(".cooldown-count");
     const progress = cooling ? clamp(1 - remaining / item.duration,0,1) : 1;
     if (ring) {
-      // Use the exact same circumference and progress calculation for both
-      // abilities. The SVG circle is the same size in each button.
-      ring.style.strokeDasharray = String(COOLDOWN_RING_LENGTH);
-      ring.style.strokeDashoffset = String(COOLDOWN_RING_LENGTH * (1 - progress));
+      if (item.id === "mobileTaser") {
+        // Normalized SVG path length makes the taser sweep a complete,
+        // top-to-top circle without relying on rounded pixel circumference.
+        ring.style.strokeDasharray = "100";
+        ring.style.strokeDashoffset = String(100 * (1 - progress));
+      } else {
+        // Pitchfork indicator intentionally remains unchanged.
+        ring.style.strokeDasharray = String(COOLDOWN_RING_LENGTH);
+        ring.style.strokeDashoffset = String(COOLDOWN_RING_LENGTH * (1 - progress));
+      }
     }
     if (count) count.textContent = cooling
       ? (remaining >= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1))
