@@ -176,17 +176,6 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .hud-map { color: #d8d6ad; }
 #healthHud { color: #ff4b55; text-shadow: 0 0 8px #e32d3d66; }
-.taser-hud-pill { min-width:128px; display:flex; flex-direction:column; gap:6px; }
-.keyboard-taser-bar {
-  display:block; width:100%; height:5px; overflow:hidden;
-  border-radius:999px; background:#263e50; box-shadow:inset 0 1px 2px #0008;
-}
-.keyboard-taser-bar > span {
-  display:block; width:100%; height:100%; border-radius:inherit;
-  background:linear-gradient(90deg,#168cff,#55d9ff);
-  box-shadow:0 0 8px #27aaffaa;
-  transition:width .08s linear;
-}
 #gameCanvas {
   display: block;
   width: 100%;
@@ -791,7 +780,7 @@ kbd {
           <div class="hud-pill" id="crystalHud">◇ 0 / 5</div>
           <div class="hud-pill" id="beaconHud">✦ 0 / 3</div>
           <div class="hud-pill" id="stageHud">STAGE 1 / 3</div>
-          <div class="hud-pill taser-hud-pill" id="taserHud"><span id="taserHudLabel">⚡ TASER READY</span><span class="keyboard-taser-bar" aria-label="Taser cooldown"><span id="keyboardTaserFill"></span></span></div>
+          <div class="hud-pill" id="taserHud">⚡ TASER READY</div>
           <div class="hud-pill" id="timeHud">00:00</div>
         </div>
         <div class="hud-pill hud-map" id="mapHud">VERDANT RUINS</div>
@@ -3160,14 +3149,9 @@ function updateHud() {
 }
 
 function updateTaserHud() {
-  const label = document.getElementById("taserHudLabel");
-  const fill = document.getElementById("keyboardTaserFill");
-  const remaining = Math.max(0,taserCooldown);
-  const progress = clamp(1 - remaining / TASER_COOLDOWN_DURATION,0,1);
-  if (label) label.textContent = remaining > 0
-    ? "⚡ TASER " + remaining.toFixed(1) + "s"
+  taserHud.textContent = taserCooldown > 0
+    ? "⚡ TASER " + taserCooldown.toFixed(1) + "s"
     : "⚡ TASER READY";
-  if (fill) fill.style.width = (progress * 100) + "%";
   updateMobileCooldownIndicators();
 }
 
@@ -5193,6 +5177,38 @@ function drawWaterEffects() {
   }
 }
 
+function drawKeyboardTaserCooldownBar() {
+  if (controlMode !== "keyboard" || taserCooldown <= 0 || !player) return;
+  const progress = clamp(1 - taserCooldown / TASER_COOLDOWN_DURATION,0,1);
+  const x = player.x + 22;
+  const y = player.y - 31;
+  const width = 48;
+  const height = 6;
+  ctx.save();
+  ctx.globalAlpha = 0.96;
+  ctx.fillStyle = "rgba(5,16,28,.82)";
+  ctx.beginPath();
+  ctx.roundRect(x - 1,y - 1,width + 2,height + 2,4);
+  ctx.fill();
+  ctx.fillStyle = "#173b55";
+  ctx.beginPath();
+  ctx.roundRect(x,y,width,height,3);
+  ctx.fill();
+  if (progress > 0) {
+    const fillWidth = width * progress;
+    const gradient = ctx.createLinearGradient(x,y,x + width,y);
+    gradient.addColorStop(0,"#168cff");
+    gradient.addColorStop(1,"#55d9ff");
+    ctx.fillStyle = gradient;
+    ctx.shadowColor = "#27aaff";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.roundRect(x,y,fillWidth,height,3);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawPlayer(grey = false) {
   if (player.invulnerable > 0 && Math.floor(elapsed * 12) % 2 === 0) return;
 
@@ -6036,6 +6052,7 @@ function render() {
   } else {
     drawPlayer();
   }
+  drawKeyboardTaserCooldownBar();
   drawPortalDirectionArrow();
   if (vfxEnabled) drawWaterEffects();
   drawStaminaWheel();
