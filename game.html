@@ -826,7 +826,7 @@ kbd {
       <span id="keyboardControlsInfo"></span>
       &nbsp; · &nbsp; Settings: choose Keyboard, Mobile, or customize keyboard controls
       <br>
-      Find five crystals, hold E at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
+      Find five crystals, hold the ${keyLabelFor("interact")} key at three ancient beacons, then reach the portal. Enemies gradually build pace as your expedition continues; higher world tiers also add more enemies and tougher tactics.
     </div>
     <div class="game-version" aria-label="Game version and update information">
       <span>VERSION <strong id="gameVersion">0.8.0</strong></span>
@@ -1239,8 +1239,8 @@ let joystickPointerId = null;
 let vfxEnabled = true;
 let controlMode = "keyboard";
 let keyboardLayout = "classic";
-const DEFAULT_KEY_BINDINGS={interact:"e",taser:"q",pitchfork:"r",sprint:" ",pause:"p",fullscreen:"f"};
-const RIGHT_HAND_KEY_BINDINGS={interact:"j",taser:"k",pitchfork:"l",sprint:"Shift",pause:"p",fullscreen:"f"};
+const DEFAULT_KEY_BINDINGS={interact:"e",taser:"q",pitchfork:"r",sprint:["Shift"," "],pause:"p",fullscreen:"f"};
+const RIGHT_HAND_KEY_BINDINGS={interact:"j",taser:"k",pitchfork:"l",sprint:["Shift"," "],pause:"p",fullscreen:"f"};
 let customKeyBindings={...DEFAULT_KEY_BINDINGS};
 let listeningForBinding=null;
 let settingsReturnState=null;
@@ -1248,7 +1248,7 @@ function getKeyboardBindings(){return keyboardLayout==="right"?RIGHT_HAND_KEY_BI
 function normalizedKey(event){return event.key.length===1?event.key.toLowerCase():event.key;}
 function keyCodeFor(action){return getKeyboardBindings()[action];}
 function keyLabel(code){const labels={" ":"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Shift:"SHIFT"};return labels[code]||(code||"?").toUpperCase();}
-function keyLabelFor(action){return keyLabel(keyCodeFor(action));}
+function keyLabelFor(action){const code=keyCodeFor(action);return (Array.isArray(code)?code:[code]).map(keyLabel).join(" OR ");}
 function updateKeyboardControlsInfo(){const el=document.getElementById("keyboardControlsInfo");if(!el)return;el.textContent=`${keyLabelFor("up")}/${keyLabelFor("left")}/${keyLabelFor("down")}/${keyLabelFor("right")}: Move · ${keyLabelFor("sprint")}: Sprint · ${keyLabelFor("interact")}: Interact · ${keyLabelFor("taser")}: Taser · ${keyLabelFor("pitchfork")}: Pitchfork · ${keyLabelFor("fullscreen")}: Fullscreen · ${keyLabelFor("pause")}: Pause`;}
 function setKeyboardLayout(layout){keyboardLayout=["right","classic","custom"].includes(layout)?layout:"classic";listeningForBinding=null;saveGamePreferences();updateKeyboardControlsInfo();}
 function renderCustomBindings(){const actions=[["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
@@ -3139,7 +3139,7 @@ function startGame() {
   tutorialGuideLastStep = -1;
   statusText.textContent = selectedMap === "training"
     ? "Welcome to the tutorial. Get ready to learn the controls."
-    : selectedMap === "sandbox" ? "Sandbox ready. Step onto a ground button and press E."
+    : selectedMap === "sandbox" ? `Sandbox ready. Step onto a ground button and press ${keyLabelFor("interact")}.`
     : "Recover the crystals. Then charge all three beacons.";
   lastFrame = performance.now();
   // Start the selected world's soundtrack immediately on entry, including Sandbox.
@@ -3367,7 +3367,7 @@ function pauseGame() {
     <div class="game-title" style="font-size:clamp(32px,6vw,48px)">PAUSED</div>
     <div class="title-rule"></div>
     <p class="menu-description">
-      ${selectedMap==="sandbox" ? "Your sandbox session is paused. Spawn enemies, test the equipment, or change the world environment." : `Your adventure in ${mapData.name} is paused. Recover five crystals, hold E at each beacon, and then reach the portal.`}
+      ${selectedMap==="sandbox" ? "Your sandbox session is paused. Spawn enemies, test the equipment, or change the world environment." : `Your adventure in ${mapData.name} is paused. Recover five crystals, hold ${keyLabelFor("interact")} at each beacon, and then reach the portal.`}
       ${completingPauseLesson ? "Pause lesson complete! Select Resume to continue to the objective lesson." : ""}
     </p>
     <div class="overlay-buttons">
@@ -3478,7 +3478,7 @@ function showPitchforkTutorial() {
     <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
   `;
   overlayContent.querySelector("#pitchforkContinue").addEventListener("click", closePitchforkTutorial);
-  statusText.textContent = "Pitchfork collected. Press R to swing it.";
+  statusText.textContent = `Pitchfork collected. Press ${keyLabelFor("pitchfork")} to swing it.`;
 }
 
 function closePitchforkTutorial() {
@@ -3488,7 +3488,7 @@ function closePitchforkTutorial() {
   overlay.style.display = "none";
   clearKeys();
   lastFrame = performance.now();
-  statusText.textContent = "Pitchfork equipped. Press R to attack nearby enemies.";
+  statusText.textContent = `Pitchfork equipped. Press ${keyLabelFor("pitchfork")} to attack nearby enemies.`;
   updateTaserHud();
 }
 
@@ -3593,7 +3593,7 @@ function activatePitchfork() {
 }
 
 function keyToDirection(event){const key=normalizedKey(event);if(key==="w"||key==="ArrowUp")return "up";if(key==="s"||key==="ArrowDown")return "down";if(key==="a"||key==="ArrowLeft")return "left";if(key==="d"||key==="ArrowRight")return "right";return null;}
-function matchesGameKey(event,action){return normalizedKey(event)===keyCodeFor(action);}
+function matchesGameKey(event,action){const code=keyCodeFor(action);return (Array.isArray(code)?code:[code]).includes(normalizedKey(event));}
 
 function activateSprint() {
   if (gameState !== "playing") return;
@@ -3613,7 +3613,7 @@ function activateSprint() {
         role: practiceRole, faction: practiceFaction,
         species: ENEMY_SPECIES[practiceFaction][practiceRole]
       });
-      statusText.textContent = "Sprint lesson complete. Find the nearby practice hunter and press Q.";
+      statusText.textContent = `Sprint lesson complete. Find the nearby practice hunter and press ${keyLabelFor("taser")}.`;
     } else {
       statusText.textContent = "Sprint lesson complete. Explore the area to continue.";
     }
@@ -4220,7 +4220,7 @@ function update(dt) {
     pitchfork.picked = true;
     playSfx("crystal");
     updateTaserHud();
-    if(selectedMap==="sandbox") statusText.textContent="Pitchfork equipped. Press R to attack nearby enemies.";
+    if(selectedMap==="sandbox") statusText.textContent=`Pitchfork equipped. Press ${keyLabelFor("pitchfork")} to attack nearby enemies.`;
     else { showPitchforkTutorial(); return; }
   }
 
@@ -5856,7 +5856,7 @@ function drawTutorialGuide() {
     } else if (beaconCount < 3) {
       lesson = "NEXT · CHARGE THE BEACONS";
       line1 = "Use the minimap to locate the three gold beacon markers.";
-      line2 = "Stand close to each beacon and hold E until it is charged.";
+      line2 = `Stand close to each beacon and hold ${keyLabelFor("interact")} until it is charged.`;
     } else {
       lesson = "FINAL STEP · THE PORTAL";
       line1 = "All three beacons are charged. The portal is active!";
