@@ -5180,28 +5180,30 @@ function drawWaterEffects() {
 function drawKeyboardTaserCooldownBar() {
   if (controlMode !== "keyboard" || taserCooldown <= 0 || !player) return;
   const progress = clamp(1 - taserCooldown / TASER_COOLDOWN_DURATION,0,1);
-  const x = player.x + 22;
-  const y = player.y - 31;
+  // Keep the taser bar to the left of the explorer, clear of the
+  // stamina wheel, which sits above and to the right.
   const width = 48;
-  const height = 6;
+  const height = 7;
+  const x = player.x - width - 27;
+  const y = player.y - 4;
   ctx.save();
-  ctx.globalAlpha = 0.96;
-  ctx.fillStyle = "rgba(5,16,28,.82)";
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(3,12,25,.94)";
   ctx.beginPath();
   ctx.roundRect(x - 1,y - 1,width + 2,height + 2,4);
   ctx.fill();
-  ctx.fillStyle = "#173b55";
+  ctx.fillStyle = "#123c60";
   ctx.beginPath();
   ctx.roundRect(x,y,width,height,3);
   ctx.fill();
   if (progress > 0) {
     const fillWidth = width * progress;
     const gradient = ctx.createLinearGradient(x,y,x + width,y);
-    gradient.addColorStop(0,"#168cff");
-    gradient.addColorStop(1,"#55d9ff");
+    gradient.addColorStop(0,"#087bff");
+    gradient.addColorStop(1,"#71edff");
     ctx.fillStyle = gradient;
-    ctx.shadowColor = "#27aaff";
-    ctx.shadowBlur = 8;
+    ctx.shadowColor = "#28baff";
+    ctx.shadowBlur = 16;
     ctx.beginPath();
     ctx.roundRect(x,y,fillWidth,height,3);
     ctx.fill();
