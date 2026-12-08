@@ -4300,11 +4300,18 @@ function update(dt) {
 
 /* ------------------------- Ground rendering ------------------------- */
 
+let cachedGroundGradient = null;
+let cachedGroundGradientKey = "";
+
 function drawGround() {
-  const gradient = ctx.createLinearGradient(0, 0, W, H);
-  gradient.addColorStop(0, mapData.base);
-  gradient.addColorStop(1, mapData.baseDark);
-  ctx.fillStyle = gradient;
+  const gradientKey = mapData.base + "|" + mapData.baseDark;
+  if (!cachedGroundGradient || cachedGroundGradientKey !== gradientKey) {
+    cachedGroundGradient = ctx.createLinearGradient(0, 0, W, H);
+    cachedGroundGradient.addColorStop(0, mapData.base);
+    cachedGroundGradient.addColorStop(1, mapData.baseDark);
+    cachedGroundGradientKey = gradientKey;
+  }
+  ctx.fillStyle = cachedGroundGradient;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
   if (selectedMap === "emberfall") {
@@ -5177,6 +5184,8 @@ function drawWaterEffects() {
   }
 }
 
+let cachedTaserBarGradient = null;
+
 function drawKeyboardTaserCooldownBar() {
   if (controlMode !== "keyboard" || taserCooldown <= 0 || !player) return;
   const progress = clamp(1 - taserCooldown / TASER_COOLDOWN_DURATION,0,1);
@@ -5198,10 +5207,12 @@ function drawKeyboardTaserCooldownBar() {
   ctx.fill();
   if (progress > 0) {
     const fillWidth = width * progress;
-    const gradient = ctx.createLinearGradient(x,y,x + width,y);
-    gradient.addColorStop(0,"#087bff");
-    gradient.addColorStop(1,"#71edff");
-    ctx.fillStyle = gradient;
+    if (!cachedTaserBarGradient) {
+      cachedTaserBarGradient = ctx.createLinearGradient(0,0,48,0);
+      cachedTaserBarGradient.addColorStop(0,"#087bff");
+      cachedTaserBarGradient.addColorStop(1,"#71edff");
+    }
+    ctx.fillStyle = cachedTaserBarGradient;
     ctx.shadowColor = "#28baff";
     ctx.shadowBlur = 16;
     ctx.beginPath();
