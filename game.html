@@ -3161,8 +3161,17 @@ function updateMobileCooldownIndicators() {
     const count = button.querySelector(".cooldown-count");
     const progress = cooling ? clamp(1 - remaining / item.duration,0,1) : 1;
     if (ring) {
-      ring.style.strokeDasharray = String(COOLDOWN_RING_LENGTH);
-      ring.style.strokeDashoffset = String(COOLDOWN_RING_LENGTH * (1 - progress));
+      if (item.id === "mobileTaser") {
+        // The taser button is larger than the pitchfork button, so use its
+        // actual SVG path length rather than a shared fixed circumference.
+        const ringLength = ring.getTotalLength();
+        ring.style.strokeDasharray = String(ringLength);
+        ring.style.strokeDashoffset = String(ringLength * (1 - progress));
+      } else {
+        // Keep the pitchfork indicator exactly as it was.
+        ring.style.strokeDasharray = String(COOLDOWN_RING_LENGTH);
+        ring.style.strokeDashoffset = String(COOLDOWN_RING_LENGTH * (1 - progress));
+      }
     }
     if (count) count.textContent = cooling
       ? (remaining >= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1))
