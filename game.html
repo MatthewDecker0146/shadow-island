@@ -262,8 +262,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 }
 .mobile-action .cooldown-ring .ring-track { stroke:#ffffff38; }
 .mobile-action .cooldown-ring .ring-progress {
-  stroke:var(--cooldown-color,#fff); stroke-dasharray:100; stroke-dashoffset:100;
-  stroke-linecap:round; filter:drop-shadow(0 0 4px var(--cooldown-color,#fff));
+  stroke:var(--cooldown-color,#fff); stroke-dasharray:276.46; stroke-dashoffset:276.46;
+  stroke-linecap:butt; filter:drop-shadow(0 0 4px var(--cooldown-color,#fff));
 }
 .mobile-action .cooldown-count {
   position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
@@ -1193,6 +1193,8 @@ let sprintExhausted = false;
 const SPRINT_DURATION = 3.0;
 const SPRINT_REFILL = 4.0;
 const SPRINT_REGEN_DELAY = 0.75;
+const TASER_COOLDOWN_DURATION = 7.5;
+const COOLDOWN_RING_LENGTH = 276.46;
 let taserCooldown = 0;
 let taserEffect = null;
 let pitchfork = null;
@@ -3145,7 +3147,7 @@ function updateTaserHud() {
 
 function updateMobileCooldownIndicators() {
   const indicators = [
-    { id:"mobileTaser", remaining:taserCooldown, duration:8, label:"Taser" },
+    { id:"mobileTaser", remaining:taserCooldown, duration:TASER_COOLDOWN_DURATION, label:"Taser" },
     { id:"mobilePitchfork", remaining:pitchforkCooldown, duration:0.9, label:"Pitchfork", available:Boolean(pitchfork && pitchfork.picked) }
   ];
   for (const item of indicators) {
@@ -3158,7 +3160,10 @@ function updateMobileCooldownIndicators() {
     const ring = button.querySelector(".ring-progress");
     const count = button.querySelector(".cooldown-count");
     const progress = cooling ? clamp(1 - remaining / item.duration,0,1) : 1;
-    if (ring) ring.style.strokeDashoffset = String(100 * (1 - progress));
+    if (ring) {
+      ring.style.strokeDasharray = String(COOLDOWN_RING_LENGTH);
+      ring.style.strokeDashoffset = String(COOLDOWN_RING_LENGTH * (1 - progress));
+    }
     if (count) count.textContent = cooling
       ? (remaining >= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1))
       : "";
@@ -3621,7 +3626,7 @@ function activateTaser() {
     x1: player.x, y1: player.y, x2: target.x, y2: target.y,
     remaining: 0.24, duration: 0.24, seed: elapsed * 19 + target.index
   };
-  taserCooldown = 8;
+  taserCooldown = TASER_COOLDOWN_DURATION;
   playSfx("taser");
   updateTaserHud();
   if (selectedMap === "training" && tutorialStep === 2) setTutorialStep(3);
