@@ -311,6 +311,8 @@ button:focus-visible { outline: 2px solid #e9dba0; outline-offset: 3px; }
 .settings-toggle[aria-pressed="true"] { color:#152016; border-color:#d7dfa9; background:linear-gradient(180deg,#d5dda7,#94a56d); }
 .control-choice { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:8px 0 18px; }
 .control-choice button { min-width:130px; }
+.keyboard-layout-setting{max-width:520px;margin:0 auto 14px;text-align:left}.keyboard-layout-setting label{display:block;margin-bottom:7px;color:#d3d6bd;font-size:10px;font-weight:900;letter-spacing:1.5px}.keyboard-layout-setting select{width:100%;min-height:44px;padding:9px 12px;border:1px solid #718267;border-radius:9px;color:#edf0df;background:#14231a;font:800 12px system-ui}
+.custom-bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:520px;margin:12px auto 18px;text-align:left}.custom-bind-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #52664f;border-radius:9px;background:#101a14aa;color:#dfe6d4;font-size:11px;font-weight:800}.custom-bind-row button{min-width:76px;min-height:36px;border:1px solid #80916e;border-radius:7px;color:#f0f0df;background:#253a2a;font-size:10px;font-weight:950}.custom-bind-row button.listening{border-color:#e4d28b;background:#5b512c;color:#fff1b7}@media(max-width:520px){.custom-bindings{grid-template-columns:1fr}}
 .game-shell:fullscreen,
 .game-shell.pseudo-fullscreen {
   --canvas-offset-x:max(0px,calc((100vw - 160vh) / 2));
@@ -1242,7 +1244,17 @@ let mobileMoveY = 0;
 let joystickPointerId = null;
 let vfxEnabled = true;
 let controlMode = "keyboard";
-let settingsReturnState = null;
+let keyboardLayout = "wasd";
+const DEFAULT_KEY_BINDINGS={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",interact:"KeyE",taser:"KeyQ",pitchfork:"KeyR",sprint:"Space",pause:"KeyP",fullscreen:"KeyF"};
+let customKeyBindings={...DEFAULT_KEY_BINDINGS};
+let listeningForBinding=null;
+let settingsReturnState=null;
+function getKeyboardBindings(){if(keyboardLayout==="arrows")return {...DEFAULT_KEY_BINDINGS,up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"};if(keyboardLayout==="azerty")return {...DEFAULT_KEY_BINDINGS,up:"KeyZ",down:"KeyS",left:"KeyQ",right:"KeyD",taser:"KeyA"};return keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
+function keyCodeFor(action){return getKeyboardBindings()[action];}
+function keyLabel(code){const labels={Space:"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",ShiftLeft:"LEFT SHIFT",ShiftRight:"RIGHT SHIFT"};if(labels[code])return labels[code];return code&&code.startsWith("Key")?code.slice(3):(code||"?").toUpperCase();}
+function keyLabelFor(action){return keyLabel(keyCodeFor(action));}
+function setKeyboardLayout(layout){keyboardLayout=["wasd","arrows","azerty","custom"].includes(layout)?layout:"wasd";listeningForBinding=null;saveGamePreferences();}
+function renderCustomBindings(){const actions=[["up","Move up"],["down","Move down"],["left","Move left"],["right","Move right"],["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
 
 function loadGamePreferences() {
   try {
@@ -1251,11 +1263,13 @@ function loadGamePreferences() {
     if (typeof saved.musicEnabled === "boolean") musicEnabled = saved.musicEnabled;
     if (typeof saved.sfxEnabled === "boolean") sfxEnabled = saved.sfxEnabled;
     if (saved.controlMode === "keyboard" || saved.controlMode === "mobile") controlMode = saved.controlMode;
+    if(["wasd","arrows","azerty","custom"].includes(saved.keyboardLayout))keyboardLayout=saved.keyboardLayout;
+    if(saved.customKeyBindings&&typeof saved.customKeyBindings==="object")for(const action of Object.keys(DEFAULT_KEY_BINDINGS)){const code=saved.customKeyBindings[action];if(typeof code==="string"&&code.length>0&&code.length<32)customKeyBindings[action]=code;}
   } catch (error) { /* Keep defaults if browser storage is unavailable. */ }
 }
 function saveGamePreferences() {
   try {
-    localStorage.setItem("shadowIslandSettings", JSON.stringify({ vfxEnabled, musicEnabled, sfxEnabled, controlMode }));
+    localStorage.setItem("shadowIslandSettings", JSON.stringify({ vfxEnabled, musicEnabled, sfxEnabled, controlMode, keyboardLayout, customKeyBindings }));
   } catch (error) { /* Preferences still apply for this session. */ }
 }
 /* Preferences are loaded after the audio setting variables are initialized. */
@@ -3063,7 +3077,8 @@ function showSettingsMenu() {
       <button class="secondary-btn" id="keyboardMode" aria-pressed="${on(controlMode === "keyboard")}">⌨ KEYBOARD</button>
       <button class="secondary-btn" id="mobileMode" aria-pressed="${on(controlMode === "mobile")}">☝ MOBILE</button>
     </div>
-    <p class="menu-description">${controlMode === "mobile" ? "Left thumbstick moves. Buttons on the right let you sprint, interact, and use equipment." : "Move with WASD or the arrow keys. Keyboard controls remain available in either mode."}</p>
+    <p class="menu-description">${controlMode==="mobile"?"Left thumbstick moves. Buttons on the right let you sprint, interact, and use equipment.":"Choose a keyboard layout or customize every control."}</p>
+    ${controlMode==="keyboard"?`<div class="keyboard-layout-setting"><label for="keyboardLayoutSelect">KEYBOARD LAYOUT</label><select id="keyboardLayoutSelect"><option value="wasd" ${keyboardLayout==="wasd"?"selected":""}>WASD (standard)</option><option value="arrows" ${keyboardLayout==="arrows"?"selected":""}>Arrow keys</option><option value="azerty" ${keyboardLayout==="azerty"?"selected":""}>AZERTY (ZQSD)</option><option value="custom" ${keyboardLayout==="custom"?"selected":""}>Custom controls</option></select></div>${keyboardLayout==="custom"?`<div class="custom-bindings">${renderCustomBindings()}</div><p class="menu-description">${listeningForBinding?"Press the key you want to assign. Press Escape to cancel.":"Select a control to reassign it. Each control must use a different key."}</p>`:""}`:""}
     <div class="overlay-buttons"><button class="primary-btn" id="settingsDone">DONE</button></div>
   `;
   overlayContent.querySelector("#vfxSetting").addEventListener("click", () => { toggleVfx(); showSettingsMenuContent(); });
@@ -3071,6 +3086,9 @@ function showSettingsMenu() {
   overlayContent.querySelector("#sfxSetting").addEventListener("click", () => { toggleSfx(); showSettingsMenuContent(); });
   overlayContent.querySelector("#keyboardMode").addEventListener("click", () => { setControlMode("keyboard"); showSettingsMenuContent(); });
   overlayContent.querySelector("#mobileMode").addEventListener("click", () => { setControlMode("mobile"); showSettingsMenuContent(); });
+  const layoutSelect=overlayContent.querySelector("#keyboardLayoutSelect");
+  if(layoutSelect)layoutSelect.addEventListener("change",event=>{setKeyboardLayout(event.target.value);showSettingsMenuContent();});
+  overlayContent.querySelectorAll("[data-bind-key]").forEach(button=>button.addEventListener("click",()=>{listeningForBinding=button.dataset.bindKey;showSettingsMenuContent();}));
   overlayContent.querySelector("#settingsDone").addEventListener("click", closeSettingsMenu);
   statusText.textContent = "Settings.";
 }
@@ -3577,14 +3595,8 @@ function activatePitchfork() {
   updateTaserHud();
 }
 
-function keyToDirection(key) {
-  const k = key.toLowerCase();
-  if (k === "w" || key === "ArrowUp") return "up";
-  if (k === "s" || key === "ArrowDown") return "down";
-  if (k === "a" || key === "ArrowLeft") return "left";
-  if (k === "d" || key === "ArrowRight") return "right";
-  return null;
-}
+function keyToDirection(event){const b=getKeyboardBindings();if(event.code===b.up)return "up";if(event.code===b.down)return "down";if(event.code===b.left)return "left";if(event.code===b.right)return "right";return null;}
+function matchesGameKey(event,action){return event.code===keyCodeFor(action);}
 
 function activateSprint() {
   if (gameState !== "playing") return;
@@ -3651,13 +3663,13 @@ function activateTaser() {
 }
 
 window.addEventListener("keydown", event => {
-  const direction = keyToDirection(event.key);
+  const direction = keyToDirection(event);
 
-  if (direction || event.code === "Space") event.preventDefault();
+  if (direction || matchesGameKey(event,"sprint")) event.preventDefault();
 
   if (direction) keys[direction] = true;
 
-  if (event.key.toLowerCase() === "e" && gameState === "playing") {
+  if (matchesGameKey(event,"interact") && gameState === "playing") {
     event.preventDefault(); interactHeld=true;
     if(!event.repeat) interactPressed=true;
   }
@@ -3668,32 +3680,32 @@ window.addEventListener("keydown", event => {
     return;
   }
 
-  if (event.key.toLowerCase() === "q" && !event.repeat) {
+  if (matchesGameKey(event,"taser") && !event.repeat) {
     event.preventDefault();
     activateTaser();
   }
 
-  if (event.key.toLowerCase() === "r" && !event.repeat) {
+  if (matchesGameKey(event,"pitchfork") && !event.repeat) {
     event.preventDefault();
     activatePitchfork();
   }
 
-  if ((event.code === "Space" || event.key === "Shift") && !event.repeat) {
+  if (matchesGameKey(event,"sprint") && !event.repeat) {
     event.preventDefault();
     activateSprint();
   }
 
-  if (event.key.toLowerCase() === "p" && !event.repeat) {
+  if (matchesGameKey(event,"pause") && !event.repeat) {
     if (gameState === "playing") pauseGame();
     else if (gameState === "paused") resumeGame();
   }
 });
 
 window.addEventListener("keyup", event => {
-  const direction = keyToDirection(event.key);
+  const direction = keyToDirection(event);
   if (direction) keys[direction] = false;
-  if (event.key.toLowerCase() === "e") interactHeld = false;
-  if (event.code === "Space" || event.key === "Shift") sprintHeld = false;
+  if (matchesGameKey(event,"interact")) interactHeld = false;
+  if (matchesGameKey(event,"sprint")) sprintHeld = false;
 });
 
 window.addEventListener("blur", clearKeys);
@@ -3701,7 +3713,8 @@ window.addEventListener("blur", clearKeys);
 // Use a capture-phase listener so the fullscreen shortcut is handled reliably
 // even when focus is on a game control or the browser's fullscreen surface.
 document.addEventListener("keydown", event => {
-  if ((event.code === "KeyF" || event.key.toLowerCase() === "f") && !event.repeat) {
+  if(listeningForBinding){event.preventDefault();event.stopImmediatePropagation();if(event.code==="Escape"){listeningForBinding=null;showSettingsMenuContent();return;}const duplicate=Object.entries(customKeyBindings).find(([action,code])=>action!==listeningForBinding&&code===event.code);if(duplicate){statusText.textContent="That key is already assigned. Choose another.";return;}customKeyBindings[listeningForBinding]=event.code;listeningForBinding=null;saveGamePreferences();showSettingsMenuContent();return;}
+  if (matchesGameKey(event,"fullscreen") && !event.repeat) {
     event.preventDefault();
     event.stopPropagation();
     toggleGameFullscreen();
@@ -5762,7 +5775,7 @@ function drawCanvasLabels() {
   ctx.fillText(objectiveText, 25, labelY + 20);
 
   if (allCollected && nearbyBeacon) {
-    const prompt = interactHeld ? "CHARGING BEACON..." : "HOLD E TO CHARGE BEACON";
+    const prompt = interactHeld ? "CHARGING BEACON..." : `HOLD ${keyLabelFor("interact")} TO CHARGE BEACON`;
     const promptY = controlMode === "mobile" ? Math.min(224 / mobileScale, H - 60) : 224;
     roundedRect(14, promptY, 230, 30, 6, "#101b14df", "#d9ca8a88");
     ctx.fillStyle = "#f2e4ad";
@@ -5822,20 +5835,20 @@ function drawTutorialGuide() {
   }
 
   let lesson = "LESSON 1 · MOVEMENT";
-  let line1 = "Use WASD or the arrow keys to move.";
+  let line1 = `Use ${keyLabelFor("up")}, ${keyLabelFor("left")}, ${keyLabelFor("down")}, and ${keyLabelFor("right")} to move.`;
   let line2 = "Collect the glowing crystals to unlock the beacons.";
   if (tutorialStep === 1) {
     lesson = "LESSON 2 · SPRINT & STAMINA";
-    line1 = "Hold SPACE or SHIFT while moving to sprint.";
+    line1 = `Hold ${keyLabelFor("sprint")} while moving to sprint.`;
     line2 = "Watch the green stamina wheel. Release to refill it.";
   } else if (tutorialStep === 2) {
     lesson = "LESSON 3 · ARC TASER";
-    line1 = "The practice hunter is nearby. Press Q to stun it.";
+    line1 = `The practice hunter is nearby. Press ${keyLabelFor("taser")} to stun it.`;
     line2 = "The Arc Taser auto-targets an enemy in range and stuns it.";
   } else if (tutorialStep === 3) {
     lesson = "LESSON 4 · PAUSE & FULLSCREEN";
-    line1 = "Press P to pause or resume the game.";
-    line2 = "Press F to exit fullscreen.";
+    line1 = `Press ${keyLabelFor("pause")} to pause or resume the game.`;
+    line2 = `Press ${keyLabelFor("fullscreen")} to toggle fullscreen.`;
   } else if (tutorialStep >= 4) {
     const crystalCount = crystals.filter(crystal => crystal.taken).length;
     const beaconCount = beacons.filter(beacon => beacon.active).length;
