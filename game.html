@@ -1238,19 +1238,20 @@ let mobileMoveY = 0;
 let joystickPointerId = null;
 let vfxEnabled = true;
 let controlMode = "keyboard";
-let keyboardLayout = "wasd";
-const DEFAULT_KEY_BINDINGS={up:"w",down:"s",left:"a",right:"d",interact:"e",taser:"q",pitchfork:"r",sprint:" ",pause:"p",fullscreen:"f"};
+let keyboardLayout = "classic";
+const DEFAULT_KEY_BINDINGS={interact:"e",taser:"q",pitchfork:"r",sprint:" ",pause:"p",fullscreen:"f"};
+const RIGHT_HAND_KEY_BINDINGS={interact:"j",taser:"k",pitchfork:"l",sprint:"i",pause:"o",fullscreen:"p"};
 let customKeyBindings={...DEFAULT_KEY_BINDINGS};
 let listeningForBinding=null;
 let settingsReturnState=null;
-function getKeyboardBindings(){if(keyboardLayout==="arrows")return {...DEFAULT_KEY_BINDINGS,up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"};if(keyboardLayout==="azerty")return {...DEFAULT_KEY_BINDINGS,up:"z",down:"s",left:"q",right:"d",taser:"a"};return keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
+function getKeyboardBindings(){return keyboardLayout==="right"?RIGHT_HAND_KEY_BINDINGS:keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
 function normalizedKey(event){return event.key.length===1?event.key.toLowerCase():event.key;}
 function keyCodeFor(action){return getKeyboardBindings()[action];}
 function keyLabel(code){const labels={" ":"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Shift:"SHIFT"};return labels[code]||(code||"?").toUpperCase();}
 function keyLabelFor(action){return keyLabel(keyCodeFor(action));}
 function updateKeyboardControlsInfo(){const el=document.getElementById("keyboardControlsInfo");if(!el)return;el.textContent=`${keyLabelFor("up")}/${keyLabelFor("left")}/${keyLabelFor("down")}/${keyLabelFor("right")}: Move · ${keyLabelFor("sprint")}: Sprint · ${keyLabelFor("interact")}: Interact · ${keyLabelFor("taser")}: Taser · ${keyLabelFor("pitchfork")}: Pitchfork · ${keyLabelFor("fullscreen")}: Fullscreen · ${keyLabelFor("pause")}: Pause`;}
-function setKeyboardLayout(layout){keyboardLayout=["wasd","arrows","azerty","custom"].includes(layout)?layout:"wasd";listeningForBinding=null;saveGamePreferences();updateKeyboardControlsInfo();}
-function renderCustomBindings(){const actions=[["up","Move up"],["down","Move down"],["left","Move left"],["right","Move right"],["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
+function setKeyboardLayout(layout){keyboardLayout=["right","classic","custom"].includes(layout)?layout:"classic";listeningForBinding=null;saveGamePreferences();updateKeyboardControlsInfo();}
+function renderCustomBindings(){const actions=[["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
 
 function loadGamePreferences() {
   try {
@@ -1259,7 +1260,7 @@ function loadGamePreferences() {
     if (typeof saved.musicEnabled === "boolean") musicEnabled = saved.musicEnabled;
     if (typeof saved.sfxEnabled === "boolean") sfxEnabled = saved.sfxEnabled;
     if (saved.controlMode === "keyboard" || saved.controlMode === "mobile") controlMode = saved.controlMode;
-    if(["wasd","arrows","azerty","custom"].includes(saved.keyboardLayout))keyboardLayout=saved.keyboardLayout;
+    if(["right","classic","custom"].includes(saved.keyboardLayout))keyboardLayout=saved.keyboardLayout;
     if(saved.customKeyBindings&&typeof saved.customKeyBindings==="object")for(const action of Object.keys(DEFAULT_KEY_BINDINGS)){const code=saved.customKeyBindings[action];if(typeof code==="string"&&code.length>0&&code.length<32)customKeyBindings[action]=code;}
   } catch (error) { /* Keep defaults if browser storage is unavailable. */ }
 }
@@ -3074,7 +3075,7 @@ function showSettingsMenu() {
       <button class="secondary-btn" id="mobileMode" aria-pressed="${on(controlMode === "mobile")}">☝ MOBILE</button>
     </div>
     <p class="menu-description">${controlMode==="mobile"?"Left thumbstick moves. Buttons on the right let you sprint, interact, and use equipment.":"Choose a keyboard layout or customize every control."}</p>
-    ${controlMode==="keyboard"?`<div class="keyboard-layout-setting"><label for="keyboardLayoutSelect">KEYBOARD LAYOUT</label><select id="keyboardLayoutSelect"><option value="wasd" ${keyboardLayout==="wasd"?"selected":""}>WASD (standard)</option><option value="arrows" ${keyboardLayout==="arrows"?"selected":""}>Arrow keys</option><option value="azerty" ${keyboardLayout==="azerty"?"selected":""}>AZERTY (ZQSD)</option><option value="custom" ${keyboardLayout==="custom"?"selected":""}>Custom controls</option></select></div>${keyboardLayout==="custom"?`<div class="custom-bindings">${renderCustomBindings()}</div><p class="menu-description">${listeningForBinding?"Press the key you want to assign. Press Escape to cancel.":"Select a control to reassign it. Each control must use a different key."}</p>`:""}`:""}
+    ${controlMode==="keyboard"?`<div class="keyboard-layout-setting"><label for="keyboardLayoutSelect">ACTION KEY LAYOUT</label><select id="keyboardLayoutSelect"><option value="right" ${keyboardLayout==="right"?"selected":""}>Right-hand actions (WASD movement)</option><option value="classic" ${keyboardLayout==="classic"?"selected":""}>Classic (current controls)</option><option value="custom" ${keyboardLayout==="custom"?"selected":""}>Custom actions</option></select></div>${keyboardLayout==="custom"?`<div class="custom-bindings">${renderCustomBindings()}</div><p class="menu-description">${listeningForBinding?"Press the key you want to assign. Press Escape to cancel.":"Select an action to reassign it. Each action must use a different key."}</p>`:""}`:""}
     <div class="overlay-buttons"><button class="primary-btn" id="settingsDone">DONE</button></div>
   `;
   overlayContent.querySelector("#vfxSetting").addEventListener("click", () => { toggleVfx(); showSettingsMenuContent(); });
@@ -3591,7 +3592,7 @@ function activatePitchfork() {
   updateTaserHud();
 }
 
-function keyToDirection(event){const b=getKeyboardBindings();const key=normalizedKey(event);if(key===b.up)return "up";if(key===b.down)return "down";if(key===b.left)return "left";if(key===b.right)return "right";return null;}
+function keyToDirection(event){const key=normalizedKey(event);if(key==="w"||key==="ArrowUp")return "up";if(key==="s"||key==="ArrowDown")return "down";if(key==="a"||key==="ArrowLeft")return "left";if(key==="d"||key==="ArrowRight")return "right";return null;}
 function matchesGameKey(event,action){return normalizedKey(event)===keyCodeFor(action);}
 
 function activateSprint() {
@@ -5831,7 +5832,7 @@ function drawTutorialGuide() {
   }
 
   let lesson = "LESSON 1 · MOVEMENT";
-  let line1 = `Use ${keyLabelFor("up")}, ${keyLabelFor("left")}, ${keyLabelFor("down")}, and ${keyLabelFor("right")} to move.`;
+  let line1 = "Use WASD or the arrow keys to move.";
   let line2 = "Collect the glowing crystals to unlock the beacons.";
   if (tutorialStep === 1) {
     lesson = "LESSON 2 · SPRINT & STAMINA";
