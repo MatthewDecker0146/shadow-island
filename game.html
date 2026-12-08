@@ -1243,6 +1243,7 @@ const DEFAULT_KEY_BINDINGS={interact:"e",taser:"q",pitchfork:"r",sprint:["Shift"
 const RIGHT_HAND_KEY_BINDINGS={interact:"j",taser:"k",pitchfork:"l",sprint:["Shift"," "],pause:"p",fullscreen:"f"};
 let customKeyBindings={...DEFAULT_KEY_BINDINGS,sprint:" "};
 let listeningForBinding=null;
+const sprintKeysHeld=new Set();
 let settingsReturnState=null;
 function getKeyboardBindings(){return keyboardLayout==="right"?RIGHT_HAND_KEY_BINDINGS:keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
 function normalizedKey(event){return event.key.length===1?event.key.toLowerCase():event.key;}
@@ -1378,6 +1379,7 @@ function clearKeys() {
   interactHeld = false;
   interactPressed = false;
   sprintHeld = false;
+  sprintKeysHeld.clear();
 }
 
 /* ------------------------- World setup ------------------------- */
@@ -3687,9 +3689,9 @@ window.addEventListener("keydown", event => {
     activatePitchfork();
   }
 
-  if (matchesGameKey(event,"sprint") && !event.repeat) {
-    event.preventDefault();
-    activateSprint();
+  if (matchesGameKey(event,"sprint")) {
+    sprintKeysHeld.add(normalizedKey(event));
+    if (!event.repeat) { event.preventDefault(); activateSprint(); }
   }
 
   if (matchesGameKey(event,"pause") && !event.repeat) {
@@ -3702,7 +3704,7 @@ window.addEventListener("keyup", event => {
   const direction = keyToDirection(event);
   if (direction) keys[direction] = false;
   if (matchesGameKey(event,"interact")) interactHeld = false;
-  if (matchesGameKey(event,"sprint")) sprintHeld = false;
+  if (matchesGameKey(event,"sprint")) { sprintKeysHeld.delete(normalizedKey(event)); sprintHeld = sprintKeysHeld.size > 0; }
 });
 
 window.addEventListener("blur", clearKeys);
