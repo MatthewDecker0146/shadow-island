@@ -1250,7 +1250,7 @@ function normalizedKey(event){return event.key.length===1?event.key.toLowerCase(
 function keyCodeFor(action){return getKeyboardBindings()[action];}
 function keyLabel(code){const labels={" ":"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Shift:"SHIFT"};return labels[code]||(code||"?").toUpperCase();}
 function keyLabelFor(action){const code=keyCodeFor(action);return (Array.isArray(code)?code:[code]).map(keyLabel).join(" OR ");}
-function updateKeyboardControlsInfo(){const el=document.getElementById("keyboardControlsInfo");if(!el)return;el.textContent=`${keyLabelFor("up")}/${keyLabelFor("left")}/${keyLabelFor("down")}/${keyLabelFor("right")}: Move · ${keyLabelFor("sprint")}: Sprint · ${keyLabelFor("interact")}: Interact · ${keyLabelFor("taser")}: Taser · ${keyLabelFor("pitchfork")}: Pitchfork · ${keyLabelFor("fullscreen")}: Fullscreen · ${keyLabelFor("pause")}: Pause`;}
+function updateKeyboardControlsInfo(){const el=document.getElementById("keyboardControlsInfo");if(!el)return;el.textContent=`WASD / ARROWS: Move · ${keyLabelFor("sprint")}: Sprint · ${keyLabelFor("interact")}: Interact · ${keyLabelFor("taser")}: Taser · ${keyLabelFor("pitchfork")}: Pitchfork · ${keyLabelFor("pause")}: Pause · ${keyLabelFor("fullscreen")}: Fullscreen`;}
 function setKeyboardLayout(layout){keyboardLayout=["right","classic","custom"].includes(layout)?layout:"classic";listeningForBinding=null;saveGamePreferences();updateKeyboardControlsInfo();}
 function renderCustomBindings(){const actions=[["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
 
@@ -1983,7 +1983,7 @@ function processSandboxInteraction(){
     return;
   }
   if(sandboxMatchActive&&(pad.kind==="enemy"||pad.kind==="confirm")){statusText.textContent="Finish or clear the current match before changing the enemy setup.";return;}
-  if(pad.kind==="enemy"){sandboxCounts[pad.role]=Math.min(10,(sandboxCounts[pad.role]||0)+1);statusText.textContent=pad.label+" count: "+sandboxCounts[pad.role]+". Press E again to add another.";return;}
+  if(pad.kind==="enemy"){sandboxCounts[pad.role]=Math.min(10,(sandboxCounts[pad.role]||0)+1);statusText.textContent=pad.label+" count: "+sandboxCounts[pad.role]+". Press "+keyLabelFor("interact")+" again to add another.";return;}
   if(pad.kind==="confirm"){const total=Object.values(sandboxCounts).reduce((a,b)=>a+b,0);if(!total){statusText.textContent="Choose at least one enemy first.";return;}confirmSandboxEnemies();return;}
 }
 function drawSandboxSign(){
@@ -2081,7 +2081,7 @@ function drawSandboxPads(){
       ctx.fillStyle="#263323";ctx.font="1000 10px system-ui";ctx.fillText("E  CONFIRM",0,4);
       ctx.fillStyle="#f3edc7";ctx.font="900 8px system-ui";ctx.fillText("SPAWN SELECTED",0,-27);
     }
-    if(active&&pad.kind!=="confirm"){ctx.fillStyle="#f4e9bd";ctx.font="900 9px system-ui";ctx.fillText(pad.kind==="enemy"?"PRESS E TO ADD":"PRESS E",0,-41);}ctx.restore();
+    if(active&&pad.kind!=="confirm"){ctx.fillStyle="#f4e9bd";ctx.font="900 9px system-ui";ctx.fillText(pad.kind==="enemy"?"PRESS "+keyLabelFor("interact")+" TO ADD":"PRESS "+keyLabelFor("interact"),0,-41);}ctx.restore();
   }
 }
 
@@ -3308,9 +3308,9 @@ function showTitleScreen(menuPage = "adventure") {
         <span class="key-hint"><kbd>${keyLabelFor("sprint")}</kbd> SPRINT</span>
         <span class="key-hint"><kbd>${keyLabelFor("taser")}</kbd> ARC TASER</span>
         <span class="key-hint"><kbd>${keyLabelFor("pitchfork")}</kbd> PITCHFORK · EMBERFALL</span>
-        <span class="key-hint"><kbd>E</kbd> CHARGE</span>
-        <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
-        <span class="key-hint"><kbd>P</kbd> PAUSE</span>
+        <span class="key-hint"><kbd>${keyLabelFor("interact")}</kbd> CHARGE</span>
+        <span class="key-hint"><kbd>${keyLabelFor("fullscreen")}</kbd> EXIT VIEW</span>
+        <span class="key-hint"><kbd>${keyLabelFor("pause")}</kbd> PAUSE</span>
       </div>
     `}
   `;
@@ -4000,7 +4000,7 @@ function update(dt) {
   if (selectedMap === "training" && tutorialStep === 0 && tutorialWelcomeTimer <= 0 && tutorialMoveOrigin &&
       distance(player.x, player.y, tutorialMoveOrigin.x, tutorialMoveOrigin.y) > 34) {
     setTutorialStep(1);
-    statusText.textContent = "Movement lesson complete. Hold SPACE or SHIFT while moving to sprint.";
+    statusText.textContent = `Movement lesson complete. Hold ${keyLabelFor("sprint")} while moving to sprint.`;
   }
   if (selectedMap === "training") {
     tutorialWelcomeTimer = Math.max(0, tutorialWelcomeTimer - dt);
@@ -4300,7 +4300,7 @@ function update(dt) {
   } else if (sprintStamina < 1) {
     statusText.textContent = "Stamina recovering...";
   } else if (allCollected && !allBeaconsActive && nearbyBeacon) {
-    statusText.textContent = interactHeld ? "Charging beacon..." : "Hold E near the beacon to activate it.";
+    statusText.textContent = interactHeld ? "Charging beacon..." : `Hold ${keyLabelFor("interact")} near the beacon to activate it.`;
   } else if (allCollected && !allBeaconsActive) {
     statusText.textContent = "Find and activate the three ancient beacons.";
   } else if (allBeaconsActive) {
