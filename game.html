@@ -1241,7 +1241,7 @@ let controlMode = "keyboard";
 let keyboardLayout = "classic";
 const DEFAULT_KEY_BINDINGS={interact:"e",taser:"q",pitchfork:"r",sprint:["Shift"," "],pause:"p",fullscreen:"f"};
 const RIGHT_HAND_KEY_BINDINGS={interact:"j",taser:"k",pitchfork:"l",sprint:["Shift"," "],pause:"p",fullscreen:"f"};
-let customKeyBindings={...DEFAULT_KEY_BINDINGS};
+let customKeyBindings={...DEFAULT_KEY_BINDINGS,sprint:" "};
 let listeningForBinding=null;
 let settingsReturnState=null;
 function getKeyboardBindings(){return keyboardLayout==="right"?RIGHT_HAND_KEY_BINDINGS:keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
@@ -3303,9 +3303,9 @@ function showTitleScreen(menuPage = "adventure") {
       </div>
       <div class="how-to">
         <span class="key-hint"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> MOVE</span>
-        <span class="key-hint"><kbd>SPACE</kbd> / <kbd>SHIFT</kbd> SPRINT</span>
-        <span class="key-hint"><kbd>Q</kbd> ARC TASER</span>
-        <span class="key-hint"><kbd>R</kbd> PITCHFORK · EMBERFALL</span>
+        <span class="key-hint"><kbd>${keyLabelFor("sprint")}</kbd> SPRINT</span>
+        <span class="key-hint"><kbd>${keyLabelFor("taser")}</kbd> ARC TASER</span>
+        <span class="key-hint"><kbd>${keyLabelFor("pitchfork")}</kbd> PITCHFORK · EMBERFALL</span>
         <span class="key-hint"><kbd>E</kbd> CHARGE</span>
         <span class="key-hint"><kbd>F</kbd> EXIT VIEW</span>
         <span class="key-hint"><kbd>P</kbd> PAUSE</span>
@@ -3473,7 +3473,7 @@ function showPitchforkTutorial() {
     <div class="eyebrow">EQUIPMENT FOUND</div>
     <div class="game-title" style="font-size:clamp(30px,6vw,48px)">PITCHFORK</div>
     <div class="title-rule"></div>
-    <p class="menu-description">Press <strong>R</strong> to swing the pitchfork in the direction you are facing. It damages enemies: red and blue ones fall in one hit, purple ones take two, and yellow Wardens take three. The Arc Taser remains on <strong>Q</strong>.</p>
+    <p class="menu-description">Press <strong>${keyLabelFor("pitchfork")}</strong> to swing the pitchfork in the direction you are facing. It damages enemies: red and blue ones fall in one hit, purple ones take two, and yellow Wardens take three. The Arc Taser remains on <strong>${keyLabelFor("taser")}</strong>.</p>
     <div class="creator">PRESS RETURN TO SKIP THE TUTORIAL</div>
     <div class="overlay-buttons"><button class="primary-btn" id="pitchforkContinue">CONTINUE</button></div>
   `;
