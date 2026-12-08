@@ -1245,13 +1245,14 @@ let joystickPointerId = null;
 let vfxEnabled = true;
 let controlMode = "keyboard";
 let keyboardLayout = "wasd";
-const DEFAULT_KEY_BINDINGS={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",interact:"KeyE",taser:"KeyQ",pitchfork:"KeyR",sprint:"Space",pause:"KeyP",fullscreen:"KeyF"};
+const DEFAULT_KEY_BINDINGS={up:"w",down:"s",left:"a",right:"d",interact:"e",taser:"q",pitchfork:"r",sprint:" ",pause:"p",fullscreen:"f"};
 let customKeyBindings={...DEFAULT_KEY_BINDINGS};
 let listeningForBinding=null;
 let settingsReturnState=null;
-function getKeyboardBindings(){if(keyboardLayout==="arrows")return {...DEFAULT_KEY_BINDINGS,up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"};if(keyboardLayout==="azerty")return {...DEFAULT_KEY_BINDINGS,up:"KeyZ",down:"KeyS",left:"KeyQ",right:"KeyD",taser:"KeyA"};return keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
+function getKeyboardBindings(){if(keyboardLayout==="arrows")return {...DEFAULT_KEY_BINDINGS,up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"};if(keyboardLayout==="azerty")return {...DEFAULT_KEY_BINDINGS,up:"z",down:"s",left:"q",right:"d",taser:"a"};return keyboardLayout==="custom"?customKeyBindings:DEFAULT_KEY_BINDINGS;}
+function normalizedKey(event){return event.key.length===1?event.key.toLowerCase():event.key;}
 function keyCodeFor(action){return getKeyboardBindings()[action];}
-function keyLabel(code){const labels={Space:"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",ShiftLeft:"LEFT SHIFT",ShiftRight:"RIGHT SHIFT"};if(labels[code])return labels[code];return code&&code.startsWith("Key")?code.slice(3):(code||"?").toUpperCase();}
+function keyLabel(code){const labels={" ":"SPACE",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Shift:"SHIFT"};return labels[code]||(code||"?").toUpperCase();}
 function keyLabelFor(action){return keyLabel(keyCodeFor(action));}
 function setKeyboardLayout(layout){keyboardLayout=["wasd","arrows","azerty","custom"].includes(layout)?layout:"wasd";listeningForBinding=null;saveGamePreferences();}
 function renderCustomBindings(){const actions=[["up","Move up"],["down","Move down"],["left","Move left"],["right","Move right"],["interact","Interact / charge"],["taser","Arc Taser"],["pitchfork","Pitchfork"],["sprint","Sprint"],["pause","Pause"],["fullscreen","Fullscreen"]];return actions.map(([action,label])=>{const waiting=listeningForBinding===action;return `<div class="custom-bind-row"><span>${label}</span><button type="button" data-bind-key="${action}" class="${waiting?"listening":""}">${waiting?"PRESS A KEY…":keyLabel(customKeyBindings[action])}</button></div>`;}).join("");}
@@ -3595,8 +3596,8 @@ function activatePitchfork() {
   updateTaserHud();
 }
 
-function keyToDirection(event){const b=getKeyboardBindings();if(event.code===b.up)return "up";if(event.code===b.down)return "down";if(event.code===b.left)return "left";if(event.code===b.right)return "right";return null;}
-function matchesGameKey(event,action){return event.code===keyCodeFor(action);}
+function keyToDirection(event){const b=getKeyboardBindings();const key=normalizedKey(event);if(key===b.up)return "up";if(key===b.down)return "down";if(key===b.left)return "left";if(key===b.right)return "right";return null;}
+function matchesGameKey(event,action){return normalizedKey(event)===keyCodeFor(action);}
 
 function activateSprint() {
   if (gameState !== "playing") return;
@@ -3713,7 +3714,7 @@ window.addEventListener("blur", clearKeys);
 // Use a capture-phase listener so the fullscreen shortcut is handled reliably
 // even when focus is on a game control or the browser's fullscreen surface.
 document.addEventListener("keydown", event => {
-  if(listeningForBinding){event.preventDefault();event.stopImmediatePropagation();if(event.code==="Escape"){listeningForBinding=null;showSettingsMenuContent();return;}const duplicate=Object.entries(customKeyBindings).find(([action,code])=>action!==listeningForBinding&&code===event.code);if(duplicate){statusText.textContent="That key is already assigned. Choose another.";return;}customKeyBindings[listeningForBinding]=event.code;listeningForBinding=null;saveGamePreferences();showSettingsMenuContent();return;}
+  if(listeningForBinding){event.preventDefault();event.stopImmediatePropagation();if(event.code==="Escape"){listeningForBinding=null;showSettingsMenuContent();return;}const pressedKey=normalizedKey(event);const duplicate=Object.entries(customKeyBindings).find(([action,code])=>action!==listeningForBinding&&code===pressedKey);if(duplicate){statusText.textContent="That key is already assigned. Choose another.";return;}customKeyBindings[listeningForBinding]=pressedKey;listeningForBinding=null;saveGamePreferences();showSettingsMenuContent();return;}
   if (matchesGameKey(event,"fullscreen") && !event.repeat) {
     event.preventDefault();
     event.stopPropagation();
